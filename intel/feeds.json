@@ -1,0 +1,14 @@
+[
+  {"name": "ThaiCERT", "lang": "th", "url": "https://www.thaicert.or.th/feed/"},
+  {"name": "NCSA Thailand", "lang": "th", "url": "https://webboard-nsoc.ncsa.or.th/category/2.rss"},
+  {"name": "NCSA Thailand", "lang": "th", "url": "https://webboard-nsoc.ncsa.or.th/category/12.rss"},
+  {"name": "Blognone", "lang": "th", "url": "https://www.blognone.com/atom.xml", "words": "ความปลอดภัย|ช่องโหว่|มัลแวร์|ไวรัส|แฮ็ก|แฮก|หลุด|รั่ว|แพตช์|แรนซัม|ransomware|malware|security|zero-day|phishing|ฟิชชิ่ง|CVE"},
+  {"name": "CISA", "lang": "en", "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml"},
+  {"name": "The Hacker News", "lang": "en", "url": "https://feeds.feedburner.com/TheHackersNews"},
+  {"name": "BleepingComputer", "lang": "en", "url": "https://www.bleepingcomputer.com/feed/"},
+  {"name": "Krebs on Security", "lang": "en", "url": "https://krebsonsecurity.com/feed/"},
+  {"name": "Google Security", "lang": "en", "url": "https://security.googleblog.com/feeds/posts/default"},
+  {"name": "Malwarebytes Labs", "lang": "en", "url": "https://www.malwarebytes.com/blog/feed/index.xml"},
+  {"name": "WeLiveSecurity", "lang": "en", "url": "https://www.welivesecurity.com/en/rss/feed/"},
+  {"name": "SANS ISC", "lang": "en", "url": "https://isc.sans.edu/rssfeed.xml"}
+]

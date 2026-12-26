@@ -1,0 +1,431 @@
+//! Looks at files: first whether their hash is known, then what they are and what is in them.
+
+use crate::{
+    defs::{Knowledge, Level},
+    files,
+    rules::Kind,
+    settings::Settings,
+};
+use serde::{Deserialize, Serialize};
+use sha2::Digest;
+use std::{
+    collections::HashSet,
+    fs::File,
+    io::{self, Read, Seek},
+    path::{Path, PathBuf},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+};
+
+/// Larger files are not looked at. Malware is small, because it has to travel.
+const LARGEST: u64 = 300 << 20;
+/// How much of a file the rules see.
+const TEXT: usize = 2 << 20;
+/// Limits against archives that are made to fill the memory.
+const MEMBERS: usize = 3000;
+const MEMBER: u64 = 64 << 20;
+const UNPACKED: u64 = 400 << 20;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Finding {
+    pub path: PathBuf,
+    pub level: Level,
+    pub name: String,
+    /// Where in an archive it is.
+    #[serde(default)]
+    pub inside: String,
+    #[serde(default)]
+    pub sha256: String,
+    /// The hash itself is known, so there is no doubt.
+    #[serde(default)]
+    pub certain: bool,
+}
+
+const PROGRAMS: &str = "exe dll sys scr com cpl msi msp ocx drv pif jar class dex so dylib o elf bin";
+const SCRIPTS: &str = "bat cmd ps1 psm1 vbs vbe js jse mjs cjs wsf wsh hta reg inf sh bash zsh command py pyw rb pl applescript scpt";
+const PAGES: &str = "php phtml php3 php5 php7 phar asp aspx ashx asmx jsp jspx cgi htm html xhtml svg";
+const SHORTCUTS: &str = "lnk url scf website desktop";
+const DOCUMENTS: &str = "doc docm docx dot dotm dotx xls xlsm xlsb xlsx xlam xla ppt pptm pptx ppam rtf one";
+const ARCHIVES: &str = "zip apk xapk aab ipa xpi crx nupkg vsix whl rar 7z gz tgz tar cab iso img dmg pkg chm deb rpm";
+const HARMLESS: &str = "jpg jpeg png gif webp bmp heic mp3 mp4 mov mkv avi wav txt csv pdf doc docx xls xlsx ppt pptx";
+
+fn within(list: &str, extension: &str) -> bool {
+    !extension.is_empty() && list.split(' ').any(|e| e == extension)
+}
+
+fn extension(path: &Path) -> String {
+    path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
+}
+
+/// Whether a file of this name can do harm at all. Pictures, films and music are passed over.
+pub fn is_risky(path: &Path) -> bool {
+    let e = extension(path);
+    e.is_empty() || e == "pdf" || e == "txt" || [PROGRAMS, SCRIPTS, PAGES, SHORTCUTS, DOCUMENTS, ARCHIVES].iter().any(|list| within(list, &e))
+}
+
+fn is_program(head: &[u8]) -> bool {
+    let macho = [[0xfe, 0xed, 0xfa, 0xce], [0xfe, 0xed, 0xfa, 0xcf], [0xce, 0xfa, 0xed, 0xfe], [0xcf, 0xfa, 0xed, 0xfe]];
+    head.starts_with(b"\x7fELF") || macho.iter().any(|m| head.starts_with(m)) || head.starts_with(b"MZ")
+}
+
+fn kind(extension: &str, head: &[u8]) -> Option<Kind> {
+    if head.starts_with(b"%PDF") || extension == "pdf" {
+        Some(Kind::Pdf)
+    } else if head.starts_with(b"{\\rt") || head.starts_with(&[0xd0, 0xcf, 0x11, 0xe0]) || within(DOCUMENTS, extension) {
+        Some(Kind::Office)
+    } else if within(SHORTCUTS, extension) {
+        Some(Kind::Shortcut)
+    } else if within(PAGES, extension) {
+        Some(Kind::Web)
+    } else if within(SCRIPTS, extension) || head.starts_with(b"#!") {
+        Some(Kind::Script)
+    } else if extension == "txt" {
+        Some(Kind::Text)
+    } else {
+        None
+    }
+}
+
+/// Names that pretend to be something else.
+fn disguised(name: &str, head: &[u8]) -> Option<(Level, &'static str)> {
+    // Turns the text around, so that "gpj.exe" reads as "exe.jpg".
+    if name.contains('\u{202e}') {
+        return Some((Level::Threat, "Disguise.TurnedName"));
+    }
+    let lower = name.to_ascii_lowercase();
+    let mut parts = lower.rsplit('.').map(str::trim);
+    let (last, before) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
+    if within("exe scr com pif bat cmd vbs vbe js jse wsf hta lnk ps1", last) && within(HARMLESS, before) && lower.matches('.').count() > 1 {
+        return Some((Level::Suspicious, "Disguise.DoubleExtension"));
+    }
+    (is_program(head) && within(HARMLESS, last)).then_some((Level::Suspicious, "Disguise.ProgramAsDocument"))
+}
+
+/// Text in UTF-16 becomes bytes that the rules can read by leaving out every zero, which `rules::plain` does.
+/// The code of macros in Office files is packed. This finds and unpacks it.
+fn macros(data: &[u8]) -> Vec<u8> {
+    const START: &[u8] = b"\x00Attribut\x00e VB_";
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(found) = data[at..].windows(START.len()).position(|w| w == START).map(|p| p + at) {
+        at = found + START.len();
+        if let Some(start) = found.checked_sub(3).filter(|s| data[*s] == 1) {
+            unpack(&data[start + 1..], &mut out);
+        }
+        if out.len() > TEXT {
+            break;
+        }
+    }
+    out
+}
+
+/// The compression of [MS-OVBA] 2.4.1.
+fn unpack(mut data: &[u8], out: &mut Vec<u8>) {
+    while let [a, b, rest @ ..] = data {
+        let header = u16::from_le_bytes([*a, *b]);
+        let size = usize::from(header & 0x0fff) + 1;
+        if header & 0x7000 != 0x3000 || out.len() > TEXT {
+            return;
+        }
+        let chunk = &rest[..size.min(rest.len())];
+        let begin = out.len();
+        if header & 0x8000 == 0 {
+            out.extend_from_slice(chunk);
+        } else {
+            let mut at = 0;
+            'chunk: while at < chunk.len() {
+                let flags = chunk[at];
+                at += 1;
+                for bit in 0..8 {
+                    if at >= chunk.len() {
+                        break 'chunk;
+                    }
+                    if flags >> bit & 1 == 0 {
+                        out.push(chunk[at]);
+                        at += 1;
+                        continue;
+                    }
+                    let Some(pair) = chunk.get(at..at + 2) else { break 'chunk };
+                    let token = usize::from(u16::from_le_bytes([pair[0], pair[1]]));
+                    at += 2;
+                    let done = out.len() - begin;
+                    let bits = (4..12).find(|b| 1 << b >= done).unwrap_or(12);
+                    let (length, back) = ((token & (0xffff >> bits)) + 3, (token >> (16 - bits)) + 1);
+                    if back > done || done > 4096 {
+                        break 'chunk;
+                    }
+                    for _ in 0..length {
+                        out.push(out[out.len() - back]);
+                    }
+                }
+            }
+        }
+        data = &rest[chunk.len()..];
+    }
+}
+
+/// The harmless file that every antivirus program reports, also when something follows it.
+fn is_test_file(head: &[u8]) -> bool {
+    let sign = [r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR", "-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"].concat();
+    head.starts_with(sign.as_bytes())
+}
+
+struct Hashes {
+    sha256: [u8; 32],
+    sha1: [u8; 20],
+    md5: [u8; 16],
+}
+
+/// Knows how much was read, also when the reading failed.
+struct Counted<R>(R, u64);
+
+impl<R: Read> Read for Counted<R> {
+    fn read(&mut self, block: &mut [u8]) -> io::Result<usize> {
+        let read = self.0.read(block)?;
+        self.1 += read as u64;
+        Ok(read)
+    }
+}
+
+/// Reads all of it once. Returns the hashes and the beginning.
+fn digest(mut from: impl Read, most: u64) -> io::Result<(Hashes, Vec<u8>)> {
+    let (mut sha256, mut sha1, mut md5) = (sha2::Sha256::new(), sha1::Sha1::new(), md5::Md5::new());
+    let mut head = Vec::new();
+    let mut block = vec![0; 128 << 10];
+    let mut all = 0;
+    loop {
+        let read = match from.read(&mut block) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        all += read as u64;
+        if all > most {
+            return Err(io::Error::other("too large"));
+        }
+        let part = &block[..read];
+        sha256.update(part);
+        sha1.update(part);
+        md5.update(part);
+        if head.len() < TEXT {
+            head.extend_from_slice(&part[..read.min(TEXT - head.len())]);
+        }
+    }
+    Ok((Hashes { sha256: sha256.finalize().into(), sha1: sha1.finalize().into(), md5: md5.finalize().into() }, head))
+}
+
+pub struct Scanner {
+    knowledge: Knowledge,
+    /// Files the user said are fine, by SHA-256.
+    trusted: HashSet<String>,
+}
+
+impl Scanner {
+    pub fn new() -> Self {
+        Self { knowledge: Knowledge::load(), trusted: Settings::load().trusted.into_iter().collect() }
+    }
+
+    fn judge(&self, name: &str, hashes: &Hashes, head: &[u8]) -> Option<(Level, String, bool)> {
+        let known = &self.knowledge.known;
+        let hit = known.find(b"S256", &hashes.sha256).or_else(|| known.find(b"SHA1", &hashes.sha1)).or_else(|| known.find(b"MD5 ", &hashes.md5));
+        if let Some((level, name)) = hit {
+            return Some((*level, name.clone(), true));
+        }
+        if is_test_file(head) {
+            return Some((Level::Threat, "EICAR-Test-File".into(), true));
+        }
+        let kind = kind(&extension(Path::new(name)), head);
+        let mut found = kind.and_then(|k| self.knowledge.rules.find(k, head));
+        if kind == Some(Kind::Office) && found.is_none() && head.starts_with(&[0xd0, 0xcf]) {
+            found = self.knowledge.rules.find(Kind::Office, &macros(head));
+        }
+        let disguise = disguised(name, head).map(|(level, name)| (level, name.to_owned()));
+        // Of two, the worse one.
+        found.into_iter().chain(disguise).max_by_key(|(level, _)| *level).map(|(level, name)| (level, name, false))
+    }
+
+    /// Looks at one file. Links are not followed, and what cannot be read is an error.
+    pub fn file(&self, path: &Path) -> io::Result<Option<Finding>> {
+        let about = path.symlink_metadata()?;
+        if !about.is_file() || about.len() == 0 {
+            return Ok(None);
+        }
+        if about.len() > LARGEST {
+            return Err(io::Error::other("too large"));
+        }
+        let mut file = File::open(path)?;
+        let (hashes, head) = digest(&mut file, LARGEST)?;
+        let sha256 = files::hex(&hashes.sha256);
+        if self.trusted.contains(&sha256) {
+            return Ok(None);
+        }
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let found = |(level, name, certain), inside| Finding { path: path.into(), level, name, inside, sha256: sha256.clone(), certain };
+        if let Some(hit) = self.judge(&name, &hashes, &head) {
+            return Ok(Some(found(hit, String::new())));
+        }
+        if head.starts_with(b"PK\x03\x04") {
+            file.rewind()?;
+            return Ok(self.archive(file).map(|(hit, inside)| found(hit, inside)));
+        }
+        Ok(None)
+    }
+
+    /// The worst thing in a ZIP file. Office documents and Android apps are ZIP files too.
+    fn archive(&self, file: File) -> Option<((Level, String, bool), String)> {
+        let mut zip = zip::ZipArchive::new(io::BufReader::new(file)).ok()?;
+        let mut left = UNPACKED;
+        let mut worst: Option<((Level, String, bool), String)> = None;
+        for i in 0..zip.len().min(MEMBERS) {
+            let Ok(member) = zip.by_index(i) else { continue };
+            // A name that cannot be read is no reason to pass over what is under it.
+            let name = member.name().map_or_else(|_| String::from("?"), |n| n.into_owned());
+            if member.is_dir() || member.size() > MEMBER || member.size() > left {
+                continue;
+            }
+            let part_of_document = name.starts_with("word/") || name.starts_with("xl/") || name.starts_with("ppt/");
+            let macro_file = name.ends_with("vbaProject.bin");
+            let settings = part_of_document && name.ends_with("settings.xml.rels");
+            if !macro_file && !settings && (part_of_document || !is_risky(Path::new(&name))) {
+                continue;
+            }
+            // The size in the archive can be a lie, so the reading has its own limit.
+            let mut counted = Counted(member, 0);
+            let read = digest(&mut counted, MEMBER.min(left));
+            left = left.saturating_sub(counted.1);
+            let Ok((hashes, head)) = read else { continue };
+            let hit = if macro_file {
+                let known = self.judge(&name, &hashes, &[]);
+                known.or_else(|| self.knowledge.rules.find(Kind::Office, &macros(&head)).map(|(l, n)| (l, n, false)))
+            } else if settings {
+                self.knowledge.rules.find(Kind::Office, &head).map(|(l, n)| (l, n, false))
+            } else {
+                self.judge(name.rsplit(['/', '\\']).next().unwrap_or(&name), &hashes, &head)
+            };
+            if let Some(hit) = hit.filter(|h| worst.as_ref().is_none_or(|(w, _)| (h.0, h.2) > (w.0, w.2))) {
+                let certain = hit.2;
+                worst = Some((hit, name));
+                if certain {
+                    break;
+                }
+            }
+        }
+        worst
+    }
+
+    /// Looks at contents that are in memory. Only tests need it.
+    #[cfg(test)]
+    fn bytes(&self, name: &str, data: &[u8]) -> Option<(Level, String, bool)> {
+        let (hashes, head) = digest(io::Cursor::new(data), LARGEST).unwrap();
+        self.judge(name, &hashes, &head)
+    }
+}
+
+/// How far a scan is. Read by the window while the threads work.
+#[derive(Default)]
+pub struct Progress {
+    pub files: AtomicU64,
+    pub skipped: AtomicU64,
+    pub stop: AtomicBool,
+    pub current: Mutex<PathBuf>,
+    pub findings: Mutex<Vec<Finding>>,
+}
+
+/// Scans everything that the list gives, with a few threads. Blocks until the end or until `stop` is set.
+pub fn scan(scanner: &Scanner, list: impl Iterator<Item = PathBuf> + Send, progress: &Progress, threads: usize) {
+    let list = Mutex::new(list);
+    std::thread::scope(|scope| {
+        for _ in 0..threads.max(1) {
+            scope.spawn(|| {
+                while !progress.stop.load(Ordering::Relaxed) {
+                    let Some(path) = list.lock().ok().and_then(|mut l| l.next()) else { return };
+                    if let Ok(mut current) = progress.current.try_lock() {
+                        current.clone_from(&path);
+                    }
+                    match scanner.file(&path) {
+                        Ok(None) => {}
+                        Ok(Some(finding)) => {
+                            if let Ok(mut all) = progress.findings.lock() {
+                                all.push(finding);
+                            }
+                        }
+                        Err(_) => {
+                            progress.skipped.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
+                    progress.files.fetch_add(1, Ordering::Relaxed);
+                }
+            });
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, io::Write};
+
+    fn sample() -> String {
+        [r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR", "-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"].concat()
+    }
+
+    #[test]
+    fn the_test_file_is_found_everywhere() {
+        let scanner = Scanner::new();
+        assert_eq!(scanner.bytes("a.com", sample().as_bytes()), Some((Level::Threat, "EICAR-Test-File".into(), true)));
+        assert_eq!(scanner.bytes("a", format!("{}\r\n", sample()).as_bytes()).unwrap().1, "EICAR-Test-File");
+
+        let path = std::env::temp_dir().join(format!("ingun-scan-{}.zip", std::process::id()));
+        let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());
+        for (name, text) in [("read me.txt", "hello"), ("deep/inside/a.com", &sample())] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+        let found = scanner.file(&path).unwrap().unwrap();
+        assert_eq!((found.name.as_str(), found.inside.as_str(), found.certain), ("EICAR-Test-File", "deep/inside/a.com", true));
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn disguises_are_seen() {
+        let scanner = Scanner::new();
+        let name = |name: &str, data: &[u8]| scanner.bytes(name, data).map(|(l, n, _)| (l, n));
+        assert_eq!(name("bill.pdf.exe", b"MZ...").unwrap().1, "Disguise.DoubleExtension");
+        assert_eq!(name("photo.jpg      .scr", b"MZ...").unwrap().1, "Disguise.DoubleExtension");
+        assert_eq!(name("photo\u{202e}gpj.exe", b"MZ...").unwrap(), (Level::Threat, "Disguise.TurnedName".into()));
+        assert_eq!(name("bill.pdf", b"MZ\x90\0...").unwrap().1, "Disguise.ProgramAsDocument");
+        for fine in ["setup.exe", "my.app.exe", "jquery.min.js", "report.final.pdf", "a.txt.js.map", "txt.js"] {
+            assert_eq!(name(fine, b"hello"), None, "{fine}");
+        }
+    }
+
+    #[test]
+    fn utf16_is_read() {
+        let text = ["amsi", "Utils amsi", "InitFailed"].concat();
+        let wide: Vec<u8> = [0xff, 0xfe].into_iter().chain(text.encode_utf16().flat_map(u16::to_le_bytes)).collect();
+        assert_eq!(Scanner::new().bytes("a.ps1", &wide).unwrap().1, "Script.AmsiBypass");
+    }
+
+    #[test]
+    fn macros_are_unpacked() {
+        // The example of [MS-OVBA] 3.2.2.
+        let packed = [
+            0x2f, 0xb0, 0x00, 0x23, 0x61, 0x61, 0x61, 0x62, 0x63, 0x64, 0x65, 0x82, 0x66, 0x00, 0x70, 0x61, 0x67, 0x68, 0x69, 0x6a, 0x01, 0x38, 0x08, 0x61, 0x6b, 0x6c, 0x00, 0x30, 0x6d, 0x6e, 0x6f, 0x70, 0x06, 0x71, 0x02, 0x70,
+            0x04, 0x10, 0x72, 0x73, 0x74, 0x75, 0x76, 0x10, 0x77, 0x78, 0x79, 0x7a, 0x00, 0x3c,
+        ];
+        let mut out = Vec::new();
+        unpack(&packed, &mut out);
+        assert_eq!(String::from_utf8_lossy(&out), "#aaabcdefaaaaghijaaaaaklaaamnopqaaaaaaaaaaaarstuvwxyzaaa");
+        // Broken data must not make it fail.
+        for cut in 0..packed.len() {
+            unpack(&packed[..cut], &mut Vec::new());
+            let mut wrong = packed;
+            wrong[cut] ^= 0xff;
+            unpack(&wrong, &mut Vec::new());
+        }
+    }
+}

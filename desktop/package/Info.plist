@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.erkawit.ingunantivirus</string>
+  <key>CFBundleName</key><string>IngUn Antivirus</string>
+  <key>CFBundleDisplayName</key><string>IngUn Antivirus</string>
+  <key>CFBundleExecutable</key><string>ingun-antivirus</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>VERSION</string>
+  <key>CFBundleVersion</key><string>VERSION</string>
+  <key>CFBundleLocalizations</key><array><string>th</string><string>en</string></array>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSDownloadsFolderUsageDescription</key><string>IngUn Antivirus checks new downloads. ใช้ตรวจไฟล์ที่ดาวน์โหลด</string>
+  <key>NSDesktopFolderUsageDescription</key><string>IngUn Antivirus checks new files on the desktop. ใช้ตรวจไฟล์บนเดสก์ท็อป</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>IngUn Antivirus scans this folder when you ask for it. ใช้ตรวจไฟล์เมื่อคุณสั่งสแกน</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>IngUn Antivirus scans drives when you ask for it. ใช้ตรวจไดรฟ์เมื่อคุณสั่งสแกน</string>
+</dict>
+</plist>

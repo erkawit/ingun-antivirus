@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "safe": "0.1.0",
+  "notes": {
+    "th": [
+      {
+        "title": "รุ่นแรก",
+        "items": [
+          "สแกนด่วน สแกนทั้งเครื่อง หรือลากไฟล์มาวางเพื่อตรวจ",
+          "เฝ้าระวังไฟล์ใหม่ในพื้นหลังโดยใช้หน่วยความจำน้อย",
+          "ตรวจช่องโหว่ของระบบและโปรแกรมที่ถูกใช้โจมตีจริง",
+          "ข่าวความปลอดภัยไอทีและฐานข้อมูลภัยคุกคามที่อัปเดตเอง",
+          "ทำงานร่วมกับ IngUn Browser"
+        ]
+      }
+    ],
+    "en": [
+      {
+        "title": "First version",
+        "items": [
+          "Quick scan, full scan, or drop a file on the window to check it",
+          "Watches for new files in the background with little memory",
+          "Finds holes in the system and programs that attackers really use",
+          "Security news and threat definitions that update themselves",
+          "Works together with IngUn Browser"
+        ]
+      }
+    ]
+  }
+}

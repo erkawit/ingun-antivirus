@@ -1,0 +1,95 @@
+//! IngUn Antivirus for Windows and macOS (Linux is supported for development).
+//!
+//! One program with several parts. Each runs as a process of its own and only while it is needed:
+//!
+//!     ingun-antivirus                    the window
+//!     ingun-antivirus --guard            watches for new files, all the time and without a window
+//!     ingun-antivirus --alert            the small window that tells about something new
+//!     ingun-antivirus --check FILE...    looks at files and prints the result, for IngUn Browser and scripts
+//!     ingun-antivirus FILE...            opens the window and scans these
+
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod alerts;
+mod defs;
+mod fetch;
+mod files;
+mod guard;
+mod health;
+mod platform;
+mod quarantine;
+mod rules;
+mod scan;
+mod settings;
+mod targets;
+mod update;
+mod window;
+
+use serde_json::json;
+use std::path::{Path, PathBuf};
+
+/// Prints one line of JSON for each file. With `--take`, threats go to quarantine if the user chose that.
+/// The result is 1 when something was found.
+fn check(paths: &[PathBuf], take: bool) -> i32 {
+    let scanner = scan::Scanner::new();
+    let settings = settings::Settings::load();
+    let mut found = 0;
+    for path in targets::Walk::new(paths.to_vec(), true) {
+        let line = match scanner.file(&path) {
+            Ok(None) => json!({"path": path, "result": "clean"}),
+            Ok(Some(finding)) => {
+                found = 1;
+                let taken = take && settings.auto && finding.level == defs::Level::Threat && quarantine::take(&finding).is_ok();
+                if take && !taken {
+                    settings::note("found", &finding.name, &finding.path.to_string_lossy());
+                }
+                json!({"path": path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": taken})
+            }
+            Err(e) => json!({"path": path, "result": "error", "error": e.to_string()}),
+        };
+        println!("{line}");
+    }
+    found
+}
+
+/// Tells IngUn Browser where this program is.
+fn leave_address() {
+    let own = std::env::current_exe().unwrap_or_default();
+    let settings = settings::Settings::load();
+    let new = json!({"path": own, "version": env!("CARGO_PKG_VERSION"), "browser": settings.browser});
+    if files::load::<serde_json::Value>("app.json") != new {
+        files::save("app.json", &new);
+    }
+}
+
+fn main() {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let has = |name: &str| arguments.iter().any(|a| a == name);
+    let paths: Vec<PathBuf> = arguments.iter().filter(|a| !a.starts_with("--")).map(|a| std::path::absolute(a).unwrap_or_else(|_| Path::new(a).into())).collect();
+    if has("--check") {
+        std::process::exit(check(&paths, has("--take")));
+    }
+    if has("--update-definitions") {
+        let done = defs::unpack().and_then(|()| defs::update());
+        println!("{}", json!({"new": done.as_ref().ok(), "version": defs::about().version, "error": done.as_ref().err().map(ToString::to_string)}));
+        std::process::exit(i32::from(done.is_err()));
+    }
+    if has("--health") {
+        return println!("{}", health::look());
+    }
+    if has("--quit") {
+        // The setup program asks for this before it replaces or removes the app.
+        let _ = platform::starts_with_system(false);
+        return guard::stop();
+    }
+    if has("--alert") {
+        return window::alert();
+    }
+    leave_address();
+    if has("--guard") {
+        return guard::run();
+    }
+    update::wait_for_old();
+    let page = arguments.iter().find_map(|a| a.strip_prefix("--page=")).unwrap_or_default();
+    window::run(window::Wish { page: page.into(), quick: has("--quick"), paths });
+}

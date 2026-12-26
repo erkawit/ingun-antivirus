@@ -1,0 +1,17 @@
+[
+  {"id": "chrome", "name": "Google Chrome", "vendor": "Google", "kev": "chrom|skia|dawn|v8", "product": "^chrome$", "windows": "^google chrome$", "macos": "com.google.Chrome", "android": "com.android.chrome", "url": "https://www.google.com/chrome/"},
+  {"id": "edge", "name": "Microsoft Edge", "vendor": "Google", "kev": "chrom|skia|dawn|v8", "product": "^chrome$", "major": true, "windows": "^microsoft edge$", "macos": "com.microsoft.edgemac", "android": "com.microsoft.emmx", "url": "https://www.microsoft.com/edge"},
+  {"id": "webview2", "name": "Microsoft Edge WebView2", "vendor": "Google", "kev": "chrom|skia|dawn|v8", "product": "^chrome$", "major": true, "windows": "^microsoft edge webview2 runtime$", "url": "https://developer.microsoft.com/microsoft-edge/webview2/"},
+  {"id": "brave", "name": "Brave", "vendor": "Google", "kev": "chrom|skia|dawn|v8", "product": "^chrome$", "major": true, "windows": "^brave$", "url": "https://brave.com/download/"},
+  {"id": "webview", "name": "Android System WebView", "vendor": "Google", "kev": "chrom|skia|dawn|v8", "product": "^chrome$", "major": true, "android": "com.google.android.webview", "url": "https://play.google.com/store/apps/details?id=com.google.android.webview"},
+  {"id": "firefox", "name": "Mozilla Firefox", "vendor": "Mozilla", "kev": "firefox", "product": "^firefox$", "windows": "^mozilla firefox", "without": " esr", "macos": "org.mozilla.firefox", "android": "org.mozilla.firefox", "url": "https://www.mozilla.org/firefox/"},
+  {"id": "thunderbird", "name": "Mozilla Thunderbird", "vendor": "Mozilla", "kev": "thunderbird", "product": "^thunderbird$", "windows": "^mozilla thunderbird", "without": " esr", "macos": "org.mozilla.thunderbird", "url": "https://www.thunderbird.net/"},
+  {"id": "winrar", "name": "WinRAR", "vendor": "RARLAB", "kev": "winrar", "product": "winrar", "windows": "^winrar", "url": "https://www.win-rar.com/download.html"},
+  {"id": "7zip", "name": "7-Zip", "vendor": "7-Zip", "kev": "7-zip", "product": "^7-zip$", "windows": "^7-zip", "url": "https://www.7-zip.org/"},
+  {"id": "acrobat", "name": "Adobe Acrobat Reader", "vendor": "Adobe", "kev": "acrobat|reader", "product": "acrobat", "year": true, "windows": "^adobe acrobat( reader)?( dc| \\(64-bit\\)|$)", "macos": "com.adobe.Reader", "url": "https://get.adobe.com/reader/"},
+  {"id": "notepadpp", "name": "Notepad++", "vendor": "Notepad++", "kev": "notepad", "product": "notepad", "windows": "^notepad\\+\\+", "url": "https://notepad-plus-plus.org/downloads/"},
+  {"id": "teamviewer", "name": "TeamViewer", "vendor": "TeamViewer", "kev": "desktop", "product": "teamviewer", "windows": "^teamviewer", "macos": "com.teamviewer.TeamViewer", "url": "https://www.teamviewer.com/download/"},
+  {"id": "wps", "name": "WPS Office", "vendor": "Kingsoft", "kev": "wps", "product": "wps", "windows": "^wps office", "url": "https://www.wps.com/download/"},
+  {"id": "virtualbox", "name": "Oracle VirtualBox", "vendor": "Oracle", "kev": "virtualbox", "product": "virtualbox", "windows": "^oracle (vm )?virtualbox", "macos": "org.virtualbox.app.VirtualBox", "url": "https://www.virtualbox.org/"},
+  {"id": "whatsapp", "name": "WhatsApp", "vendor": "Meta Platforms", "kev": "whatsapp", "product": "^whatsapp( desktop)?( for (windows|mac))?$", "windows": "^whatsapp", "macos": "net.whatsapp.WhatsApp", "url": "https://www.whatsapp.com/download"}
+]
