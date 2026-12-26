@@ -10,7 +10,11 @@ for lang in en th; do
     for page in home holes news update; do
       adb shell am force-stop $app
       adb shell am start -W -n $app/.MainActivity -e page $page > /dev/null
+      # A slow emulator reports its own home screen as stuck, over the app.
+      adb shell am force-stop com.google.android.apps.nexuslauncher
+      adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
       sleep 2
+      adb shell dumpsys window | grep -q "Application Not Responding" && echo "a message covers $page-$lang-$theme" || true
       adb exec-out screencap -p > "$1/$page-$lang-$theme.png"
     done
   done

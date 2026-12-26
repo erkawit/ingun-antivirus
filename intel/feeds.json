@@ -1,10 +1,6 @@
 [
-  {"name": "ThaiCERT", "lang": "th", "url": "https://www.thaicert.or.th/feed/"},
-  {"name": "NCSA Thailand", "lang": "th", "url": "https://webboard-nsoc.ncsa.or.th/category/2.rss"},
-  {"name": "NCSA Thailand", "lang": "th", "url": "https://webboard-nsoc.ncsa.or.th/category/12.rss"},
   {"name": "Blognone", "lang": "th", "url": "https://www.blognone.com/atom.xml", "words": "ความปลอดภัย|ช่องโหว่|มัลแวร์|ไวรัส|แฮ็ก|แฮก|หลุด|รั่ว|แพตช์|แรนซัม|ransomware|malware|security|zero-day|phishing|ฟิชชิ่ง|CVE"},
   {"name": "TechTalkThai", "lang": "th", "url": "https://www.techtalkthai.com/category/security/feed/"},
-  {"name": "NT cyfence", "lang": "th", "url": "https://www.cyfence.com/feed/"},
   {"name": "I-SECURE", "lang": "th", "url": "https://www.i-secure.co.th/feed/"},
   {"name": "CISA", "lang": "en", "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml"},
   {"name": "The Hacker News", "lang": "en", "url": "https://feeds.feedburner.com/TheHackersNews"},
