@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+def publicKeys(String name) {
+    def lines = file("../../keys/${name}.txt").readLines().collect { it.replaceFirst('#.*', '').trim() }.findAll()
+    return '"' + lines.join('\\n') + '"'
+}
+
 android {
     namespace 'com.ingun.antivirus'
     compileSdk 37
@@ -12,6 +17,9 @@ android {
         targetSdk 36
         versionCode 1
         versionName '0.1.0'
+        // Whose signature updates and definitions need. See keys/README.md.
+        buildConfigField 'String', 'RELEASE_KEYS', publicKeys('release')
+        buildConfigField 'String', 'DEFINITIONS_KEYS', publicKeys('definitions')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

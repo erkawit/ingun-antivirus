@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Writes update.json, which the apps read to learn about a new version, and the notes of the release.
+"""Writes update.json, which tells the apps about a new version once it is signed, and the notes of the release.
 
     python3 desktop/package/update.py DIST VERSION NOTES
 """
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import sys
 
@@ -25,6 +26,6 @@ for kind, name in NAMES.items():
     if path.exists():
         data = path.read_bytes()
         files[kind] = {"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-about |= {"date": datetime.date.today().isoformat(), "files": files}
+about |= {"date": datetime.date.today().isoformat(), "commit": os.environ.get("GITHUB_SHA", ""), "files": files}
 (dist / "update.json").write_text(json.dumps(about, ensure_ascii=False, indent=1), encoding="utf-8")
 notes.write_text("\n".join(f"### {part['title']}\n" + "".join(f"- {item}\n" for item in part["items"]) for lang in ("th", "en") for part in about["notes"][lang]), encoding="utf-8")

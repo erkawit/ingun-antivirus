@@ -21,7 +21,10 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** New versions of the app. Android itself makes sure that only an app with the same signature takes the place of this one. */
+/**
+ * New versions of the app. The list of them only counts with the signature of a key that is kept outside GitHub, and
+ * Android itself makes sure that only an app with the same signature takes the place of this one.
+ */
 public final class Updates extends BroadcastReceiver {
     private static final String INSTALLED = "com.ingun.antivirus.INSTALLED";
     private static final long LARGEST = 100 << 20;
@@ -35,7 +38,10 @@ public final class Updates extends BroadcastReceiver {
     /** The latest release if it is newer and has a file for Android, or null. */
     static JSONObject look(Context context) throws IOException {
         try {
-            JSONObject release = new JSONObject(new String(Defs.fetch(Defs.RELEASES + "/latest/download/update.json", 1 << 20), StandardCharsets.UTF_8));
+            JSONObject release = new JSONObject(new String(Signed.open(Defs.fetch(Defs.RELEASES + "/latest/download/update.signed", 1 << 20), BuildConfig.RELEASE_KEYS), StandardCharsets.UTF_8));
+            // An old list has a good signature too. Somebody could show it to hide that there is something newer.
+            JSONObject before = known(context);
+            if (before != null && older(release.optString("version"), before.optString("version"))) throw new IOException("this list is older than the one before");
             boolean isNew = older(BuildConfig.VERSION_NAME, release.optString("version")) && file(release) != null;
             Store.of(context).edit().putString("release", isNew ? release.toString() : "").apply();
             return isNew ? release : null;

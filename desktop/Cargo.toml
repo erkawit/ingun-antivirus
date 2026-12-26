@@ -22,6 +22,7 @@ sha2 = "0.11"
 sha1 = "0.11"
 md-5 = "0.11"
 base64 = "0.22"
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 aho-corasick = { version = "1", default-features = false, features = ["std"] }
 regex-lite = "0.1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
@@ -54,7 +55,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 opt-level = "s"
 lto = true
 codegen-units = 1
-panic = "abort"
+# Not "abort": a file that trips the scanner must not end the guard.
+panic = "unwind"
 strip = true
 
 # Hashing files is slow in debug builds without this.

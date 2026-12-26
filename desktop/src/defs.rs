@@ -1,9 +1,14 @@
 //! What the app knows about threats: the files that `intel/build.py` makes, and getting newer ones.
 //!
 //! A first set is part of the program, so it protects before it was ever online. Newer sets go to the
-//! folder `defs`, where IngUn Browser reads the list of dangerous sites too.
+//! folder `defs`, where IngUn Browser reads the list of dangerous sites too. They only count with the project's
+//! signature (`signed.rs`), and never go back to older ones.
 
-use crate::{fetch, files, rules::Rules};
+use crate::{
+    fetch, files,
+    rules::Rules,
+    signed::{self, By},
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -17,6 +22,9 @@ macro_rules! packed {
 }
 const PACKED: &[(&str, &[u8])] = packed!["malware.bin", "sites.bin", "catalog.json", "holes.json", "news.json", "definitions.json"];
 const LIST: &str = "definitions.json";
+const SIGNED: &str = "definitions.signed";
+/// Definitions from later than this are a mistake or a trick: nothing could ever replace them.
+const AHEAD: u64 = 2 * 24 * 3600;
 /// The layout of the files that this program can read.
 const FORMAT: u32 = 1;
 const LARGEST: u64 = 64 << 20;
@@ -89,14 +97,18 @@ pub fn update() -> io::Result<bool> {
 }
 
 fn update_from(base: &str, work: &Path) -> io::Result<bool> {
-    let text = fetch::small(&format!("{base}/{LIST}"), &work.join(LIST), 1 << 20)?;
-    let new: About = serde_json::from_slice(&text)?;
+    let text = fetch::small(&format!("{base}/{SIGNED}"), &work.join(SIGNED), 1 << 20)?;
+    let text = signed::open(&text, By::Definitions)?;
+    let new: About = serde_json::from_slice(text)?;
     let old = about();
     if new.format != FORMAT {
         return Err(io::Error::other("made for another version of the app"));
     }
     if new.time <= old.time {
         return Ok(false);
+    }
+    if new.time > files::now() + AHEAD {
+        return Err(io::Error::other("the definitions are from the future"));
     }
     let mut changed = Vec::new();
     for file in &new.files {
@@ -119,7 +131,7 @@ fn update_from(base: &str, work: &Path) -> io::Result<bool> {
     for name in changed {
         fs::rename(work.join(name), folder().join(name))?;
     }
-    files::write(&folder().join(LIST), &text)?;
+    files::write(&folder().join(LIST), text)?;
     Ok(true)
 }
 
@@ -156,6 +168,10 @@ impl Known {
             let at = 8 + i * 16;
             let tag: [u8; 4] = data.get(at..at + 4)?.try_into().ok()?;
             let table = Table { start: number(at + 4, 4)?, count: number(at + 8, 4)?, width: number(at + 12, 4)? };
+            // A mark of 8 bytes and the number of the name. Names are plain text.
+            if if &tag == b"NAME" { table.width != 1 } else { table.width < 10 } {
+                return None;
+            }
             data.get(table.start..table.start.checked_add(table.count.checked_mul(table.width)?)?)?;
             tables.push((tag, table));
         }
@@ -247,6 +263,12 @@ mod tests {
         let mut other = good.to_vec();
         other[5] = 9;
         assert!(Known::new(other).is_none());
+        // Rows that are too short to hold a mark.
+        for width in [0, 1, 9] {
+            let mut other = good.to_vec();
+            other[20..24].copy_from_slice(&u32::to_be_bytes(width));
+            assert!(Known::new(other).is_none(), "{width}");
+        }
     }
 
     #[test]

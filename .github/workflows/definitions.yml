@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["intel/**", ".github/workflows/definitions.yml"]
+    paths: ["intel/**", "keys/**", ".github/workflows/definitions.yml"]
   pull_request:
-    paths: ["intel/**", ".github/workflows/definitions.yml"]
+    paths: ["intel/**", "keys/**", ".github/workflows/definitions.yml"]
 
 concurrency:
   group: definitions-${{ github.ref }}
@@ -27,7 +27,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The list of sites is large and changes slowly, so it is only made anew by the first run of the day.
       # Then the apps have to fetch it once a day, not four times.
       - name: Keep the list of sites of today
@@ -40,14 +40,26 @@ jobs:
         env:
           ABUSE_CH_KEY: ${{ secrets.ABUSE_CH_KEY }}
         run: python3 intel/build.py defs --sites old/sites.bin
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: definitions
           path: defs
+      - name: Sign
+        id: sign
+        if: github.ref == 'refs/heads/main'
+        env:
+          INGUN_DEFINITIONS_KEY: ${{ secrets.INGUN_DEFINITIONS_KEY }}
+        run: |
+          if [ -z "$INGUN_DEFINITIONS_KEY" ]; then
+            echo "::warning::There is no secret INGUN_DEFINITIONS_KEY yet, so nothing is published. See SECURITY.md."
+          else
+            python3 intel/sign.py defs/definitions.json keys/definitions.txt
+            echo "done=yes" >> "$GITHUB_OUTPUT"
+          fi
       # The list goes last. An app that comes in between finds files that do not match and tries again later.
       - name: Publish
-        if: github.ref == 'refs/heads/main'
+        if: steps.sign.outputs.done == 'yes'
         run: |
           gh release view definitions > /dev/null 2>&1 || gh release create definitions --prerelease --title "Threat definitions" --notes "ฐานข้อมูลภัยคุกคามที่แอปอัปเดตเอง สร้างใหม่วันละ 4 ครั้ง ที่มาและสัญญาอนุญาตอยู่ใน intel/README.md"
           gh release upload definitions defs/malware.bin defs/sites.bin defs/catalog.json defs/holes.json defs/news.json --clobber
-          gh release upload definitions defs/definitions.json --clobber
+          gh release upload definitions defs/definitions.json defs/definitions.signed --clobber

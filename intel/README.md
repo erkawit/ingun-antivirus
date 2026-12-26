@@ -1,7 +1,7 @@
 # Where the threat definitions come from
 
 `python3 intel/build.py defs` gathers them. GitHub Actions does it every six hours and publishes the files as the
-release `definitions`, where the apps get them. No database server is needed.
+release `definitions`, where the apps get them. `sign.py` signs their list, and the apps accept no other. No database server is needed.
 
 | Source | Used for | Licence |
 |---|---|---|

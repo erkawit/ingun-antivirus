@@ -27,6 +27,8 @@ final class Defs {
     private static final List<String> FILES = List.of("malware.bin", "sites.bin", "catalog.json", "holes.json", "news.json");
     private static final int FORMAT = 1;
     private static final int LARGEST = 64 << 20;
+    /** Definitions from later than this are a mistake or a trick: nothing could ever replace them. */
+    private static final long AHEAD = 2 * 24 * 3600;
 
     private Defs() {}
 
@@ -79,11 +81,12 @@ final class Defs {
     /** Fetches what changed since the last time. Returns whether anything was new. */
     static synchronized boolean update(Context context) throws IOException {
         String base = RELEASES + "/download/definitions/";
-        byte[] text = fetch(base + LIST, 1 << 20);
+        byte[] text = Signed.open(fetch(base + "definitions.signed", 1 << 20), BuildConfig.DEFINITIONS_KEYS);
         JSONObject fresh = about(text);
         JSONObject old = about(context);
         if (fresh.optInt("format") != FORMAT) throw new IOException("made for another version of the app");
         if (fresh.optLong("time") <= old.optLong("time")) return false;
+        if (fresh.optLong("time") > System.currentTimeMillis() / 1000 + AHEAD) throw new IOException("the definitions are from the future");
         JSONArray files = fresh.optJSONArray("files");
         if (files == null) throw new IOException("no files");
         File folder = folder(context);
@@ -164,7 +167,8 @@ final class Defs {
             for (int i = 0, at = 8; i < number(6, 2) && at + 16 <= data.length; i++, at += 16) {
                 if (!new String(data, at, 4, StandardCharsets.US_ASCII).equals(tag)) continue;
                 int[] part = {number(at + 4, 4), number(at + 8, 4), number(at + 12, 4)};
-                if (part[0] < 0 || part[1] < 0 || part[2] < 1 || part[0] + (long) part[1] * part[2] > data.length) break;
+                // A mark of 8 bytes and the number of the name. Names are plain text.
+                if (part[0] < 0 || part[1] < 0 || part[2] < (tag.equals("NAME") ? 1 : 10) || part[0] + (long) part[1] * part[2] > data.length) break;
                 return part;
             }
             throw new IOException("no part " + tag);
@@ -175,7 +179,9 @@ final class Defs {
             try {
                 int[] part = part(tag);
                 int row = search(data, part[0], part[1], part[2], java.util.Arrays.copyOf(hash, 8));
-                return row < 0 ? null : names[number(part[0] + row * part[2] + 8, 2)];
+                if (row < 0) return null;
+                int name = number(part[0] + row * part[2] + 8, 2);
+                return name < names.length ? names[name] : null;
             } catch (IOException e) {
                 return null;
             }

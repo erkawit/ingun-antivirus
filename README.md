@@ -15,6 +15,8 @@
 
 ทุกอย่างตรวจในเครื่อง ไม่มีไฟล์หรือประวัติเว็บถูกส่งออกไป
 
+แอปรับเฉพาะอัปเดตและฐานข้อมูลที่มีลายเซ็นของโครงการ วิธีป้องกันตัวเอง วิธีตรวจที่มาของตัวติดตั้ง และช่องทางแจ้งช่องโหว่อยู่ใน [SECURITY.md](SECURITY.md)
+
 ## ข้อจำกัด
 
 - ไม่มีโปรแกรมใดรู้จักมัลแวร์ได้ครบ โปรแกรมนี้เสริมการป้องกันของระบบ จึงควรเปิด Microsoft Defender หรือการป้องกันของ macOS ไว้ด้วย
@@ -29,6 +31,8 @@
 | `intel/` | gathers the threat definitions, see [its README](intel/README.md) |
 | `desktop/` | the app for Windows and macOS, in Rust with the web engine of the system (wry and tao) |
 | `android/` | the app for Android, in Java without libraries |
+| `keys/` | the public keys that the apps trust |
+| `tools/` | makes the keys and signs new versions |
 | `website/` | the presentation website |
 
 ```sh
@@ -61,12 +65,15 @@ of a download starts `IngUnAntivirus.exe --scan FILE`, and on macOS it opens the
 ### Releases and updates
 
 Set the version in `desktop/Cargo.toml` and `android/app/build.gradle`, and describe it in `desktop/package/release.json` in Thai
-and English. `safe` is the oldest version without a known security problem; older ones show the update as urgent. Then create a
-release with the tag `v<version>`, marked as a pre-release. The workflow tests everything again, adds the files and
-`update.json`, and makes it the latest release.
+and English. `safe` is the oldest version without a known security problem; older ones show the update as urgent. Then push
+the tag `v<version>`. The workflow tests everything again and prepares a draft release with the files and `update.json`.
 
-The apps look for a new version when they open (once an hour at most) and every 6 hours, over HTTPS only. They install a file only if
-its size and SHA-256 match. As in IngUn Explorer, a window tells what is new, shows the download, which can go on in the background,
+A person has to finish it, because the key for new versions is not on GitHub: open `tools/sign.html` from the disk, sign
+`update.json`, add the resulting `update.signed` to the draft, and publish it as the latest release. The apps see nothing before that.
+[SECURITY.md](SECURITY.md) explains the keys.
+
+The apps look for a new version when they open (once an hour at most) and every 6 hours, over HTTPS only. They accept only a
+list with the right signature (`desktop/src/signed.rs`), and install a file only if its size and SHA-256 are in it. As in IngUn Explorer, a window tells what is new, shows the download, which can go on in the background,
 and asks before it installs.
 
 The installers show the app's own screens (`desktop/src/setup.rs`, `desktop/ui/setup.*`). On Windows the setup program starts them and

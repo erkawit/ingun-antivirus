@@ -248,7 +248,14 @@ impl Scanner {
     }
 
     /// Looks at one file. Links are not followed, and what cannot be read is an error.
+    ///
+    /// Somebody may make a file to trip the scanner. It must not take the guard down with it, so a mistake of the
+    /// scanner is an error of this one file.
     pub fn file(&self, path: &Path) -> io::Result<Option<Finding>> {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.look_at(path))).unwrap_or_else(|_| Err(io::Error::other("the scanner failed at this file")))
+    }
+
+    fn look_at(&self, path: &Path) -> io::Result<Option<Finding>> {
         let about = path.symlink_metadata()?;
         if !about.is_file() || about.len() == 0 {
             return Ok(None);

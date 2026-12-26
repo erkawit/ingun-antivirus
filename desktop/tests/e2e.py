@@ -18,6 +18,9 @@ import threading
 import time
 import zipfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "intel"))
+import sign  # noqa: E402
+
 program = str(pathlib.Path(sys.argv[1]).resolve())
 work = pathlib.Path(tempfile.mkdtemp(prefix="ingun-av-")).resolve()
 home, user, served = work / "home", work / "user", work / "served"
@@ -42,7 +45,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 server = Server(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-env = {**os.environ, "INGUN_HOME": str(home), "INGUN_USER": str(user), "INGUN_UPDATES": f"http://127.0.0.1:{server.server_port}", "NO_PROXY": "*", "no_proxy": "*"}
+# A key for this run alone, and one that the app does not know.
+KEY, OTHER = work / "key.pem", work / "other.pem"
+for key in (KEY, OTHER):
+    key.write_bytes(sign.openssl("ecparam", "-name", "prime256v1", "-genkey", "-noout"))
+env = {**os.environ, "INGUN_KEY": sign.public(KEY), "INGUN_HOME": str(home), "INGUN_USER": str(user), "INGUN_UPDATES": f"http://127.0.0.1:{server.server_port}", "NO_PROXY": "*", "no_proxy": "*"}
 
 
 def run(*arguments):
@@ -75,13 +82,13 @@ def check(what, right):
     print("ok:", what)
 
 
-def publish(folder, files, about):
+def publish(folder, files, about, key=KEY):
     folder.mkdir(parents=True, exist_ok=True)
     listed = []
     for name, data in files.items():
         (folder / name).write_bytes(data)
         listed.append({"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-    (folder / "definitions.json").write_text(json.dumps({**about, "files": listed}))
+    (folder / "definitions.signed").write_bytes(sign.sign(json.dumps({**about, "files": listed}).encode(), key))
 
 
 def main():
@@ -111,18 +118,45 @@ def main():
     news = json.dumps([{"title": "ข่าวทดสอบ", "url": "https://example.org/", "source": "Test", "lang": "th", "time": 1}]).encode()
     place = served / "download/definitions"
     new = {**about, "time": about["time"] + 10, "version": "test"}
+    malware = (home / "defs/malware.bin").read_bytes()
+
+    def refused(what, about, key=KEY, change=lambda: None):
+        publish(place, {"news.json": news}, about, key)
+        change()
+        code, lines = run("--update-definitions")
+        check(f"{what} are refused", code == 1 and load("defs/definitions.json")["version"] != "test")
+        print("   ", lines[0]["error"])
+
+    refused("definitions with a signature by somebody else", new, OTHER)
+    signed = place / "definitions.signed"
+    refused("definitions without a signature", new, change=lambda: signed.write_bytes(signed.read_bytes().split(b"\nsignature")[0]))
+    refused("definitions whose list was changed", new, change=lambda: signed.write_bytes(signed.read_bytes().replace(b'"test"', b'"tesT"')))
+    refused("definitions with a changed file", new, change=lambda: (place / "news.json").write_bytes(news[:-1] + b" "))
+    refused("definitions from the future", {**new, "time": int(time.time()) + 10 * 86400})
+    publish(place, {"news.json": news, "malware.bin": malware[:-1]}, {**new, "time": about["time"] - 10})
+    code, lines = run("--update-definitions")
+    check("older definitions are passed over", code == 0 and not lines[0]["new"] and load("defs/definitions.json")["time"] == about["time"])
     publish(place, {"news.json": news}, new)
-    text = (place / "definitions.json").read_text()
-    (place / "news.json").write_bytes(news[:-1] + b" ")
-    code, _ = run("--update-definitions")
-    check("changed definitions are refused", code == 1 and load("defs/definitions.json")["version"] != "test")
-    (place / "news.json").write_bytes(news)
+
+    # ---- New versions of the app ----
+    latest = served / "latest/download"
+    latest.mkdir(parents=True)
+
+    def offer(version, key=KEY):
+        (latest / "update.signed").write_bytes(sign.sign(json.dumps({"version": version}).encode(), key))
+        code, lines = run("--look-for-update")
+        return code == 0 and lines[0]["version"] == version and load("release.json")["version"] == version
+
+    check("a new version with a signature by somebody else is refused", not offer("99.0.0", OTHER) and not load("release.json"))
+    check("the project's own is announced", offer("99.0.1"))
+    check("after that, an older one cannot hide it", not offer("99.0.0") and load("release.json")["version"] == "99.0.1")
+    (home / "release.json").unlink()
 
     # ---- The guard ----
     guard = subprocess.Popen([program, "--guard"], env=env, stdout=subprocess.PIPE)
     check("the guard watches", guard.stdout.readline().strip() == b"watching")
     until("it gets new definitions by itself", lambda: (load("defs/definitions.json") or {}).get("version") == "test")
-    check("they are the published ones", load("defs/news.json")[0]["title"] == "ข่าวทดสอบ" and text)
+    check("they are the published ones", load("defs/news.json")[0]["title"] == "ข่าวทดสอบ")
     until("it looks at the computer", lambda: load("health.json"))
     second = subprocess.run([program, "--guard"], env=env, timeout=20)
     check("a second guard gives way", second.returncode == 0 and guard.poll() is None)

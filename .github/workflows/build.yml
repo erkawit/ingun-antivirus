@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 intel/build.py defs
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: defs
           path: defs
@@ -35,8 +35,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: defs
           path: defs
@@ -71,28 +71,12 @@ jobs:
         run: python desktop/tests/installed.py dist/IngUn-Antivirus-Setup-x64.exe shots
         env:
           PYTHONIOENCODING: utf-8
-      - name: Pictures in the log (one time)
-        if: always()
-        continue-on-error: true
-        shell: bash
-        run: |
-          python3 -m venv pics || python -m venv pics
-          PY=pics/bin/python; [ -e "$PY" ] || PY=pics/Scripts/python.exe
-          $PY -m pip install -q pillow
-          $PY - <<'END'
-          import base64, io, pathlib
-          from PIL import Image
-          for f in sorted(pathlib.Path("shots").glob("*.png")):
-              i = Image.open(f).convert("RGB"); i.thumbnail((1000, 1000)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
-              t = base64.b64encode(b.getvalue()).decode()
-              for n in range(0, len(t), 4000): print("PIC", f.name, t[n:n+4000])
-          END
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: screenshots-windows
           path: shots
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: dist
@@ -104,8 +88,8 @@ jobs:
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: defs
           path: defs
@@ -135,28 +119,12 @@ jobs:
       - name: Install, use and update
         timeout-minutes: 8
         run: python3 desktop/tests/installed.py dist/IngUn-Antivirus-macOS-universal.dmg shots
-      - name: Pictures in the log (one time)
-        if: always()
-        continue-on-error: true
-        shell: bash
-        run: |
-          python3 -m venv pics || python -m venv pics
-          PY=pics/bin/python; [ -e "$PY" ] || PY=pics/Scripts/python.exe
-          $PY -m pip install -q pillow
-          $PY - <<'END'
-          import base64, io, pathlib
-          from PIL import Image
-          for f in sorted(pathlib.Path("shots").glob("*.png")):
-              i = Image.open(f).convert("RGB"); i.thumbnail((1000, 1000)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
-              t = base64.b64encode(b.getvalue()).decode()
-              for n in range(0, len(t), 4000): print("PIC", f.name, t[n:n+4000])
-          END
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: screenshots-macos
           path: shots
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos
           path: dist
@@ -166,7 +134,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cargo install cargo-audit --locked && cargo audit
         working-directory: desktop
 
@@ -175,21 +143,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: defs
           path: defs
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: 21
       - name: Unit tests and release APK
         working-directory: android
+        # The key is only there for releases, so that no other run can use it.
         env:
-          INGUN_KEYSTORE_DATA: ${{ secrets.INGUN_KEYSTORE_DATA }}
-          INGUN_KEYSTORE_PASSWORD: ${{ secrets.INGUN_KEYSTORE_PASSWORD }}
-          INGUN_KEY_ALIAS: ${{ secrets.INGUN_KEY_ALIAS }}
+          INGUN_KEYSTORE_DATA: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.INGUN_KEYSTORE_DATA || '' }}
+          INGUN_KEYSTORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.INGUN_KEYSTORE_PASSWORD || '' }}
+          INGUN_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.INGUN_KEY_ALIAS || '' }}
         run: |
           if [ -n "$INGUN_KEYSTORE_DATA" ]; then
             echo "$INGUN_KEYSTORE_DATA" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -206,7 +175,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Test on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         timeout-minutes: 25
         with:
           api-level: 35
@@ -220,30 +189,14 @@ jobs:
             ./gradlew --console=plain connectedDebugAndroidTest || { grep -h -A12 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
             mkdir -p ../shots && adb pull /sdcard/Download/offer.png /sdcard/Download/offer-loading.png ../shots/
             ./smoke.sh ../shots ../dist/IngUn-Antivirus-Android.apk
-      - name: Pictures in the log (one time)
-        if: always()
-        continue-on-error: true
-        shell: bash
-        run: |
-          python3 -m venv pics || python -m venv pics
-          PY=pics/bin/python; [ -e "$PY" ] || PY=pics/Scripts/python.exe
-          $PY -m pip install -q pillow
-          $PY - <<'END'
-          import base64, io, pathlib
-          from PIL import Image
-          for f in sorted(pathlib.Path("shots").glob("*.png")):
-              i = Image.open(f).convert("RGB"); i.thumbnail((1000, 1000)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
-              t = base64.b64encode(b.getvalue()).decode()
-              for n in range(0, len(t), 4000): print("PIC", f.name, t[n:n+4000])
-          END
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: screenshots-android
           path: |
             shots
             android/app/build/reports/androidTests
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
           path: dist
@@ -254,12 +207,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # For the proof of where the files come from.
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Without the public keys, no app would accept another update
+        run: |
+          for list in release definitions; do
+            grep -q '^[A-Za-z0-9]' keys/$list.txt || { echo "::error::keys/$list.txt has no key. See keys/README.md."; exit 1; }
+          done
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: "{windows,macos,android}"
           merge-multiple: true
@@ -271,9 +232,18 @@ jobs:
         run: if [ -z "$INGUN_KEYSTORE_DATA" ]; then rm -f dist/*.apk; fi
       - name: Describe it for the apps that look for updates
         run: python3 desktop/package/update.py dist "${GITHUB_REF_NAME#v}" notes.md
-      # A release made on the website, which also makes the tag, has no files yet. It stays a pre-release until they are there.
-      - name: Publish
+      # Anyone can check with `gh attestation verify FILE --repo erkawit/ingun-antivirus` that this workflow made a file.
+      - name: Prove that the files were built here, from this code
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      # The apps only accept a list that is signed with a key that is not on GitHub. So this ends with a draft, and a
+      # person signs update.json with tools/sign.html, adds update.signed and publishes. A release that was made on the
+      # website, which also makes the tag, becomes a draft again until then.
+      - name: Prepare the release
         run: |
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "IngUn Antivirus ${GITHUB_REF_NAME#v}" --notes ""
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "IngUn Antivirus ${GITHUB_REF_NAME#v}" --notes ""
+          gh release edit "$GITHUB_REF_NAME" --draft --prerelease=false --notes-file notes.md
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber
-          gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest --notes-file notes.md
+          echo "Sign \`update.json\` with \`tools/sign.html\`, add \`update.signed\` to the draft, and publish it as the latest release." >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256 of update.json: \`$(sha256sum dist/update.json | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"

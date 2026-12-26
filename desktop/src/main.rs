@@ -23,6 +23,7 @@ mod rules;
 mod scan;
 mod settings;
 mod setup;
+mod signed;
 mod targets;
 mod update;
 mod window;
@@ -91,6 +92,11 @@ fn main() {
         let done = defs::unpack().and_then(|()| defs::update());
         println!("{}", json!({"new": done.as_ref().ok(), "version": defs::about().version, "error": done.as_ref().err().map(ToString::to_string)}));
         std::process::exit(i32::from(done.is_err()));
+    }
+    if has("--look-for-update") {
+        let found = update::look();
+        println!("{}", json!({"version": found.as_ref().ok().map(|r| &r.version), "error": found.as_ref().err().map(ToString::to_string)}));
+        std::process::exit(i32::from(found.is_err()));
     }
     if has("--health") {
         return println!("{}", health::look());

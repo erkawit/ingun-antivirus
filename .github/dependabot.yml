@@ -1,0 +1,18 @@
+# Opens a pull request when a library, or a step of the workflows, has a newer version.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directories: [/desktop, /desktop/fuzz]
+    schedule: { interval: weekly }
+    groups:
+      libraries: { patterns: ["*"] }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    groups:
+      libraries: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      steps: { patterns: ["*"] }

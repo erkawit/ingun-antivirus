@@ -1,11 +1,13 @@
 //! New versions of the app: what the latest one is, fetching it, and putting it in place.
 //!
-//! This works like the updates of IngUn Browser. The list of versions and the files come from the project's
-//! releases over HTTPS, and a file only runs when its size and SHA-256 are those in the list.
+//! The list of versions and the files come from the project's releases over HTTPS. The list only counts with the
+//! signature of a key that is kept outside GitHub (`signed.rs`), and a file only runs when its size and SHA-256 are
+//! those in the list.
 
 use crate::{
     fetch::{self, curl},
     files,
+    signed::{self, By},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -73,10 +75,10 @@ impl Release {
 pub fn check(folder: &Path) -> io::Result<Release> {
     let base = fetch::base("latest").ok_or_else(|| io::Error::other("no place to ask"))?;
     fs::create_dir_all(folder)?;
-    let list = folder.join("latest.json");
-    let text = fetch::small(&format!("{base}/update.json"), &list, 1 << 20);
+    let list = folder.join("latest");
+    let text = fetch::small(&format!("{base}/update.signed"), &list, 1 << 20);
     let _ = fs::remove_file(&list);
-    Ok(serde_json::from_slice(&text?)?)
+    Ok(serde_json::from_slice(signed::open(&text?, By::Release)?)?)
 }
 
 pub fn folder() -> PathBuf {
@@ -88,8 +90,13 @@ pub const FILE: &str = "release.json";
 
 /// Asks for the latest release and remembers it. Blocks.
 pub fn look() -> io::Result<Release> {
-    let release = check(&files::home().join("update.check"))?;
+    let release = check(&files::home().join("update.check"));
     let _ = fs::remove_dir_all(files::home().join("update.check"));
+    let release = release?;
+    // An old list has a good signature too. Somebody could show it to hide that there is something newer.
+    if older(&release.version, &files::load::<Release>(FILE).version) {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "this list is older than the one before"));
+    }
     files::save(FILE, &release);
     Ok(release)
 }
