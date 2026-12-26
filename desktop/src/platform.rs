@@ -33,6 +33,12 @@ pub fn start(arguments: &[&str]) {
     }
 }
 
+/// Opens the window with files that the system gave to a running part of the app (macOS).
+pub fn start_with(urls: &[url::Url]) {
+    let paths: Vec<_> = urls.iter().filter_map(|u| Some(u.to_file_path().ok()?.to_string_lossy().into_owned())).collect();
+    start(&paths.iter().map(String::as_str).collect::<Vec<_>>());
+}
+
 /// Ends the programs that run from a file. Says how many there were.
 pub fn end_programs(path: &Path) -> usize {
     let own = std::process::id();
@@ -288,14 +294,14 @@ mod system {
     #[cfg(target_os = "macos")]
     pub fn starts_with_system(on: bool) -> std::io::Result<()> {
         let folder = files::user().join("Library/LaunchAgents");
-        let file = folder.join("com.erkawit.ingunantivirus.guard.plist");
+        let file = folder.join("com.ingun.antivirus.guard.plist");
         if !on {
             return std::fs::remove_file(file);
         }
         std::fs::create_dir_all(folder)?;
         let mut list = plist::Dictionary::new();
         let program = std::env::current_exe()?.to_string_lossy().into_owned();
-        list.insert("Label".into(), "com.erkawit.ingunantivirus.guard".into());
+        list.insert("Label".into(), "com.ingun.antivirus.guard".into());
         list.insert("ProgramArguments".into(), plist::Value::Array(vec![program.into(), "--guard".into()]));
         list.insert("RunAtLoad".into(), true.into());
         list.insert("ProcessType".into(), "Background".into());

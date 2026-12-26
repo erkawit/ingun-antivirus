@@ -12,6 +12,7 @@ testing = []
 
 [dependencies]
 wry = "0.58"
+url = "2.5"
 tao = "0.38"
 notify = { version = "9", default-features = false, features = ["macos_fsevent"] }
 serde = { version = "1", features = ["derive"] }

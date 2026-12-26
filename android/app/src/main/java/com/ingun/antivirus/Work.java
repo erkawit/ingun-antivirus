@@ -1,4 +1,4 @@
-package com.erkawit.ingunantivirus;
+package com.ingun.antivirus;
 
 import android.app.Notification;
 import android.app.NotificationChannel;

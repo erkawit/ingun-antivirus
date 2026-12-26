@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.erkawit.ingunantivirus'
+    namespace 'com.ingun.antivirus'
     compileSdk 37
 
     defaultConfig {
-        applicationId 'com.erkawit.ingunantivirus'
+        applicationId 'com.ingun.antivirus'
         minSdk 26
         targetSdk 36
         versionCode 1

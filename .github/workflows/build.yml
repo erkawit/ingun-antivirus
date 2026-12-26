@@ -71,6 +71,22 @@ jobs:
         run: python desktop/tests/installed.py dist/IngUn-Antivirus-Setup-x64.exe shots
         env:
           PYTHONIOENCODING: utf-8
+      - name: Pictures in the log (one time)
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -m venv pics || python -m venv pics
+          PY=$(ls pics/bin/python pics/Scripts/python.exe 2>/dev/null | head -1)
+          $PY -m pip install -q pillow
+          $PY - <<'END'
+          import base64, io, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path("shots").glob("*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1000, 1000)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
+              t = base64.b64encode(b.getvalue()).decode()
+              for n in range(0, len(t), 4000): print("PIC", f.name, t[n:n+4000])
+          END
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -118,6 +134,22 @@ jobs:
       - name: Install, use and update
         timeout-minutes: 8
         run: python3 desktop/tests/installed.py dist/IngUn-Antivirus-macOS-universal.dmg shots
+      - name: Pictures in the log (one time)
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -m venv pics || python -m venv pics
+          PY=$(ls pics/bin/python pics/Scripts/python.exe 2>/dev/null | head -1)
+          $PY -m pip install -q pillow
+          $PY - <<'END'
+          import base64, io, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path("shots").glob("*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1000, 1000)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
+              t = base64.b64encode(b.getvalue()).decode()
+              for n in range(0, len(t), 4000): print("PIC", f.name, t[n:n+4000])
+          END
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -186,6 +218,22 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             ./gradlew --console=plain connectedDebugAndroidTest || { grep -h -A12 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
             ./smoke.sh ../shots ../dist/IngUn-Antivirus-Android.apk
+      - name: Pictures in the log (one time)
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -m venv pics || python -m venv pics
+          PY=$(ls pics/bin/python pics/Scripts/python.exe 2>/dev/null | head -1)
+          $PY -m pip install -q pillow
+          $PY - <<'END'
+          import base64, io, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path("shots").glob("*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1000, 1000)); b = io.BytesIO(); i.save(b, "JPEG", quality=60)
+              t = base64.b64encode(b.getvalue()).decode()
+              for n in range(0, len(t), 4000): print("PIC", f.name, t[n:n+4000])
+          END
       - uses: actions/upload-artifact@v7
         if: always()
         with:

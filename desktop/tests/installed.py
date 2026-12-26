@@ -111,7 +111,17 @@ if windows:
         raise SystemExit("FAILED: the start with the system or the address is still there")
     print("ok: it no longer starts with the system")
 else:
-    agent = user / "Library/LaunchAgents/com.erkawit.ingunantivirus.guard.plist"
+    # The guard is what macOS takes for the running app now, so it has to pass the file on.
+    for pid, _, command in processes():
+        if "--guard" not in command:
+            subprocess.run(["kill", pid])
+    sample = user / "ingun-sample.com"
+    sample.write_bytes(SAMPLE)
+    subprocess.run(["open", "-a", "/Applications/IngUn Antivirus.app", str(sample)], check=True)
+    until("a file that another app hands over is checked and taken away", lambda: not sample.exists())
+    time.sleep(3)
+    shot("given.png")
+    agent = user / "Library/LaunchAgents/com.ingun.antivirus.guard.plist"
     until("it starts with the system", agent.exists)
     subprocess.run(["plutil", "-lint", str(agent)], check=True)
     subprocess.run([str(program), "--quit"], timeout=30)

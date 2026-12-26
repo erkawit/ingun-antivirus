@@ -1,4 +1,4 @@
-package com.erkawit.ingunantivirus;
+package com.ingun.antivirus;
 
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -22,7 +22,7 @@ import org.json.JSONObject;
 
 /** New versions of the app. Android itself makes sure that only an app with the same signature takes the place of this one. */
 public final class Updates extends BroadcastReceiver {
-    private static final String INSTALLED = "com.erkawit.ingunantivirus.INSTALLED";
+    private static final String INSTALLED = "com.ingun.antivirus.INSTALLED";
     private static final long LARGEST = 100 << 20;
 
     static boolean older(String a, String b) {

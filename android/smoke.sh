@@ -4,7 +4,7 @@ set -eu
 out=$1
 apk=$2
 mkdir -p "$out"
-app=com.erkawit.ingunantivirus
+app=com.ingun.antivirus
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$out/$1.png"; }
 adb uninstall $app > /dev/null 2>&1 || true
 adb install -r "$apk"

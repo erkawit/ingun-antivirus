@@ -247,6 +247,8 @@ impl App {
                     self.say(&json!({"type": "drag", "on": false}));
                     self.scan("custom", paths);
                 }
+                // From macOS. The new process hands the files over once this window can take them.
+                Event::Opened { urls } => platform::start_with(&urls),
                 Event::UserEvent(Msg::ScanEnded) => {
                     self.report(true);
                     self.scan = None;

@@ -265,6 +265,9 @@ mod tray {
                 // macOS wants the icon made after the start.
                 tao::event::Event::NewEvents(tao::event::StartCause::Init) => icon = make(),
                 tao::event::Event::UserEvent(Msg::Open) => platform::start(&[]),
+                // To macOS this process is the app, so it is asked when the user opens the app or gives it a file.
+                tao::event::Event::Reopen { .. } => platform::start(&[]),
+                tao::event::Event::Opened { urls } => platform::start_with(&urls),
                 tao::event::Event::UserEvent(Msg::Menu(id)) => match id.as_str() {
                     "open" => platform::start(&[]),
                     "quick" => platform::start(&["--page=scan", "--quick"]),

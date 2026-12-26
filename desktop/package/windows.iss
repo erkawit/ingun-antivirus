@@ -1,6 +1,7 @@
 ; Inno Setup script. Build with: iscc /DVersion=0.1.0 windows.iss
 [Setup]
-AppId={{0C2B7C7E-0B0B-4D0F-9C1E-7D1B6B0E3A52}
+; IngUn Browser finds the app by this name and by that of the program.
+AppId=IngUn Antivirus
 AppName=IngUn Antivirus
 AppVersion={#Version}
 AppPublisher=erkawit

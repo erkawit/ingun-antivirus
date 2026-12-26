@@ -1,4 +1,4 @@
-package com.erkawit.ingunantivirus;
+package com.ingun.antivirus;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -65,7 +65,7 @@ public class AppTest {
     @Test
     public void theBrowserCanAsk() throws Exception {
         ContentResolver resolver = context.getContentResolver();
-        Uri guard = Uri.parse("content://com.erkawit.ingunantivirus.guard");
+        Uri guard = Uri.parse("content://com.ingun.antivirus.guard");
         try (ParcelFileDescriptor list = resolver.openFileDescriptor(Uri.withAppendedPath(guard, "sites"), "r"); FileInputStream in = new FileInputStream(list.getFileDescriptor())) {
             assertTrue(Defs.isBadSite(Defs.all(in, 64 << 20), "threat.ingun.example"));
         }

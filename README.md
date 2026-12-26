@@ -52,8 +52,11 @@ their own that end when they are closed. Transfers use the curl of the system.
 
 The app leaves `app.json` in its folder (`%LOCALAPPDATA%\IngUn Antivirus`, `~/Library/Application Support/IngUn Antivirus`) with
 the path of the program. The browser searches `defs/sites.bin` there before it opens a site, and runs
-`ingun-antivirus --check --take FILE` after a download. On Android it asks the content provider
-`com.erkawit.ingunantivirus.guard`.
+`ingun-antivirus --check --take FILE` after a download. The "scan" button
+of a download starts `IngUnAntivirus.exe --scan FILE`, and on macOS it opens the file with the app `com.ingun.antivirus`. The name in
+`AppId` and these identifiers are how the browser finds the app, so they must not change. On Android the browser sends the file to
+`MainActivity` and asks the content provider
+`com.ingun.antivirus.guard`.
 
 ### Releases and updates
 

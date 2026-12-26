@@ -44,7 +44,7 @@
         <!-- Lets IngUn Browser use the list of dangerous sites and have downloads checked. It gives away nothing private. -->
         <provider
             android:name=".Guard"
-            android:authorities="com.erkawit.ingunantivirus.guard"
+            android:authorities="com.ingun.antivirus.guard"
             android:exported="true"/>
     </application>
 </manifest>
