@@ -10,7 +10,7 @@ Static pages plus a few Vercel functions. No build step and no dependencies.
 | `manual.html`, `library.html`, `source.html` | The guide, the knowledge base and the page on checking the source. All three are drawn by `book.js` with `book.css` |
 | `manual-text.js`, `library-text.js`, `source-text.js` | Their chapters, in Thai and English |
 | `library-live.js` | The parts of the knowledge base that come from the functions below |
-| `img/manual/` | The app's own interface with sample data, in both languages and themes |
+| `img/manual/` | The app's own interface in both languages and themes: Windows and Mac with sample data, Android from a test phone |
 | `api/alerts.mjs` | Latest entries from CISA's Known Exploited Vulnerabilities catalog, cached for an hour |
 | `api/holes.mjs` | All entries of that catalog, cached for an hour |
 | `api/intel.mjs` | Counts of recent malware reports from TweetFeed, and the definitions and news that the workflow "Definitions" publishes, cached for three hours |

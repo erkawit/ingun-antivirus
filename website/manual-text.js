@@ -86,6 +86,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
     { id: "overview", g: "start", mood: "happy",
       th: { t: "รู้จักหน้าภาพรวม", s: "หน้าแรกของแอพตอบคำถามเดียว คือตอนนี้เครื่องโอเคไหม", b: `
 <div data-p="windows mac"><h2>แต่ละส่วนคืออะไร</h2><div data-w="tour"></div></div>
+<figure class="pic" data-p="android" data-shot="home" data-alt="หน้าภาพรวมหลังตรวจแอพในเครื่องแล้ว"></figure>
 <div data-p="android"><h2>สี่แท็บของแอพ</h2><ul><li>{{ภาพรวม}} ตรวจแอพ ตรวจไฟล์ และตรวจลิงก์</li><li>{{ช่องโหว่}} ดูว่าระบบและแอพในเครื่องมีเรื่องที่ควรแก้ไหม</li><li>{{ข่าวไอที}} หัวข้อข่าวความปลอดภัย</li><li>{{อัปเดต}} อัปเดตฐานข้อมูลและตัวแอพ</li></ul></div>
 <h2>ข้อความใหญ่บอกอะไร</h2>
 <ul data-p="windows mac"><li>{{เครื่องของคุณปลอดภัย}} ไม่มีเรื่องค้าง และกำลังเฝ้าระวังไฟล์ใหม่</li><li>{{ยังไม่เคยสแกนเครื่องนี้}} กด {{สแกนด่วน}} หนึ่งครั้งเพื่อเริ่ม</li><li>{{การเฝ้าระวังปิดอยู่}} ไฟล์ใหม่จะไม่ถูกตรวจ กด {{เปิดการเฝ้าระวัง}}</li><li>{{มีเรื่องที่ควรแก้ไข}} มีโปรแกรมหรือระบบที่มีช่องโหว่ กด {{ดูรายละเอียด}}</li></ul>
@@ -93,6 +94,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <div class="tip"><div><b>คำว่าปลอดภัยหมายถึงอะไร</b>หมายถึงไม่เจอสิ่งที่แอพรู้จัก ไม่มีโปรแกรมไหนรู้จักมัลแวร์ครบทุกตัว จึงยังควรระวังก่อนเปิดไฟล์แปลก ๆ</div></div>` },
       en: { t: "The overview", s: "The first page answers one question: is this device all right?", b: `
 <div data-p="windows mac"><h2>What each part is</h2><div data-w="tour"></div></div>
+<figure class="pic" data-p="android" data-shot="home" data-alt="The overview after checking the apps"></figure>
 <div data-p="android"><h2>Four tabs</h2><ul><li>{{Overview}} checks apps, files and links.</li><li>{{Security}} shows what to fix in the system and your apps.</li><li>{{News}} has headlines.</li><li>{{Updates}} updates the definitions and the app itself.</li></ul></div>
 <h2>What the large text means</h2>
 <ul data-p="windows mac"><li>{{Your computer is protected}}: nothing is waiting and new files are being watched.</li><li>{{Not scanned yet}}: press {{Quick scan}} once to begin.</li><li>{{Protection is off}}: new files are not checked. Press {{Turn on protection}}.</li><li>{{Some things need attention}}: a program or the system has a security hole. Press {{See details}}.</li></ul>
@@ -182,6 +184,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
     { id: "holes", g: "use", mood: "look",
       th: { t: "ช่องโหว่ในเครื่อง", s: "โปรแกรมเก่าคือประตูที่ลืมล็อก หน้านี้บอกว่าบานไหน", b: `
 <figure class="pic" data-p="windows mac" data-shot="holes" data-alt="หน้าช่องโหว่บอกโปรแกรมที่ควรอัปเดต (ข้อมูลตัวอย่าง)"></figure>
+<figure class="pic" data-p="android" data-shot="holes" data-alt="หน้าช่องโหว่บนเครื่องทดสอบ"></figure>
 <h2>ตรวจอะไรบ้าง</h2>
 <ul><li data-p="windows mac"><b>โปรแกรมที่ใช้กันมาก</b> เช่น Chrome, Edge, Firefox, WinRAR, 7-Zip, Acrobat Reader และ TeamViewer แอพเทียบรุ่นที่ติดตั้งกับช่องโหว่ที่ถูกใช้โจมตีจริง</li><li data-p="android"><b>แอพที่มีช่องโหว่ที่ถูกโจมตี</b> เทียบรุ่นที่ติดตั้งกับรายการช่องโหว่</li>
 <li data-p="windows"><b>ระบบ</b> แพตช์ ไฟร์วอลล์ Microsoft Defender, SmartScreen, UAC, SMBv1 และรีโมตเดสก์ท็อป</li><li data-p="mac"><b>ระบบ</b> แพตช์ ไฟร์วอลล์ Gatekeeper, SIP และการเข้ารหัสดิสก์</li><li data-p="android"><b>ระบบ</b> อายุของแพตช์ ล็อกหน้าจอ การแก้ไขข้อบกพร่อง USB และแอพที่ควบคุมหน้าจอได้</li></ul>
@@ -190,6 +193,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <h2>ช่องโหว่ทั่วโลก</h2><p>{{ช่องโหว่ที่ถูกโจมตีทั่วโลก}} มีให้ดูในแอพ และค้นข้อมูลจากแหล่งเดียวกันได้ใน<a href="/library#holes">คลังความรู้บนเว็บนี้</a>แม้ยังไม่ได้ติดตั้งแอพ</p>` },
       en: { t: "Holes on your device", s: "An outdated program is a door left unlocked. This page tells you which one.", b: `
 <figure class="pic" data-p="windows mac" data-shot="holes" data-alt="The page lists programs to update (sample data)"></figure>
+<figure class="pic" data-p="android" data-shot="holes" data-alt="The security page on a test phone"></figure>
 <h2>What it checks</h2>
 <ul><li data-p="windows mac"><b>Widely used programs</b> such as Chrome, Edge, Firefox, WinRAR, 7-Zip, Acrobat Reader and TeamViewer. The installed version is compared with holes used in real attacks.</li><li data-p="android"><b>Apps with exploited holes</b>: the installed versions are compared with the list.</li>
 <li data-p="windows"><b>The system</b>: patches, firewall, Microsoft Defender, SmartScreen, UAC, SMBv1 and remote desktop.</li><li data-p="mac"><b>The system</b>: patches, firewall, Gatekeeper, SIP and disk encryption.</li><li data-p="android"><b>The system</b>: age of the patches, screen lock, USB debugging, and apps that can control the screen.</li></ul>
@@ -212,19 +216,23 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
     { id: "news", g: "use", mood: "happy",
       th: { t: "ข่าวไอที", s: "หัวข้อข่าวความปลอดภัยทั้งไทยและต่างประเทศ", b: `
 <h2>อ่านข่าว</h2><p>หน้า {{ข่าวไอที}} รวมหัวข้อจากแหล่งข่าวความปลอดภัย<span data-p="windows mac"> เลือกได้ระหว่าง {{ข่าวไทย}} และ {{ข่าวต่างประเทศ}}</span> กดหัวข้อที่สนใจ แล้วเว็บต้นทางจะเปิดในเบราว์เซอร์ของคุณ</p>
+<figure class="pic" data-p="android" data-shot="news" data-alt="หน้าข่าวไอที หัวข้อเปลี่ยนไปทุกวัน"></figure>
 <h2>ข่าวมาจากไหน</h2><p>หัวข้อข่าวมากับฐานข้อมูลของแอพ แอพจึงไม่ได้ติดต่อสำนักข่าวเองจนกว่าคุณจะกดเปิดข่าว ถ้ายังไม่มีข่าว ให้กด {{อัปเดตฐานข้อมูล}} ในหน้าอัปเดต</p>` },
       en: { t: "Security news", s: "Security headlines in Thai and English.", b: `
 <h2>Read the news</h2><p><span data-p="windows mac">{{Security news}}</span><span data-p="android">{{News}}</span> gathers headlines from security sources.<span data-p="windows mac"> Switch between {{Thai}} and {{English}}.</span> Press one to open it at its source, in your browser.</p>
+<figure class="pic" data-p="android" data-shot="news" data-alt="The news page. Headlines change every day"></figure>
 <h2>Where the headlines come from</h2><p>They arrive with the definitions, so the app does not contact any news site until you open a story. If the page is empty, press {{Update definitions}} on the updates page.</p>` } },
 
     { id: "update", g: "more", mood: "wink",
       th: { t: "อัปเดต", s: "มีสองอย่างที่ต้องใหม่เสมอ คือฐานข้อมูลภัยและตัวแอพ", b: `
 <figure class="pic" data-p="windows mac" data-shot="update" data-alt="หน้าอัปเดต (ตัวเลขเปลี่ยนไปตามฐานข้อมูลแต่ละรุ่น)"></figure>
+<figure class="pic" data-p="android" data-shot="update" data-alt="หน้าอัปเดตบน Android"></figure>
 <h2>ฐานข้อมูลภัย</h2><p>แอพตรวจหาฐานข้อมูลใหม่เองทุก 6 ชั่วโมง<span data-p="windows mac">ขณะเฝ้าระวัง</span> อยากได้ทันทีให้กด {{อัปเดตฐานข้อมูล}} แอพรับเฉพาะไฟล์ที่ขนาดและลายนิ้วมือ SHA-256 ตรงกับที่ประกาศไว้</p>
 <h2>ตัวแอพ</h2><ol class="steps"><li>เมื่อมีรุ่นใหม่ แอพจะแจ้ง ถ้าเป็นการปิดช่องโหว่จะขึ้นว่า {{แพตช์ความปลอดภัย ควรอัปเดตทันที}}</li><li data-p="windows mac">กด {{ดาวน์โหลดและอัปเดต}} แล้วกด {{ติดตั้งและเปิดใหม่}}</li><li data-p="android">กด {{ดาวน์โหลดและติดตั้ง}} แล้วยืนยันในหน้าของ Android</li></ol>
 <p>แอพไม่ติดตั้งรุ่นใหม่เองโดยที่คุณไม่ได้กด</p>` },
       en: { t: "Updates", s: "Two things have to stay fresh: the definitions and the app.", b: `
 <figure class="pic" data-p="windows mac" data-shot="update" data-alt="The updates page (the numbers change with each set of definitions)"></figure>
+<figure class="pic" data-p="android" data-shot="update" data-alt="The updates page on Android"></figure>
 <h2>Definitions</h2><p>The app looks for new definitions every 6 hours<span data-p="windows mac"> while protection is on</span>. Press {{Update definitions}} to get them now. It accepts only files whose size and SHA-256 match what was announced.</p>
 <h2>The app</h2><ol class="steps"><li>The app tells you when there is a new version. If it closes a security hole, it says {{A security patch. Update now.}}</li><li data-p="windows mac">Press {{Download and update}}, then {{Install and restart}}.</li><li data-p="android">Press {{Download and install}} and confirm in Android.</li></ol>
 <p>The app never installs a new version without you pressing the button.</p>` } },
