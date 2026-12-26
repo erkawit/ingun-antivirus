@@ -118,7 +118,7 @@ else:
     sample = user / "ingun-sample.com"
     sample.write_bytes(SAMPLE)
     subprocess.run(["open", "-a", "/Applications/IngUn Antivirus.app", str(sample)], check=True)
-    until("a file that another app hands over is checked", lambda: any(e["what"] == "scan" and e["text"] == "custom" and e["path"] == "1" for e in json.loads((home / "history.json").read_text(encoding="utf-8"))))
+    until("a file that another app hands over is checked", lambda: (home / "history.json").exists() and any(e["what"] == "scan" and e["text"] == "custom" and e["path"] == "1" for e in json.loads((home / "history.json").read_text(encoding="utf-8"))))
     time.sleep(3)
     shot("given.png")
     agent = user / "Library/LaunchAgents/com.ingun.antivirus.guard.plist"
