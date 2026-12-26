@@ -266,7 +266,7 @@ mod system {
     }
 
     fn run(command: &mut Command) -> io::Result<()> {
-        let status = command.stdout(Stdio::null()).stderr(Stdio::null()).status()?;
+        let status = command.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status()?;
         if status.success() { Ok(()) } else { Err(io::Error::other(format!("{command:?} ended with {status}"))) }
     }
 

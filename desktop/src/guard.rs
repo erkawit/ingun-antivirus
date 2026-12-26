@@ -251,7 +251,7 @@ mod tray {
             let _ = proxy.send_event(Msg::Over);
         });
         let proxy = event_loop.create_proxy();
-        MenuEvent::set_event_handler(Some(move |e: MenuEvent| drop(proxy.send_event(Msg::Menu(e.id.0)))));
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| drop(proxy.send_event(Msg::Menu(e.id.0))))));
         let proxy = event_loop.create_proxy();
         TrayIconEvent::set_event_handler(Some(move |e| {
             if matches!(e, TrayIconEvent::DoubleClick { button: MouseButton::Left, .. }) {
