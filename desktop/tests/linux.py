@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Uses the installed app on Linux as a person would: the window, the guard, and a drive that is plugged in.
+
+    xvfb-run -s "-screen 0 1280x800x24" python3 desktop/tests/linux.py SHOTS
+
+Only for computers that may be changed, such as those of GitHub Actions. Needs sudo and ImageMagick.
+"""
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+shots = pathlib.Path(sys.argv[1])
+shots.mkdir(exist_ok=True)
+user = pathlib.Path.home()
+home = user / ".local/share/IngUn Antivirus"
+program = "/usr/bin/ingun-antivirus"
+SAMPLE = ("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR" + "-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*").encode()
+(user / "Downloads").mkdir(exist_ok=True)
+(user / "Desktop").mkdir(exist_ok=True)
+
+
+def shot(name):
+    subprocess.run(["import", "-window", "root", str(shots / name)], timeout=30)
+
+
+def load(name):
+    try:
+        return json.loads((home / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def guard():
+    return subprocess.run(["pgrep", "-f", "ingun-antivirus --guard"], capture_output=True, text=True).stdout.split()
+
+
+def until(what, test, seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        if result := test():
+            print("ok:", what, flush=True)
+            return result
+        time.sleep(0.5)
+    shot("failed.png")
+    print(load("history.json"), load("alerts.json"))
+    raise SystemExit(f"FAILED: {what}")
+
+
+def sudo(*command, **more):
+    return subprocess.run(["sudo", *command], capture_output=True, text=True, **more)
+
+
+window = subprocess.Popen([program])
+until("the window opens and starts the guard", guard)
+until("the browser can find the app", lambda: load("app.json"))
+print("    ", load("app.json"))
+if load("app.json")["kind"] != f"linux-deb-{'arm64' if os.uname().machine == 'aarch64' else 'x64'}":
+    raise SystemExit("FAILED: it does not know how it was installed")
+until("it starts with the desktop", (user / ".config/autostart/com.ingun.antivirus.guard.desktop").exists)
+print((user / ".config/autostart/com.ingun.antivirus.guard.desktop").read_text())
+time.sleep(8)
+shot("window.png")
+subprocess.run([program, "--page=scan"], timeout=30)
+time.sleep(4)
+shot("drives.png")
+subprocess.run([program, "--page=settings"], timeout=30)
+time.sleep(3)
+shot("settings.png")
+
+sample = user / "Downloads/sample.com"
+sample.write_bytes(SAMPLE)
+until("a threat that arrives is taken away", lambda: not sample.exists())
+time.sleep(5)
+shot("alert.png")
+
+# The kernel can pretend to have a removable disk, if it came with that part.
+if sudo("modprobe", "scsi_debug", "removable=1", "dev_size_mb=64").returncode:
+    print("skipped: this kernel has no disk to plug in")
+else:
+    time.sleep(3)
+    disk = next(p.name for p in pathlib.Path("/sys/block").glob("sd*") if "scsi_debug" in (p / "device/model").read_text())
+    image = pathlib.Path("/tmp/stick")
+    image.mkdir(exist_ok=True)
+    print(sudo("mkfs.vfat", "-I", "-n", "STICK", f"/dev/{disk}"))
+    sudo("mount", f"/dev/{disk}", str(image))
+    sudo("tee", str(image / "RUN ME.COM"), input=SAMPLE.decode())
+    sudo("umount", str(image))
+    place = f"/media/{user.name}/MY STICK"
+    sudo("mkdir", "-p", place)
+    # As the desktop does it, for this user.
+    done = sudo("mount", "-o", f"uid={os.getuid()}", f"/dev/{disk}", place)
+    print(done)
+    visit = until("a drive that is plugged in is scanned at once", lambda: next((e for e in load("history.json") or [] if e["what"] == "scan" and e["text"] == "drive"), None))
+    print("    ", visit)
+    until("its threat is taken away", lambda: not pathlib.Path(place, "RUN ME.COM").exists())
+    time.sleep(3)
+    shot("drive.png")
+    if sudo("umount", place).returncode:
+        raise SystemExit("FAILED: the drive cannot be taken out")
+    print("ok: the drive can be taken out")
+
+pid = guard()[0]
+status = pathlib.Path(f"/proc/{pid}/smaps_rollup").read_text()
+print("    memory of the guard:", next(l for l in status.splitlines() if l.startswith("Pss:")).split()[1], "kB")
+print("    processor:", subprocess.run(["ps", "-o", "etime=,time=", "-p", pid], capture_output=True, text=True).stdout.strip())
+subprocess.run([program, "--quit"], timeout=30)
+until("the guard ends when it is asked", lambda: not guard())
+window.kill()
+print("all fine")

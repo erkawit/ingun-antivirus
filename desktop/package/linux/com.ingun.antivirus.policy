@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>IngUn Antivirus</vendor>
+  <action id="com.ingun.antivirus.update">
+    <description>Install a new version of IngUn Antivirus</description>
+    <description xml:lang="th">ติดตั้ง IngUn Antivirus รุ่นใหม่</description>
+    <message>Enter the password to install the new version of IngUn Antivirus</message>
+    <message xml:lang="th">ใส่รหัสผ่านเพื่อติดตั้ง IngUn Antivirus รุ่นใหม่</message>
+    <icon_name>com.ingun.antivirus</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/ingun-antivirus/ingun-antivirus</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>

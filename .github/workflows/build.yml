@@ -129,6 +129,76 @@ jobs:
           name: macos
           path: dist
 
+  linux:
+    needs: definitions
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: defs
+          path: defs
+      # A program built on an old system also runs on newer ones, but not the other way round.
+      - name: Test and package on Ubuntu 22.04
+        run: |
+          cat > build.sh <<'END'
+          set -eux
+          export DEBIAN_FRONTEND=noninteractive HOME=/root CARGO_TARGET_DIR=/work/target
+          apt-get update -q
+          apt-get install -qy --no-install-recommends ca-certificates curl build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libdbus-1-dev python3 openssl rpm dpkg-dev > /dev/null
+          curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          . /root/.cargo/env
+          cd /src/desktop
+          cargo test --locked --features testing
+          cargo build --locked --features testing
+          python3 tests/e2e.py /work/target/debug/ingun-antivirus
+          cargo build --locked --release
+          package/linux.sh /work/target/release/ingun-antivirus ${{ matrix.arch }} /work/dist
+          END
+          mkdir -p work
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/work:/work" -v "$PWD/build.sh:/build.sh:ro" ubuntu:22.04 bash /build.sh
+          mkdir -p dist shots
+          cp work/dist/* dist/
+      - name: Install and use the package for Debian and Ubuntu
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy xvfb imagemagick dosfstools desktop-file-utils fonts-noto-core "linux-modules-extra-$(uname -r)" > /dev/null || sudo apt-get install -qy xvfb imagemagick dosfstools desktop-file-utils fonts-noto-core > /dev/null
+          sudo apt-get install -qy ./dist/IngUn-Antivirus-Linux-${{ matrix.arch }}.deb > /dev/null
+          desktop-file-validate /usr/share/applications/com.ingun.antivirus.desktop
+          xvfb-run -s "-screen 0 1280x800x24" python3 desktop/tests/linux.py shots
+          sudo apt-get remove -qy ingun-antivirus > /dev/null
+          test ! -e /usr/lib/ingun-antivirus
+      - name: Install the package for Fedora, and the archive for all others
+        timeout-minutes: 15
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest sh -euxc '
+            dnf install -qy /dist/IngUn-Antivirus-Linux-${{ matrix.arch }}.rpm
+            ingun-antivirus --health
+            rpm -V ingun-antivirus'
+          docker run --rm -v "$PWD/dist:/dist:ro" debian:stable sh -euxc '
+            apt-get update -q; apt-get install -qy --no-install-recommends libwebkit2gtk-4.1-0 libgtk-3-0 curl ca-certificates > /dev/null
+            cd /tmp; tar -xzf /dist/IngUn-Antivirus-Linux-${{ matrix.arch }}.tar.gz
+            ingun-antivirus/install.sh
+            ~/.local/bin/ingun-antivirus --health
+            ingun-antivirus/install.sh --remove
+            test ! -e ~/.local/bin/ingun-antivirus'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots-linux-${{ matrix.arch }}
+          path: shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist
+
   # Fails when a library in use has a known security problem.
   audit:
     runs-on: ubuntu-latest
@@ -203,7 +273,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos, android, audit]
+    needs: [windows, macos, linux, android, audit]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -222,7 +292,7 @@ jobs:
           done
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          pattern: "{windows,macos,android}"
+          pattern: "{windows,macos,linux-*,android}"
           merge-multiple: true
           path: dist
       # An app signed with a passing debug key could never be updated, so it is not published.

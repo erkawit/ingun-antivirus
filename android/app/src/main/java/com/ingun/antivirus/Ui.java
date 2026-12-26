@@ -30,7 +30,7 @@ final class Ui {
 
     /** Gives an activity the theme from the settings. Call it before the activity gets its context. */
     static void applyTheme(android.app.Activity activity, Context base) {
-        String theme = base.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("theme", "system");
+        String theme = Store.of(base).getString("theme", "system");
         if (theme.equals("system")) return;
         Configuration config = new Configuration();
         config.uiMode = theme.equals("dark") ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;

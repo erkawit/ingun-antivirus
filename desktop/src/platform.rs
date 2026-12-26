@@ -22,9 +22,18 @@ pub struct Program {
     pub version: String,
 }
 
+/// The program itself. Linux adds a remark to its path once an update has replaced the file.
+pub fn own() -> std::io::Result<PathBuf> {
+    let own = std::env::current_exe()?;
+    Ok(match own.to_str().and_then(|p| p.strip_suffix(" (deleted)")) {
+        Some(path) if cfg!(target_os = "linux") => path.into(),
+        _ => own,
+    })
+}
+
 /// Starts another part of this app.
 pub fn start(arguments: &[&str]) {
-    if let Ok(own) = std::env::current_exe() {
+    if let Ok(own) = own() {
         let mut command = Command::new(own);
         command.args(arguments).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         if let Err(e) = command.spawn() {
@@ -158,10 +167,6 @@ mod system {
         all
     }
 
-    pub fn drives() -> Vec<PathBuf> {
-        (b'A'..=b'Z').map(|c| PathBuf::from(format!("{}:\\", c as char))).filter(|p| p.is_dir()).collect()
-    }
-
     fn shell(file: &HSTRING, arguments: PCWSTR) {
         unsafe { ShellExecuteW(None, w!("open"), file, arguments, PCWSTR::null(), SW_SHOWNORMAL) };
     }
@@ -218,10 +223,6 @@ mod system {
         libc::pid_t::try_from(id).is_ok_and(|id| id > 1 && unsafe { libc::kill(id, libc::SIGKILL) } == 0)
     }
 
-    pub fn drives() -> Vec<PathBuf> {
-        vec!["/".into()]
-    }
-
     #[cfg(target_os = "linux")]
     pub fn processes() -> Vec<(u32, PathBuf)> {
         let all = std::fs::read_dir("/proc").into_iter().flatten().flatten();
@@ -250,7 +251,7 @@ mod system {
 
     #[cfg(target_os = "linux")]
     pub fn startup_folders() -> Vec<PathBuf> {
-        vec![files::user().join(".config/autostart")]
+        vec![files::user().join(".config/autostart"), files::user().join(".config/systemd/user")]
     }
 
     #[cfg(target_os = "macos")]
@@ -266,9 +267,18 @@ mod system {
         lists.filter_map(|e| program(e.path())).flatten().collect()
     }
 
+    /// The programs that the files in the startup folders name.
     #[cfg(target_os = "linux")]
     pub fn startup_programs() -> Vec<PathBuf> {
-        Vec::new()
+        let lists = startup_folders().into_iter().chain(["/etc/xdg/autostart".into()]).filter_map(|f| std::fs::read_dir(f).ok()).flatten().flatten();
+        let mut all = Vec::new();
+        for text in lists.filter_map(|e| std::fs::read_to_string(e.path()).ok()) {
+            let lines = text.lines().filter_map(|l| l.strip_prefix("Exec=").or_else(|| l.strip_prefix("ExecStart=")));
+            // An interpreter starts the script that is named after it, so all words count.
+            let words = lines.flat_map(|l| l.split_whitespace()).map(|w| PathBuf::from(w.trim_matches('"')));
+            all.extend(words.filter(|p| p.is_absolute() && p.is_file()));
+        }
+        all
     }
 
     #[cfg(target_os = "macos")]
@@ -309,10 +319,26 @@ mod system {
         plist::Value::Dictionary(list).to_file_xml(file).map_err(std::io::Error::other)
     }
 
-    /// Development only.
     #[cfg(target_os = "linux")]
-    pub fn starts_with_system(_: bool) -> std::io::Result<()> {
-        Ok(())
+    pub fn starts_with_system(on: bool) -> std::io::Result<()> {
+        let folder = files::user().join(".config/autostart");
+        let file = folder.join("com.ingun.antivirus.guard.desktop");
+        if !on {
+            return std::fs::remove_file(file);
+        }
+        std::fs::create_dir_all(folder)?;
+        // Inside quotes these characters need a backslash, and the file needs one more for each.
+        let program = own()?.to_string_lossy().chars().fold(String::new(), |mut out, c| {
+            if "\"`$\\".contains(c) {
+                out.push_str("\\\\");
+            }
+            out.push(c);
+            out
+        });
+        // Without the program, such as after its package was removed, nothing starts.
+        let there = own()?;
+        let text = format!("[Desktop Entry]\nType=Application\nName=IngUn Antivirus\nTryExec={}\nExec=\"{}\" --guard\nIcon=com.ingun.antivirus\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n", there.display(), program.replace('%', "%%"));
+        files::write(&file, text.as_bytes())
     }
 
     #[cfg(target_os = "macos")]
@@ -327,9 +353,21 @@ mod system {
         apps.filter_map(|e| program(e.path())).collect()
     }
 
-    /// Development only: pretends to have an old browser.
+    /// Only programs that come from their makers. Distributions close holes without changing the version, so the
+    /// version of their own packages says nothing about holes.
     #[cfg(target_os = "linux")]
     pub fn programs() -> Vec<Program> {
-        vec![Program { id: "Google Chrome".into(), version: "120.0.6099.109".into() }]
+        const KNOWN: [(&str, &str); 2] = [("google-chrome-stable", "Google Chrome"), ("microsoft-edge-stable", "Microsoft Edge")];
+        let mut lines = output("/usr/bin/dpkg-query", &["-W", "-f=${db:Status-Status} ${Package} ${Version}\n"]);
+        lines += &output("/usr/bin/rpm", &["-qa", "--qf", "installed %{NAME} %{VERSION}\n"]);
+        let program = |line: &str| {
+            let mut words = line.strip_prefix("installed ")?.split(' ');
+            let (package, version) = (words.next()?, words.next()?);
+            let (_, id) = KNOWN.iter().find(|(name, _)| *name == package)?;
+            // Without the epoch of Debian and what the packager added.
+            let version = version.split_once(':').map_or(version, |(_, v)| v).split('-').next()?;
+            Some(Program { id: (*id).into(), version: version.into() })
+        };
+        lines.lines().filter_map(program).collect()
     }
 }

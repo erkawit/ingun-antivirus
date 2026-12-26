@@ -69,7 +69,9 @@ pub fn look() -> Value {
     let catalog: Value = serde_json::from_slice(&defs::read("catalog.json")).unwrap_or_default();
     let (name, version, holes, supported) = system::about(&catalog);
     let holes: Vec<&str> = holes.iter().map(String::as_str).collect();
-    let mut checks = vec![check("system", Some(holes.is_empty()), "bad", system::UPDATES), check("support", supported, "bad", system::UPDATES)];
+    // For Linux there is no list of what each distribution has closed.
+    let patched = (!cfg!(target_os = "linux")).then_some(holes.is_empty());
+    let mut checks = vec![check("system", patched, "bad", system::UPDATES), check("support", supported, "bad", system::UPDATES)];
     checks.extend(system::checks());
     let report = json!({
         "time": files::now(),
@@ -92,6 +94,18 @@ pub fn urgent(report: &Value) -> Vec<String> {
 fn newer(list: &Value, here: &[u64]) -> Vec<String> {
     let text = |v: &Value| v.as_u64().map_or_else(|| v.as_str().unwrap_or_default().to_owned(), |n| n.to_string());
     list.as_array().into_iter().flatten().filter(|h| compare(here, &numbers(&text(&h[1]))).is_lt()).filter_map(|h| h[0].as_str().map(str::to_owned)).collect()
+}
+
+/// Days since 1970 as a date, after Howard Hinnant's `civil_from_days`.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn date(seconds: u64) -> String {
+    let z = seconds / 86400 + 719_468;
+    let (era, doe) = (z / 146_097, z % 146_097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    format!("{:04}-{month:02}-{:02}", yoe + era * 400 + u64::from(month <= 2), doy - (153 * mp + 2) / 5 + 1)
 }
 
 #[cfg(windows)]
@@ -125,17 +139,6 @@ mod system {
         (name, format!("{} ({build}.{revision})", text("DisplayVersion")), holes, if known { end.or_else(|| (number > 0 && number < 19045).then_some(false)) } else { None })
     }
 
-    /// Days since 1970 as a date, after Howard Hinnant's `civil_from_days`.
-    fn date(seconds: u64) -> String {
-        let z = seconds / 86400 + 719_468;
-        let (era, doe) = (z / 146_097, z % 146_097);
-        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-        let mp = (5 * doy + 2) / 153;
-        let month = if mp < 10 { mp + 3 } else { mp - 9 };
-        format!("{:04}-{month:02}-{:02}", yoe + era * 400 + u64::from(month <= 2), doy - (153 * mp + 2) / 5 + 1)
-    }
-
     pub fn checks() -> Vec<Value> {
         let firewall = r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy";
         let on = ["StandardProfile", "PublicProfile"].iter().map(|p| number(&format!(r"{firewall}\{p}"), "EnableFirewall"));
@@ -151,13 +154,6 @@ mod system {
             check("remote", number(r"SYSTEM\CurrentControlSet\Control\Terminal Server", "fDenyTSConnections").map(|v| v == 1), "warn", "ms-settings:remotedesktop"),
             check("drivers", Some(number(r"SYSTEM\CurrentControlSet\Control\CI\Config", "VulnerableDriverBlocklistEnable") != Some(0)), "warn", "windowsdefender://coreisolation"),
         ]
-    }
-
-    #[test]
-    fn dates() {
-        assert_eq!(date(0), "1970-01-01");
-        assert_eq!(date(1_798_243_200), "2026-12-26");
-        assert_eq!(date(1_709_164_800), "2024-02-29");
     }
 }
 
@@ -191,25 +187,66 @@ mod system {
     }
 }
 
-/// Development only.
 #[cfg(target_os = "linux")]
 mod system {
     use super::*;
 
+    use platform::output;
+
     pub const UPDATES: &str = "";
 
+    fn read(path: &str) -> String {
+        std::fs::read_to_string(path).unwrap_or_default().trim().to_owned()
+    }
+
+    /// The value of a line such as `NAME="Ubuntu"`.
+    fn value(list: &str, key: &str) -> Option<String> {
+        list.lines().find_map(|l| Some(l.trim().strip_prefix(key)?.strip_prefix('=')?.trim_matches('"').to_owned())).filter(|v| !v.is_empty())
+    }
+
     pub fn about(_: &Value) -> (String, String, Vec<String>, Option<bool>) {
-        ("Linux".into(), platform::output("/usr/bin/uname", &["-r"]).trim().into(), Vec::new(), Some(true))
+        let list = read("/etc/os-release");
+        let kernel = output("/usr/bin/uname", &["-r"]);
+        let version = [value(&list, "VERSION_ID"), Some(format!("(Linux {})", kernel.trim()))].into_iter().flatten().collect::<Vec<_>>().join(" ");
+        // Distributions that say how long they send patches write the last day here.
+        let supported = value(&list, "SUPPORT_END").map(|end| date(files::now()) <= end);
+        (value(&list, "NAME").unwrap_or_else(|| "Linux".into()), version, Vec::new(), supported)
+    }
+
+    fn is_active(service: &str) -> bool {
+        output("/usr/bin/systemctl", &["is-active", service]).trim() == "active"
     }
 
     pub fn checks() -> Vec<Value> {
-        vec![check("firewall", None, "bad", ""), check("disk", Some(false), "warn", "")]
+        let ufw = read("/etc/ufw/ufw.conf");
+        // Rules of its own can only be seen by the administrator, so without these two nothing is known.
+        let firewall = if is_active("firewalld") || is_active("nftables") {
+            Some(true)
+        } else {
+            value(&ufw, "ENABLED").map(|v| v == "yes")
+        };
+        let confined = read("/sys/module/apparmor/parameters/enabled") == "Y" || read("/sys/fs/selinux/enforce") == "1";
+        let disks = output("/usr/bin/lsblk", &["-n", "-o", "TYPE"]);
+        let remote = is_active("ssh") || is_active("sshd");
+        vec![
+            check("firewall", firewall, "warn", ""),
+            check("confined", Some(confined), "warn", ""),
+            check("ssh", Some(!remote), "warn", ""),
+            check("disk", (!disks.trim().is_empty()).then(|| disks.lines().any(|l| l.trim() == "crypt")), "warn", ""),
+        ]
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dates() {
+        assert_eq!(date(0), "1970-01-01");
+        assert_eq!(date(1_798_243_200), "2026-12-26");
+        assert_eq!(date(1_709_164_800), "2024-02-29");
+    }
 
     #[test]
     fn versions() {

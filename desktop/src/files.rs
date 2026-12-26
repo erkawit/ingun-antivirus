@@ -58,6 +58,14 @@ pub fn lock(name: &str) -> Option<fs::File> {
     file.try_lock().ok().map(|()| file)
 }
 
+/// Waits until nobody else changes a list, and keeps others waiting. The guard and the window share these files.
+/// Never two of the same name in one thread.
+pub fn turn(name: &str) -> Option<fs::File> {
+    fs::create_dir_all(home()).ok()?;
+    let file = fs::File::options().read(true).write(true).create(true).truncate(false).open(home().join(format!("{name}.lock"))).ok()?;
+    file.lock().ok().map(|()| file)
+}
+
 pub fn is_locked(name: &str) -> bool {
     lock(name).is_none()
 }

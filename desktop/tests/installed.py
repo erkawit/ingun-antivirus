@@ -120,6 +120,35 @@ found = subprocess.run([str(program), "--check", str(setup)], capture_output=Tru
 print("ok: the setup file itself is", json.loads(found.stdout.decode().splitlines()[0])["result"])
 
 if windows:
+    # A disc is a drive that comes from outside, and this computer can make one appear.
+    disc = shots.resolve().parent / "disc.iso"
+    subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("disc.py")), str(disc)], check=True)
+    letter = powershell(f"(Mount-DiskImage -ImagePath '{disc}' -PassThru | Get-Volume).DriveLetter")
+    history = lambda: json.loads((home / "history.json").read_text(encoding="utf-8"))
+    scans = lambda: [e for e in history() if e["what"] == "scan" and e["text"] == "drive"]
+    until(f"a drive that is plugged in ({letter}:) is scanned at once", lambda: (home / "history.json").exists() and scans())
+    print("   ", scans()[-1])
+    if scans()[-1]["path"] != "1":
+        raise SystemExit("FAILED: its threat was not found")
+    time.sleep(4)
+    shot("drive.png")
+
+    # The entries in the menus of the Explorer, started the way it does.
+    def entry(place, target=""):
+        key = rf"HKCU:\Software\Classes\{place}\shell\IngUnAntivirus"
+        text, command = powershell(f"(Get-ItemProperty '{key}').'(default)'; (Get-ItemProperty '{key}\\command').'(default)'").splitlines()
+        print(f"    {place}: {text} -> {command}")
+        subprocess.Popen(command.replace("%1", target))
+
+    before = len(scans())
+    entry("Drive", f"{letter}:\\")
+    until("the menu of a drive scans that drive", lambda: len(scans()) > before)
+    time.sleep(2)
+    shot("drives.png")
+    before = len(history())
+    entry("DesktopBackground")
+    until("the menu of the desktop starts a scan", lambda: any(e["what"] == "scan" and e["text"] == "quick" for e in history()[before:]), 120)
+    powershell(f"Dismount-DiskImage -ImagePath '{disc}'")
     before = guard()
     # The app itself starts an update like this.
     subprocess.Popen([str(setup), "/AUTO=1"])

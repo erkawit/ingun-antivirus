@@ -20,6 +20,8 @@ NAMES = {
     "macos": "IngUn-Antivirus-macOS-universal.dmg",
     "android": "IngUn-Antivirus-Android.apk",
 }
+for arch in ("x64", "arm64"):
+    NAMES |= {f"linux-{kind}-{arch}": f"IngUn-Antivirus-Linux-{arch}.{end}" for kind, end in (("deb", "deb"), ("rpm", "rpm"), ("tar", "tar.gz"))}
 files = {}
 for kind, name in NAMES.items():
     path = dist / name

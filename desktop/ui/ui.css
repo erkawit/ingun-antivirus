@@ -80,7 +80,9 @@ form.line input { flex: 1; user-select: text; -webkit-user-select: text; }
 .row b { display: block; overflow-wrap: anywhere; }
 .row .note { overflow-wrap: anywhere; }
 .row .acts { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
-.row > svg.i.good { color: var(--good); } .row > svg.i.warn { color: var(--warn); } .row > svg.i.bad { color: var(--bad); } .row > svg.i.unknown { color: var(--dim); }
+.row > svg.i.good { color: var(--good); } .row > svg.i.warn { color: var(--warn); } .row > svg.i.bad { color: var(--bad); } .row > svg.i.unknown { color: var(--dim); } .row > svg.i.visitor { color: var(--accent); }
+.full { height: 5px; border-radius: 3px; background: var(--hover); overflow: hidden; margin: 6px 0 4px; max-width: 340px; } .full i { display: block; height: 100%; width: var(--p); border-radius: 3px; background: var(--dim); }
+.place { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding: 3px 4px 3px 11px; border-radius: 9px; background: var(--page); font-size: 13px; } .place span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .place button { padding: 6px; border-radius: 7px; line-height: 0; } .place button:hover { background: var(--hover); } .place svg.i { width: 15px; height: 15px; }
 button.row { width: 100%; text-align: left; }
 button.row:hover { background: var(--hover); }
 .tag { display: inline-block; padding: 0 9px; border-radius: 9px; font-size: 12.5px; font-weight: 600; background: var(--hover); color: var(--dim); white-space: nowrap; }
@@ -112,6 +114,7 @@ details li { font-size: 13px; color: var(--dim); }
 @keyframes veil { from { opacity: 0; } } @keyframes offer { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 .counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
 .counts div { background: var(--page); border-radius: 11px; padding: 11px 14px; }
+.counts .card { background: var(--card); }
 .counts b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; } .counts span { font-size: 12.5px; color: var(--dim); }
 .pad { padding: 20px 22px; }
 .switch { appearance: none; width: 44px; height: 25px; border-radius: 13px; background: #8a8ca5; position: relative; cursor: pointer; flex: none; transition: background .15s; }

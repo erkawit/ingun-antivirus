@@ -4,9 +4,11 @@ use crate::{
     defs::{Knowledge, Level},
     files,
     rules::Kind,
-    settings::Settings,
+    settings::{self, Settings},
+    volumes::{self, Drive},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use sha2::Digest;
 use std::{
     collections::HashSet,
@@ -368,6 +370,36 @@ pub fn scan(scanner: &Scanner, list: impl Iterator<Item = PathBuf> + Send, progr
             });
         }
     });
+}
+
+/// The state of a scan for the window.
+pub fn describe(kind: &str, place: &str, progress: &Progress, seconds: u64, ended: bool) -> Value {
+    let findings = progress.findings.lock().map(|f| f.clone()).unwrap_or_default();
+    let current = progress.current.lock().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
+    json!({
+        "type": "scan", "kind": kind, "place": place, "files": progress.files.load(Ordering::Relaxed), "skipped": progress.skipped.load(Ordering::Relaxed),
+        "seconds": seconds, "current": current, "findings": findings, "ended": ended, "stopped": progress.stop.load(Ordering::Relaxed), "time": files::now(),
+    })
+}
+
+/// Writes down how a scan ended, for the history, the overview and the list of drives.
+pub fn remember(result: &Value, drive: Option<&Drive>) {
+    let findings = result["findings"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let listed: Vec<_> = findings.iter().take(50).map(|f| json!({"path": f["path"], "name": f["name"], "level": f["level"]})).collect();
+    let more = json!({"place": result["place"], "files": result["files"], "seconds": result["seconds"], "stopped": result["stopped"], "findings": listed});
+    settings::record("scan", result["kind"].as_str().unwrap_or_default(), &findings.len().to_string(), more);
+    if result["stopped"] == json!(true) {
+        return;
+    }
+    if let Some(drive) = drive {
+        volumes::remember(drive, volumes::Visit { time: files::now(), files: result["files"].as_u64().unwrap_or(0), found: findings.len() as u64 });
+    }
+    // The overview is about this computer. One chosen file or a drive says nothing about it.
+    if ["quick", "full"].iter().any(|k| result["kind"] == *k) {
+        let mut last = result.clone();
+        last["findings"] = json!(findings.len());
+        files::save("last.json", &last);
+    }
 }
 
 #[cfg(test)]

@@ -23,9 +23,9 @@ import sign  # noqa: E402
 
 program = str(pathlib.Path(sys.argv[1]).resolve())
 work = pathlib.Path(tempfile.mkdtemp(prefix="ingun-av-")).resolve()
-home, user, served = work / "home", work / "user", work / "served"
+home, user, served, drives = work / "home", work / "user", work / "served", work / "drives"
 downloads = user / "Downloads"
-for folder in (home, downloads, user / "Desktop", served):
+for folder in (home, downloads, user / "Desktop", served, drives / "OLD"):
     folder.mkdir(parents=True)
 # The file that antivirus programs are tested with. In pieces, so that this script is not taken for it.
 SAMPLE = ("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR" + "-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*").encode()
@@ -49,7 +49,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 KEY, OTHER = work / "key.pem", work / "other.pem"
 for key in (KEY, OTHER):
     key.write_bytes(sign.openssl("ecparam", "-name", "prime256v1", "-genkey", "-noout"))
-env = {**os.environ, "INGUN_KEY": sign.public(KEY), "INGUN_HOME": str(home), "INGUN_USER": str(user), "INGUN_UPDATES": f"http://127.0.0.1:{server.server_port}", "NO_PROXY": "*", "no_proxy": "*"}
+env = {**os.environ, "INGUN_KEY": sign.public(KEY), "INGUN_HOME": str(home), "INGUN_USER": str(user), "INGUN_DRIVES": str(drives), "INGUN_UPDATES": f"http://127.0.0.1:{server.server_port}", "NO_PROXY": "*", "no_proxy": "*"}
 
 
 def run(*arguments):
@@ -152,6 +152,28 @@ def main():
     check("after that, an older one cannot hide it", not offer("99.0.0") and load("release.json")["version"] == "99.0.1")
     (home / "release.json").unlink()
 
+    if sys.platform == "linux":
+        # The part of an update that runs as the administrator is given files that any program could have changed.
+        package = work / "new.deb"
+        package.write_bytes(b"not a package")
+        kinds = [f"linux-{kind}-{arch}" for kind in ("deb", "rpm", "tar") for arch in ("x64", "arm64")]
+
+        def install(version, data, key=KEY):
+            asset = {"name": "new.deb", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+            (work / "list").write_bytes(sign.sign(json.dumps({"version": version, "files": dict.fromkeys(kinds, asset)}).encode(), key))
+            done = subprocess.run([program, "--install-package", str(package), str(work / "list")], env=env, capture_output=True, text=True, timeout=30)
+            print("   ", done.stderr.strip())
+            return done.returncode, done.stderr
+
+        code, said = install("99.0.0", b"not a package", OTHER)
+        check("the administrator's part refuses a list by somebody else", code == 1 and "signature" in said)
+        code, said = install("0.0.1", b"not a package")
+        check("an older version", code == 1 and "not newer" in said)
+        code, said = install("99.0.0", b"another package")
+        check("and a package that is not the one in the list", code == 1 and "not the one" in said)
+        code, said = install("99.0.0", b"not a package")
+        check("with the right ones it goes on to the installation", code == 1 and "not from a package" in said)
+
     # ---- The guard ----
     guard = subprocess.Popen([program, "--guard"], env=env, stdout=subprocess.PIPE)
     check("the guard watches", guard.stdout.readline().strip() == b"watching")
@@ -190,6 +212,51 @@ def main():
     time.sleep(3)
     check("a file that the user trusts stays", sample.exists())
 
+    # ---- Drives ----
+    (home / "settings.json").write_text(json.dumps({"guard": True, "auto": True}))
+    time.sleep(1.5)
+    (drives / "OLD/late.com").write_bytes(SAMPLE)
+
+    def plug(name):
+        """A drive that has its files already when it appears."""
+        stick = work / name
+        (stick / "deep/er").mkdir(parents=True)
+        (stick / "deep/er/run me.com").write_bytes(SAMPLE)
+        (stick / "photo.jpg.scr").write_bytes(b"MZ" + bytes(200))
+        (stick / "notes.txt").write_text("hello")
+        stick.rename(drives / name)
+        return drives / name
+
+    def told(state, name):
+        return next((a for a in load("alerts.json") or [] if a["what"] == "drive" and a["state"] == state and a["name"] == name), None)
+
+    stick = plug("STICK")
+    until("a drive that is plugged in is scanned at once", lambda: told("done", "STICK"))
+    check("the user hears of the start and the end", told("start", "STICK") and told("done", "STICK")["found"] == 2 and told("done", "STICK")["taken"] == 1)
+    check("its threat is taken away, and the suspicious file stays", not (stick / "deep/er/run me.com").exists() and (stick / "photo.jpg.scr").exists())
+    scans = [e for e in load("history.json") if e["what"] == "scan"]
+    check("the history says what was scanned and found", scans[-1]["text"] == "drive" and scans[-1]["more"]["place"] == "STICK" and len(scans[-1]["more"]["findings"]) == 2)
+    check("the drive is remembered", load("drives.json")["STICK"]["found"] == 2)
+    check("a drive that was there before is left alone", (drives / "OLD/late.com").exists())
+
+    (home / "settings.json").write_text(json.dumps({"guard": True, "auto": True, "drives": "ask"}))
+    time.sleep(1.5)
+    other = plug("OTHER")
+    until("the app can ask first", lambda: told("ask", "OTHER"))
+    time.sleep(1.5)
+    check("and changes nothing until then", (other / "deep/er/run me.com").exists())
+
+    extra, left_out = user / "Shared", downloads / "Lab"
+    for folder in (extra, left_out):
+        folder.mkdir()
+    (home / "settings.json").write_text(json.dumps({"guard": True, "auto": True, "watched": [str(extra)], "excluded": [str(left_out)]}))
+    time.sleep(1.5)
+    (left_out / "kept.com").write_bytes(SAMPLE)
+    (extra / "gone.com").write_bytes(SAMPLE)
+    until("a folder that the user adds is watched", lambda: not (extra / "gone.com").exists())
+    time.sleep(1.5)
+    check("one that the user leaves out is not", (left_out / "kept.com").exists())
+
     # How much memory it needs while it waits.
     if sys.platform == "linux":
         status = pathlib.Path(f"/proc/{guard.pid}/smaps_rollup").read_text()
@@ -202,6 +269,17 @@ def main():
 
     subprocess.run([program, "--quit"], env=env, timeout=30)
     until("the guard ends when it is asked", lambda: guard.poll() is not None)
+
+    # ---- The plan ----
+    diary = load("diary.json")
+    check("the plan starts with the first day", diary["plan"] > time.time() - 600)
+    (home / "diary.json").write_text(json.dumps({**diary, "plan": int(time.time()) - 8 * 86400}))
+    (downloads / "old.com").write_bytes(SAMPLE)
+    guard = subprocess.Popen([program, "--guard"], env=env, stdout=subprocess.DEVNULL)
+    until("a scan by the plan finds what was there before", lambda: not (downloads / "old.com").exists())
+    until("it is in the history", lambda: [e for e in load("history.json") if e["what"] == "scan"][-1]["text"] == "quick")
+    subprocess.run([program, "--quit"], env=env, timeout=30)
+    until("the guard ends again", lambda: guard.poll() is not None)
 
 
 try:

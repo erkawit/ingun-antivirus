@@ -71,14 +71,15 @@ impl Release {
     }
 }
 
-/// Asks for the latest release. Blocks.
-pub fn check(folder: &Path) -> io::Result<Release> {
+/// Asks for the latest release. Blocks. Also gives the list as it came, with its signature.
+pub fn check(folder: &Path) -> io::Result<(Release, Vec<u8>)> {
     let base = fetch::base("latest").ok_or_else(|| io::Error::other("no place to ask"))?;
     fs::create_dir_all(folder)?;
     let list = folder.join("latest");
     let text = fetch::small(&format!("{base}/update.signed"), &list, 1 << 20);
     let _ = fs::remove_file(&list);
-    Ok(serde_json::from_slice(signed::open(&text?, By::Release)?)?)
+    let text = text?;
+    Ok((serde_json::from_slice(signed::open(&text, By::Release)?)?, text))
 }
 
 pub fn folder() -> PathBuf {
@@ -87,17 +88,22 @@ pub fn folder() -> PathBuf {
 
 /// The latest release as it was known last.
 pub const FILE: &str = "release.json";
+/// The same with its signature. On Linux the administrator's part of an update checks it again.
+const SIGNED: &str = "release.signed";
 
 /// Asks for the latest release and remembers it. Blocks.
 pub fn look() -> io::Result<Release> {
     let release = check(&files::home().join("update.check"));
     let _ = fs::remove_dir_all(files::home().join("update.check"));
-    let release = release?;
+    let (release, text) = release?;
     // An old list has a good signature too. Somebody could show it to hide that there is something newer.
     if older(&release.version, &files::load::<Release>(FILE).version) {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "this list is older than the one before"));
     }
     files::save(FILE, &release);
+    if cfg!(target_os = "linux") {
+        files::write(&files::home().join(SIGNED), &text)?;
+    }
     Ok(release)
 }
 
@@ -170,6 +176,8 @@ pub fn kind() -> &'static str {
 
 #[cfg(target_os = "macos")]
 pub use system::{beside, place};
+#[cfg(target_os = "linux")]
+pub use system::install_package;
 
 /// What to do once the app has ended.
 pub type Next = Option<Command>;
@@ -349,27 +357,107 @@ mod system {
     pub fn wait(_: u32) {}
 }
 
-/// Development only: an update is loaded and then only noted.
 #[cfg(target_os = "linux")]
 mod system {
     use super::*;
+    use crate::platform;
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+
+    /// How this copy came here. The packages leave a file with their kind next to the program.
+    fn package() -> &'static str {
+        let beside = platform::own().ok().and_then(|p| fs::read_to_string(p.with_file_name("package")).ok()).unwrap_or_default();
+        match beside.trim() {
+            "deb" => "deb",
+            "rpm" => "rpm",
+            _ => "tar",
+        }
+    }
 
     pub fn kind() -> &'static str {
-        "linux"
+        match (package(), cfg!(target_arch = "aarch64")) {
+            ("deb", false) => "linux-deb-x64",
+            ("deb", true) => "linux-deb-arm64",
+            ("rpm", false) => "linux-rpm-x64",
+            ("rpm", true) => "linux-rpm-arm64",
+            (_, false) => "linux-tar-x64",
+            (_, true) => "linux-tar-arm64",
+        }
     }
 
     pub fn hold(path: &Path) -> io::Result<File> {
         File::open(path)
     }
 
-    pub fn install(path: &Path, _held: File) -> io::Result<Next> {
-        fs::write(path.with_extension("installed"), "")?;
-        Ok(None)
+    fn run(command: &mut Command) -> io::Result<()> {
+        let status = command.status()?;
+        if status.success() { Ok(()) } else { Err(io::Error::other(format!("{command:?} ended with {status}"))) }
+    }
+
+    pub fn install(path: &Path, held: File) -> io::Result<Next> {
+        let own = platform::own()?;
+        if package() == "tar" {
+            unpack(path, held, &own)?;
+        } else {
+            // The system asks for the password of the administrator.
+            run(Command::new("/usr/bin/pkexec").arg(&own).arg("--install-package").arg(path).arg(files::home().join(SIGNED)))?;
+        }
+        let mut next = Command::new(own);
+        next.arg(format!("--after={}", std::process::id()));
+        Ok(Some(next))
+    }
+
+    /// Replaces the program. The one that runs keeps its old file until it ends.
+    fn unpack(path: &Path, held: File, own: &Path) -> io::Result<()> {
+        let new = own.with_extension("new");
+        let done = (|| {
+            run(Command::new("tar").args(["-xzO", "ingun-antivirus/ingun-antivirus"]).stdin(held).stdout(File::create(&new)?))?;
+            fs::set_permissions(&new, fs::Permissions::from_mode(0o755))?;
+            fs::rename(&new, own)
+        })();
+        done.inspect_err(|e| {
+            let _ = fs::remove_file(&new);
+            eprintln!("could not unpack {}: {e}", path.display());
+        })
+    }
+
+    /// The part of an update that runs as the administrator. It trusts nothing it is given: any program of the user
+    /// could have changed the files since they were checked. So it copies the package to where only the administrator
+    /// can write, and checks signature, version and contents again.
+    pub fn install_package(package: &Path, list: &Path) -> io::Result<()> {
+        let mut text = Vec::new();
+        File::open(list)?.take(1 << 20).read_to_end(&mut text)?;
+        let release: Release = serde_json::from_slice(signed::open(&text, By::Release)?)?;
+        if !release.is_new() {
+            return Err(io::Error::other("this version is not newer"));
+        }
+        let asset = release.asset().ok_or_else(|| io::Error::other("no file for this system"))?;
+        let folder = PathBuf::from(format!("/var/tmp/ingun-antivirus-{}", std::process::id()));
+        // Fails when it is there already, whoever made it.
+        fs::DirBuilder::new().mode(0o700).create(&folder)?;
+        let copy = folder.join(&asset.name);
+        let done = (|| {
+            io::copy(&mut File::open(package)?.take(asset.size + 1), &mut File::create(&copy)?)?;
+            verify(&mut File::open(&copy)?, asset)?;
+            match self::package() {
+                "deb" => run(Command::new("/usr/bin/dpkg").env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin").arg("--install").arg(&copy)),
+                "rpm" => run(Command::new("/usr/bin/rpm").env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin").arg("--upgrade").arg(&copy)),
+                _ => Err(io::Error::other("this copy is not from a package")),
+            }
+        })();
+        let _ = fs::remove_dir_all(&folder);
+        done
     }
 
     pub fn tidy() {}
 
-    pub fn wait(_: u32) {}
+    pub fn wait(id: u32) {
+        for _ in 0..150 {
+            if !Path::new(&format!("/proc/{id}")).exists() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
 }
 
 #[cfg(test)]

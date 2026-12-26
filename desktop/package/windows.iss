@@ -40,6 +40,10 @@ Name: "th"; MessagesFile: "compiler:Languages\Thai.isl"
 [CustomMessages]
 th.ScanWith=สแกนด้วย IngUn Antivirus
 en.ScanWith=Scan with IngUn Antivirus
+th.ScanDrive=สแกนไดรฟ์นี้เลยด้วย IngUn Antivirus
+en.ScanDrive=Scan now with IngUn Antivirus
+th.ScanNow=สแกนเครื่องนี้เลยด้วย IngUn Antivirus
+en.ScanNow=Scan now with IngUn Antivirus
 
 [Files]
 Source: "..\..\stage\IngUnAntivirus.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -52,13 +56,20 @@ Name: "{autodesktop}\IngUn Antivirus"; Filename: "{app}\IngUnAntivirus.exe"; Tas
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"
 
 [Registry]
-; The entry in the menu of files and folders.
+; The entries in the menus of files, folders, drives and the desktop.
 Root: HKA; Subkey: "Software\Classes\*\shell\IngUnAntivirus"; ValueType: string; ValueData: "{cm:ScanWith}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\*\shell\IngUnAntivirus"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\IngUnAntivirus.exe,0"
 Root: HKA; Subkey: "Software\Classes\*\shell\IngUnAntivirus\command"; ValueType: string; ValueData: """{app}\IngUnAntivirus.exe"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\Directory\shell\IngUnAntivirus"; ValueType: string; ValueData: "{cm:ScanWith}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Directory\shell\IngUnAntivirus"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\IngUnAntivirus.exe,0"
 Root: HKA; Subkey: "Software\Classes\Directory\shell\IngUnAntivirus\command"; ValueType: string; ValueData: """{app}\IngUnAntivirus.exe"" ""%1"""
+; A drive comes as "E:\", where the backslash would swallow the quote. "E:\\." is the same place without that.
+Root: HKA; Subkey: "Software\Classes\Drive\shell\IngUnAntivirus"; ValueType: string; ValueData: "{cm:ScanDrive}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Drive\shell\IngUnAntivirus"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\IngUnAntivirus.exe,0"
+Root: HKA; Subkey: "Software\Classes\Drive\shell\IngUnAntivirus\command"; ValueType: string; ValueData: """{app}\IngUnAntivirus.exe"" ""%1\."""
+Root: HKA; Subkey: "Software\Classes\DesktopBackground\shell\IngUnAntivirus"; ValueType: string; ValueData: "{cm:ScanNow}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\DesktopBackground\shell\IngUnAntivirus"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\IngUnAntivirus.exe,0"
+Root: HKA; Subkey: "Software\Classes\DesktopBackground\shell\IngUnAntivirus\command"; ValueType: string; ValueData: """{app}\IngUnAntivirus.exe"" --page=scan --quick"
 
 [Run]
 Filename: "{app}\IngUnAntivirus.exe"; Description: "{cm:LaunchProgram,IngUn Antivirus}"; Flags: nowait postinstall skipifsilent
