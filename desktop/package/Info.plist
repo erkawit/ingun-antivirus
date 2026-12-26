@@ -20,6 +20,8 @@
   <key>CFBundleShortVersionString</key><string>VERSION</string>
   <key>CFBundleVersion</key><string>VERSION</string>
   <key>CFBundleLocalizations</key><array><string>th</string><string>en</string></array>
+  <!-- The guard must not appear in the Dock, not even while it starts. The window asks for its place there. -->
+  <key>LSUIElement</key><true/>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>

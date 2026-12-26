@@ -106,7 +106,13 @@ pub fn run(wish: Wish) {
         }
         guard::start();
     }
-    let event_loop = event_loop();
+    #[allow(unused_mut)]
+    let mut event_loop = event_loop();
+    #[cfg(target_os = "macos")]
+    {
+        use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        event_loop.set_activation_policy(ActivationPolicy::Regular);
+    }
     let window = WindowBuilder::new().with_title("IngUn Antivirus").with_inner_size(LogicalSize::new(1040.0, 700.0)).with_min_inner_size(LogicalSize::new(720.0, 520.0));
     let app = App::new(&event_loop, window, false);
     app.run(event_loop, wish, lock);
