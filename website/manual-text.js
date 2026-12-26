@@ -3,7 +3,7 @@
 const R = window.RELEASE, READY = ["windows", "mac", "android"].some(k => R[k].url);
 window.BOOK = {
   id: "manual", title: ["คู่มือใช้งาน IngUn Antivirus", "IngUn Antivirus user guide"], search: ["ค้นหาในคู่มือ", "Search the guide"],
-  start: ["install", "เริ่มจากติดตั้งแอพ", "Start with installing"], devices: true, ticks: true, commit: "c6a107e238a7494e422062b17fb519bba48444e5",
+  start: ["install", "เริ่มจากติดตั้งแอพ", "Start with installing"], devices: true, ticks: true, commit: "a45ba8cb840be1d98dabc72964d9d20866103702",
   TITLES: { spot: ["ลองเล่น: ไฟล์ไหนไม่ควรเปิด", "Try it: which file should you not open?"], box: ["ลองเล่น: เจอไฟล์อันตรายแล้วทำอะไรต่อ", "Try it: a threat was found, what now?"] },
   JOBS: {
     install: `<path d="M626 440V690M520 590 626 696 732 590M500 790H752"/>`,
@@ -48,12 +48,15 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <h2>ก่อนติดตั้ง</h2>
 <ul><li data-p="windows">ต้องเป็น Windows 10 รุ่น 1809 ขึ้นไป แบบ 64 บิต</li><li data-p="mac">ต้องเป็น macOS 12 ขึ้นไป ใช้ได้ทั้งชิป Apple และ Intel</li><li data-p="android">ต้องเป็น Android 8 ขึ้นไป</li><li>ไม่ต้องสมัครสมาชิก และไม่ต้องกรอกอีเมล</li><li><span data-p="windows">เปิด Microsoft Defender</span><span data-p="mac">เปิดระบบป้องกันของ macOS</span><span data-p="android">เปิด Google Play Protect</span> ไว้ตามเดิม แอพนี้ทำงานเสริมกัน ไม่ได้มาแทน</li></ul>
 <h2>ติดตั้ง</h2>
+<figure class="pic" data-p="windows mac" data-shot="setup" data-alt="หน้าแรกของตัวติดตั้งบน Windows บน Mac ไม่มีปุ่มตัวเลือก"></figure>
 <ol class="steps">
 <li>เปิด<a href="/#download">หน้าดาวน์โหลด</a>แล้วเลือกอุปกรณ์ของคุณ</li>
-<li data-p="windows">เปิดไฟล์ <code>IngUn-Antivirus-Setup-x64.exe</code> แล้วกดตามหน้าจอ ไม่ต้องใช้สิทธิ์ผู้ดูแล</li>
+<li data-p="windows">เปิดไฟล์ <code>IngUn-Antivirus-Setup-x64.exe</code> แล้วกด {{ติดตั้ง}} ครั้งเดียว ไม่ต้องใช้สิทธิ์ผู้ดูแล ถ้าอยากเปลี่ยนโฟลเดอร์ ไม่วางทางลัด หรือติดตั้งให้ทุกคนที่ใช้เครื่องนี้ ให้กด {{ตัวเลือก}} ก่อน</li>
 <li data-p="windows">ถ้า Windows เตือนว่าไม่รู้จักผู้พัฒนา ให้ตรวจก่อนว่าไฟล์มาจากหน้านี้จริง แล้วกด <b>ข้อมูลเพิ่มเติม</b> และ <b>เรียกใช้ต่อไป</b></li>
-<li data-p="mac">เปิดไฟล์ <code>IngUn-Antivirus-macOS-universal.dmg</code> แล้วลากแอพไปที่โฟลเดอร์ Applications</li>
-<li data-p="mac">ครั้งแรก macOS จะไม่ยอมเปิด ให้ไปที่ <b>การตั้งค่าระบบ</b> แล้ว <b>ความเป็นส่วนตัวและความปลอดภัย</b> เลื่อนลงมากด <b>เปิดต่อไป</b></li>
+<li data-p="mac">เปิดไฟล์ <code>IngUn-Antivirus-macOS-universal.dmg</code> แล้วดับเบิลคลิกไอคอน IngUn Antivirus ในหน้าต่างที่เปิดขึ้นมา</li>
+<li data-p="mac">ครั้งแรก macOS จะไม่ยอมเปิด ให้ไปที่ <b>การตั้งค่าระบบ</b> แล้ว <b>ความเป็นส่วนตัวและความปลอดภัย</b> เลื่อนลงมากด <b>เปิดต่อไป</b> (Open Anyway) แล้วดับเบิลคลิกไอคอนอีกครั้ง</li>
+<li data-p="mac">กด {{ติดตั้ง}} แอพจะย้ายตัวเองไปที่ Applications ให้ ไม่ต้องลาก</li>
+<li data-p="windows mac">เสร็จแล้วกด {{เปิด IngUn Antivirus}} ตัวติดตั้งใช้ภาษาตามเครื่องของคุณ</li>
 <li data-p="android">เปิดไฟล์ <code>IngUn-Antivirus-Android.apk</code> ถ้าเครื่องถาม ให้อนุญาตการติดตั้งจากเบราว์เซอร์ที่ใช้ดาวน์โหลด แล้วปิดสิทธิ์นั้นหลังติดตั้งเสร็จ</li>
 <li data-p="android">เมื่อแอพขอส่งการแจ้งเตือน ให้กดอนุญาต เพื่อให้แอพเตือนเมื่อเจอภัย</li>
 </ol>
@@ -67,12 +70,15 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <h2>Before you install</h2>
 <ul><li data-p="windows">You need Windows 10 version 1809 or later, 64-bit.</li><li data-p="mac">You need macOS 12 or later, on Apple silicon or Intel.</li><li data-p="android">You need Android 8 or later.</li><li>There is no account to create and no email to enter.</li><li>Leave <span data-p="windows">Microsoft Defender</span><span data-p="mac">the protection of macOS</span><span data-p="android">Google Play Protect</span> on. This app adds to it and does not replace it.</li></ul>
 <h2>Install</h2>
+<figure class="pic" data-p="windows mac" data-shot="setup" data-alt="The first screen of the installer on Windows. On a Mac there is no Options button"></figure>
 <ol class="steps">
 <li>Open the <a href="/#download">download page</a> and choose your device.</li>
-<li data-p="windows">Open <code>IngUn-Antivirus-Setup-x64.exe</code> and follow the steps. It does not need administrator rights.</li>
+<li data-p="windows">Open <code>IngUn-Antivirus-Setup-x64.exe</code> and press {{Install}} once. It does not need administrator rights. To change the folder, leave out the shortcut or install for everyone who uses the computer, press {{Options}} first.</li>
 <li data-p="windows">If Windows says it does not know the developer, first make sure that the file came from this page. Then press <b>More info</b> and <b>Run anyway</b>.</li>
-<li data-p="mac">Open <code>IngUn-Antivirus-macOS-universal.dmg</code> and drag the app to Applications.</li>
-<li data-p="mac">macOS will refuse to open it the first time. Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>.</li>
+<li data-p="mac">Open <code>IngUn-Antivirus-macOS-universal.dmg</code> and double-click the IngUn Antivirus icon in the window that opens.</li>
+<li data-p="mac">macOS will refuse to open it the first time. Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>. Then double-click the icon again.</li>
+<li data-p="mac">Press {{Install}}. The app puts itself in Applications, so there is nothing to drag.</li>
+<li data-p="windows mac">When it is done, press {{Open IngUn Antivirus}}. The installer uses the language of your computer.</li>
 <li data-p="android">Open <code>IngUn-Antivirus-Android.apk</code>. If asked, allow installs from the browser you used, and turn that permission off again afterwards.</li>
 <li data-p="android">Allow notifications when the app asks, so that it can warn you.</li>
 </ol>
@@ -227,24 +233,28 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
       th: { t: "อัปเดต", s: "มีสองอย่างที่ต้องใหม่เสมอ คือฐานข้อมูลภัยและตัวแอพ", b: `
 <figure class="pic" data-p="windows mac" data-shot="update" data-alt="หน้าอัปเดต (ตัวเลขเปลี่ยนไปตามฐานข้อมูลแต่ละรุ่น)"></figure>
 <figure class="pic" data-p="android" data-shot="update" data-alt="หน้าอัปเดตบน Android"></figure>
-<h2>ฐานข้อมูลภัย</h2><p>แอพตรวจหาฐานข้อมูลใหม่เองทุก 6 ชั่วโมง<span data-p="windows mac">ขณะเฝ้าระวัง</span> อยากได้ทันทีให้กด {{อัปเดตฐานข้อมูล}} แอพรับเฉพาะไฟล์ที่ขนาดและลายนิ้วมือ SHA-256 ตรงกับที่ประกาศไว้</p>
-<h2>ตัวแอพ</h2><ol class="steps"><li>เมื่อมีรุ่นใหม่ แอพจะแจ้ง ถ้าเป็นการปิดช่องโหว่จะขึ้นว่า {{แพตช์ความปลอดภัย ควรอัปเดตทันที}}</li><li data-p="windows mac">กด {{ดาวน์โหลดและอัปเดต}} แล้วกด {{ติดตั้งและเปิดใหม่}}</li><li data-p="android">กด {{ดาวน์โหลดและติดตั้ง}} แล้วยืนยันในหน้าของ Android</li></ol>
-<p>แอพไม่ติดตั้งรุ่นใหม่เองโดยที่คุณไม่ได้กด</p>` },
+<h2>ฐานข้อมูลภัย</h2><p>แอพตรวจหาฐานข้อมูลใหม่เองทุก 6 ชั่วโมง<span data-p="windows mac">ขณะเฝ้าระวัง</span> อยากได้ทันทีให้กด {{อัปเดตฐานข้อมูล}} แอพรับเฉพาะฐานข้อมูลที่มีลายเซ็นดิจิทัลของโครงการ และไม่รับชุดที่เก่ากว่าที่มีอยู่</p>
+<h2>ตัวแอพ</h2><p>แอพตรวจหารุ่นใหม่ทุก 6 ชั่วโมง<span data-p="windows mac">ขณะเฝ้าระวัง</span> และตอนที่คุณเปิดแอพ แต่ไม่เกินชั่วโมงละครั้ง ถ้าพบจะเปิดหน้าต่างบอกว่ารุ่นใหม่มีอะไรบ้าง</p>
+<figure class="pic" data-p="windows mac" data-shot="offer" data-alt="หน้าต่างบอกว่ามีรุ่นใหม่ (ข้อมูลตัวอย่าง)"></figure>
+<ol class="steps"><li>อ่าน {{มีอะไรใหม่}} แล้วกด {{อัปเดตเลย}} หรือ {{ไว้ทีหลัง}} ถ้าขึ้นว่า {{แพตช์ความปลอดภัย ควรอัปเดตทันที}} ไม่ควรรอ</li><li>ระหว่างดาวน์โหลด กด {{ดาวน์โหลดต่อเบื้องหลัง}} แล้วใช้แอพต่อได้ หรือกด {{ยกเลิก}}</li><li>เมื่อดาวน์โหลดเสร็จ แอพจะถามก่อน กด {{ติดตั้งทันที}} <span data-p="windows mac">แอพจะปิด อัปเดต แล้วเปิดขึ้นมาใหม่</span><span data-p="android">แล้วยืนยันถ้า Android ถาม</span> ถ้ากด {{ไว้ทีหลัง}} แอพจะถามอีกครั้งเมื่อเปิดครั้งต่อไป</li></ol>
+<p>แอพไม่ติดตั้งรุ่นใหม่เองโดยที่คุณไม่ได้กด และรับเฉพาะรุ่นที่มีลายเซ็นดิจิทัลของโครงการ <a href="/source#verify">ดูว่าลายเซ็นช่วยอะไร</a></p>` },
       en: { t: "Updates", s: "Two things have to stay fresh: the definitions and the app.", b: `
 <figure class="pic" data-p="windows mac" data-shot="update" data-alt="The updates page (the numbers change with each set of definitions)"></figure>
 <figure class="pic" data-p="android" data-shot="update" data-alt="The updates page on Android"></figure>
-<h2>Definitions</h2><p>The app looks for new definitions every 6 hours<span data-p="windows mac"> while protection is on</span>. Press {{Update definitions}} to get them now. It accepts only files whose size and SHA-256 match what was announced.</p>
-<h2>The app</h2><ol class="steps"><li>The app tells you when there is a new version. If it closes a security hole, it says {{A security patch. Update now.}}</li><li data-p="windows mac">Press {{Download and update}}, then {{Install and restart}}.</li><li data-p="android">Press {{Download and install}} and confirm in Android.</li></ol>
-<p>The app never installs a new version without you pressing the button.</p>` } },
+<h2>Definitions</h2><p>The app looks for new definitions every 6 hours<span data-p="windows mac"> while protection is on</span>. Press {{Update definitions}} to get them now. It accepts only definitions with the project’s digital signature, and none older than those it has.</p>
+<h2>The app</h2><p>The app looks for a new version every 6 hours<span data-p="windows mac"> while protection is on</span>, and when you open it, though at most once an hour. If there is one, a window tells you what it brings.</p>
+<figure class="pic" data-p="windows mac" data-shot="offer" data-alt="The window about a new version (sample data)"></figure>
+<ol class="steps"><li>Read {{What is new}}, then press {{Update now}} or {{Later}}. If it says {{A security patch. Update now.}}, do not wait.</li><li>During the download, press {{Continue in the background}} to go on using the app, or {{Cancel}}.</li><li>When the download is complete, the app asks first. Press {{Install now}}<span data-p="windows mac"> and the app closes, updates and opens again.</span><span data-p="android"> and confirm if Android asks.</span> If you press {{Later}}, it asks again the next time you open it.</li></ol>
+<p>The app never installs a new version without you pressing the button, and accepts only versions with the project’s digital signature. <a href="/source#verify">What the signature does</a></p>` } },
 
     { id: "settings", g: "more", mood: "open",
       th: { t: "ตั้งค่า", s: "ค่าเริ่มต้นเหมาะกับคนส่วนใหญ่แล้ว", b: `
 <figure class="pic" data-p="windows mac" data-shot="settings" data-alt="หน้าตั้งค่า"></figure>
-<div data-p="windows mac"><h2>แต่ละข้อทำอะไร</h2><ul><li>{{เฝ้าระวังไฟล์ใหม่}} เปิดไว้เพื่อให้แอพตรวจไฟล์ที่เพิ่งเข้ามา และเริ่มทำงานพร้อมเครื่อง</li><li>{{กักกันอัตโนมัติ}} ถ้าปิด แอพจะแจ้งแต่ไม่ย้ายไฟล์ให้</li><li>{{ทำงานร่วมกับ IngUn Browser}} ถ้าปิด เบราว์เซอร์จะไม่ถามแอพ</li><li>{{ภาษา}} และ {{ธีม}} เลือกไทยหรืออังกฤษ สว่าง มืด หรือตามระบบ</li><li>{{ไฟล์ที่คุณบอกว่าปลอดภัย}} กด {{ล้างรายการ}} ถ้าเคยกดผิด แล้วสแกนใหม่</li></ul></div>
+<div data-p="windows mac"><h2>แต่ละข้อทำอะไร</h2><ul><li>{{เฝ้าระวังไฟล์ใหม่}} เปิดไว้เพื่อให้แอพตรวจไฟล์ที่เพิ่งเข้ามา และเริ่มทำงานพร้อมเครื่อง</li><li>{{กักกันอัตโนมัติ}} ถ้าปิด แอพจะแจ้งแต่ไม่ย้ายไฟล์ให้</li><li>{{ทำงานร่วมกับ IngUn Browser}} ถ้าปิด เบราว์เซอร์จะไม่ถามแอพ</li><li>{{ตรวจหารุ่นใหม่อัตโนมัติ}} ถ้าปิด แอพจะไม่ถามหารุ่นใหม่เอง คุณต้องกด {{ตรวจหารุ่นใหม่}} ในหน้าอัปเดต ส่วนฐานข้อมูลภัยยังอัปเดตตามเดิม</li><li>{{ภาษา}} และ {{ธีม}} เลือกไทยหรืออังกฤษ สว่าง มืด หรือตามระบบ</li><li>{{ไฟล์ที่คุณบอกว่าปลอดภัย}} กด {{ล้างรายการ}} ถ้าเคยกดผิด แล้วสแกนใหม่</li></ul></div>
 <div data-p="android"><h2>บน Android</h2><p>แอพใช้ภาษาและธีมตามเครื่อง มีสวิตช์เดียวคือ {{ทำงานร่วมกับ IngUn Browser}} อยู่ในหน้าอัปเดต ส่วนการแจ้งเตือนปรับได้ในการตั้งค่าของ Android</p></div>` },
       en: { t: "Settings", s: "The defaults suit most people.", b: `
 <figure class="pic" data-p="windows mac" data-shot="settings" data-alt="The settings page"></figure>
-<div data-p="windows mac"><h2>What each one does</h2><ul><li>{{Watch for new files}}: keeps checking what arrives, and starts with the computer.</li><li>{{Quarantine automatically}}: when off, the app tells you but does not move the file.</li><li>{{Work with IngUn Browser}}: when off, the browser does not ask the app.</li><li>{{Language}} and {{Theme}}: Thai or English; light, dark or as the system.</li><li>{{Files you said are fine}}: press {{Clear the list}} if you marked one by mistake, then scan again.</li></ul></div>
+<div data-p="windows mac"><h2>What each one does</h2><ul><li>{{Watch for new files}}: keeps checking what arrives, and starts with the computer.</li><li>{{Quarantine automatically}}: when off, the app tells you but does not move the file.</li><li>{{Work with IngUn Browser}}: when off, the browser does not ask the app.</li><li>{{Look for new versions automatically}}: when off, the app does not ask by itself, so press {{Check for updates}} on the updates page. Definitions are still updated.</li><li>{{Language}} and {{Theme}}: Thai or English; light, dark or as the system.</li><li>{{Files you said are fine}}: press {{Clear the list}} if you marked one by mistake, then scan again.</li></ul></div>
 <div data-p="android"><h2>On Android</h2><p>The app follows the language and theme of the device. Its one switch, {{Work with IngUn Browser}}, is on the updates page. Notifications are set in the Android settings.</p></div>` } },
 
     { id: "help", g: "more", mood: "look",
