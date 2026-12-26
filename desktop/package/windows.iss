@@ -1,4 +1,8 @@
 ; Inno Setup script. Build with: iscc /DVersion=0.1.0 windows.iss
+;
+; Double-clicked, it unpacks the app to a temporary folder and starts it with --setup. The app then shows the
+; installer (src/setup.rs) and runs this program again with /VERYSILENT for the actual work. Silent installs skip
+; the screens, and /CLASSIC=1 shows Inno Setup's own.
 [Setup]
 ; IngUn Browser finds the app by this name and by that of the program.
 AppId=IngUn Antivirus
@@ -68,6 +72,74 @@ Type: filesandordirs; Name: "{localappdata}\IngUn Antivirus\defs"
 Type: filesandordirs; Name: "{localappdata}\IngUn Antivirus\web"
 
 [Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\IngUn Antivirus_is1';
+
+var
+  LastPercent: Integer;
+
+function InitializeSetup: Boolean;
+var
+  Ui, Dir, Old, All, Auto: String;
+  Code: Integer;
+begin
+  Result := True;
+  LastPercent := -1;
+  if WizardSilent or (ExpandConstant('{param:classic|0}') = '1') then
+    Exit;
+  Dir := ExpandConstant('{autopf}\IngUn Antivirus');
+  Old := '0';
+  All := '0';
+  if RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Dir) then
+    Old := '1'
+  else if RegQueryStringValue(HKLM, UninstallKey, 'InstallLocation', Dir) then
+  begin
+    Old := '1';
+    All := '1';
+  end;
+  { The app's own update: no press needed. }
+  Auto := '';
+  if ExpandConstant('{param:auto|0}') = '1' then
+    Auto := ' --auto';
+  try
+    ExtractTemporaryFile('IngUnAntivirus.exe');
+    { Under its own name, because the app is ended by name before it is replaced. }
+    Ui := ExpandConstant('{tmp}\IngUnSetup.exe');
+    if RenameFile(ExpandConstant('{tmp}\IngUnAntivirus.exe'), Ui) and
+       Exec(Ui, '--setup "--exe=' + ExpandConstant('{srcexe}') + '" "--dir=' + RemoveBackslashUnlessRoot(Dir) + '" --old=' + Old + ' --all=' + All + Auto,
+         ExpandConstant('{src}'), SW_SHOW, ewWaitUntilTerminated, Code) and (Code = 0) then
+      Result := False;
+  except
+    Log('Own screens failed: ' + GetExceptionMessage);
+  end;
+  { If the screens could not run, Inno Setup's own take over. }
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  Name: String;
+  Percent: Integer;
+begin
+  Name := ExpandConstant('{param:progressfile|}');
+  if (Name = '') or (MaxProgress <= 0) then
+    Exit;
+  Percent := Round(CurProgress * 100.0 / MaxProgress);
+  if Percent <> LastPercent then
+  begin
+    LastPercent := Percent;
+    SaveStringToFile(Name, IntToStr(Percent), False);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Name: String;
+begin
+  Name := ExpandConstant('{param:progressfile|}');
+  if (CurStep = ssPostInstall) and (Name <> '') then
+    SaveStringsToUTF8FileWithoutBOM(Name + '.dir', [ExpandConstant('{app}')], False);
+end;
+
 { The app started this to put a new version in place, and wants to be opened again. }
 function IsUpdate: Boolean;
 var

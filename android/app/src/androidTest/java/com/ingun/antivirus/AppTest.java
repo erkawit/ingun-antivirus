@@ -14,6 +14,7 @@ import android.os.ParcelFileDescriptor;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -88,6 +89,44 @@ public class AppTest {
                 window.onActivity(a -> assertFalse(a.isFinishing()));
                 window.recreate();
             }
+        }
+    }
+
+    /** The window about a new version opens by itself, and follows the download. */
+    @Test
+    public void aNewVersionIsOffered() throws Exception {
+        android.app.Instrumentation device = InstrumentationRegistry.getInstrumentation();
+        String notes = "[{\"title\": \"ป้องกันได้ดีขึ้น\", \"items\": [\"สแกนเร็วขึ้น\", \"แก้ช่องโหว่\"]}]";
+        String release = "{\"version\": \"99.0.0\", \"safe\": \"0.0.1\", \"notes\": {\"th\": " + notes + ", \"en\": " + notes + "},"
+            + "\"files\": {\"android\": {\"name\": \"a.apk\", \"size\": 3300000, \"sha256\": \"" + "0".repeat(64) + "\"}}}";
+        Store.of(context).edit().putString("release", release).putString("seen", "").putLong("asked", System.currentTimeMillis()).commit();
+        try (ActivityScenario<MainActivity> window = ActivityScenario.launch(new Intent(context, MainActivity.class))) {
+            Thread.sleep(2500);
+            window.onActivity(a -> assertTrue(a.offer != null && a.offer.isShowing()));
+            shot(device, "offer");
+            window.onActivity(a -> {
+                Offer.percent = 42;
+                Offer.listener.accept(false);
+            });
+            Thread.sleep(800);
+            shot(device, "offer-loading");
+            window.onActivity(a -> {
+                Offer.percent = -1;
+                a.offer.dismiss();
+            });
+        }
+        try (ActivityScenario<MainActivity> window = ActivityScenario.launch(new Intent(context, MainActivity.class))) {
+            Thread.sleep(1500);
+            window.onActivity(a -> assertNull("once is enough", a.offer));
+        } finally {
+            Offer.percent = -1;
+            Store.of(context).edit().remove("release").commit();
+        }
+    }
+
+    private static void shot(android.app.Instrumentation device, String name) throws Exception {
+        try (java.io.InputStream done = new android.os.ParcelFileDescriptor.AutoCloseInputStream(device.getUiAutomation().executeShellCommand("screencap -p /sdcard/Download/" + name + ".png"))) {
+            while (done.read() >= 0) { /* until it has ended */ }
         }
     }
 }

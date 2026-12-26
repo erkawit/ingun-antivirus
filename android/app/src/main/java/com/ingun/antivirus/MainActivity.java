@@ -46,7 +46,8 @@ public final class MainActivity extends Activity {
     private String page = "home";
     private boolean scanning;
     private boolean busy;
-    private int percent = -1;
+    Offer offer;
+    private final java.util.function.Consumer<Boolean> heard = this::changed;
     /** About the last file or site: the text and its color. */
     private String said;
     private int saidColor;
@@ -91,6 +92,9 @@ public final class MainActivity extends Activity {
         if (saved != null) page = saved.getString("page", page);
         else take(getIntent());
         draw();
+        Offer.listener = heard;
+        // Whoever came for something else is not asked about a new version.
+        if (saved == null) greet(getIntent().hasExtra("page") || Intent.ACTION_SEND.equals(getIntent().getAction()));
     }
 
     @Override
@@ -175,7 +179,7 @@ public final class MainActivity extends Activity {
         return card;
     }
 
-    private TextView bold(CharSequence text, float size, int color) {
+    TextView bold(CharSequence text, float size, int color) {
         TextView view = ui.text(text, size, color);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         return view;
@@ -187,7 +191,7 @@ public final class MainActivity extends Activity {
         content.addView(view);
     }
 
-    private TextView button(int text, boolean strong, Runnable run) {
+    TextView button(int text, boolean strong, Runnable run) {
         TextView view = bold(getString(text), 15, strong ? R.color.on_bar : R.color.ink);
         GradientDrawable shape = ui.rounded(ui.color(strong ? R.color.accent : R.color.page), 12);
         if (!strong) shape.setStroke(ui.dp(1), ui.color(R.color.line));
@@ -448,47 +452,68 @@ public final class MainActivity extends Activity {
         card.setBackground(shape);
         card.addView(bold(getString(R.string.new_version, release.optString("version")), 19, R.color.on_bar));
         if (Updates.isUrgent(release)) card.addView(ui.text(getString(R.string.urgent), 14, R.color.on_bar));
-        JSONObject notes = release.optJSONObject("notes");
-        JSONArray parts = notes == null ? null : notes.optJSONArray(getResources().getConfiguration().getLocales().get(0).getLanguage().equals("th") ? "th" : "en");
+        JSONArray parts = Updates.notes(this, release);
         StringBuilder text = new StringBuilder();
-        for (int i = 0; parts != null && i < parts.length(); i++) {
-            JSONArray items = parts.optJSONObject(i).optJSONArray("items");
+        for (int i = 0; i < parts.length(); i++) {
+            JSONObject part = parts.optJSONObject(i);
+            JSONArray items = part == null ? null : part.optJSONArray("items");
             for (int j = 0; items != null && j < items.length(); j++) text.append("• ").append(items.optString(j)).append('\n');
         }
         if (text.length() > 0) add(card, ui.text(text.toString().trim(), 14, R.color.on_bar), 8);
-        TextView go = button(R.string.install, false, () -> install(release));
-        if (percent >= 0) go.setText(getString(R.string.loading, percent));
-        go.setEnabled(percent < 0);
+        TextView go = button(Updates.isLoaded(this, release) ? R.string.o_install : R.string.install, false, () -> offer(release));
+        if (Offer.percent >= 0) go.setText(getString(R.string.loading, Offer.percent));
         add(card, go, 14);
     }
 
-    private void install(JSONObject release) {
-        if (percent >= 0) return;
-        if (!getPackageManager().canRequestPackageInstalls()) {
-            open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-            return;
+    private void offer(JSONObject release) {
+        if (offer != null && offer.isShowing()) return;
+        offer = new Offer(this, release);
+        offer.show();
+    }
+
+    /** The download went on, or it has ended. */
+    private void changed(boolean ended) {
+        if (offer != null && offer.isShowing()) offer.draw();
+        if (page.equals("home") || page.equals("update")) draw();
+        JSONObject release = Updates.known(this);
+        // Done in the background, it asks by itself.
+        if (ended && release != null) offer(release);
+    }
+
+    /** Says that the app was updated, and looks for something even newer. */
+    private void greet(boolean quiet) {
+        SharedPreferences store = Store.of(this);
+        String before = store.getString("version", "");
+        if (!before.equals(BuildConfig.VERSION_NAME)) {
+            store.edit().putString("version", BuildConfig.VERSION_NAME).apply();
+            if (!before.isEmpty()) Toast.makeText(this, getString(R.string.o_arrived, BuildConfig.VERSION_NAME), Toast.LENGTH_LONG).show();
         }
-        percent = 0;
-        draw();
         new Thread(() -> {
-            boolean fine = true;
-            try {
-                Updates.install(this, release, p -> runOnUiThread(() -> {
-                    percent = p;
-                    if (!isDestroyed()) draw();
-                }));
-            } catch (IOException | RuntimeException e) {
-                android.util.Log.w("IngUn", "could not update", e);
-                fine = false;
+            Updates.tidy(this);
+            if (System.currentTimeMillis() - store.getLong("asked", 0) > DateUtils.HOUR_IN_MILLIS) {
+                try {
+                    Updates.look(this);
+                    store.edit().putLong("asked", System.currentTimeMillis()).apply();
+                } catch (IOException e) {
+                    android.util.Log.w("IngUn", "no answer about new versions", e);
+                }
             }
-            boolean done = fine;
             runOnUiThread(() -> {
-                percent = -1;
-                if (isDestroyed()) return;
+                JSONObject release = Updates.known(this);
+                if (isDestroyed() || isFinishing() || release == null) return;
                 draw();
-                if (!done) toast(R.string.update_failed);
+                // By itself the window opens once for each version, and again while a loaded one waits.
+                boolean unseen = !release.optString("version").equals(store.getString("seen", ""));
+                if (!quiet && Offer.percent < 0 && (unseen || Updates.isLoaded(this, release))) offer(release);
             });
         }).start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (offer != null) offer.dismiss();
+        if (Offer.listener == heard) Offer.listener = null;
+        super.onDestroy();
     }
 
     private void drawUpdate() {
@@ -496,7 +521,11 @@ public final class MainActivity extends Activity {
         if (release != null) drawRelease(release);
         LinearLayout app = card();
         app.addView(bold(getString(R.string.app_version, BuildConfig.VERSION_NAME), 16, R.color.ink));
-        add(app, button(busy ? R.string.scanning : R.string.check_updates, false, () -> away(() -> Updates.look(this) == null ? R.string.up_to_date : 0)), 12);
+        add(app, button(busy ? R.string.scanning : R.string.check_updates, false, () -> away(() -> {
+            JSONObject found = Updates.look(this);
+            if (found != null) runOnUiThread(() -> offer(found));
+            return found == null ? R.string.up_to_date : 0;
+        })), 12);
 
         LinearLayout defs = card();
         JSONObject about = Defs.about(this);
@@ -559,7 +588,7 @@ public final class MainActivity extends Activity {
         return DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
     }
 
-    private void open(Intent intent) {
+    void open(Intent intent) {
         try {
             startActivity(intent);
         } catch (android.content.ActivityNotFoundException | SecurityException e) {

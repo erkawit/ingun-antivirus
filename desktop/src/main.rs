@@ -6,6 +6,7 @@
 //!     ingun-antivirus --guard            watches for new files, all the time and without a window
 //!     ingun-antivirus --alert            the small window that tells about something new
 //!     ingun-antivirus --check FILE...    looks at files and prints the result, for IngUn Browser and scripts
+//!     ingun-antivirus --setup            the screens of the installer
 //!     ingun-antivirus FILE...            opens the window and scans these
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -21,6 +22,7 @@ mod quarantine;
 mod rules;
 mod scan;
 mod settings;
+mod setup;
 mod targets;
 mod update;
 mod window;
@@ -72,7 +74,7 @@ fn check(paths: &[PathBuf], take: bool) -> i32 {
 fn leave_address() {
     let own = std::env::current_exe().unwrap_or_default();
     let settings = settings::Settings::load();
-    let new = json!({"path": own, "version": env!("CARGO_PKG_VERSION"), "browser": settings.browser});
+    let new = json!({"path": own, "version": env!("CARGO_PKG_VERSION"), "browser": settings.browser, "kind": update::kind()});
     if files::load::<serde_json::Value>("app.json") != new {
         files::save("app.json", &new);
     }
@@ -97,6 +99,9 @@ fn main() {
         // The setup program asks for this before it replaces or removes the app.
         let _ = platform::starts_with_system(false);
         return guard::stop();
+    }
+    if has("--setup") || (arguments.is_empty() && setup::is_disk_image()) {
+        return setup::run(&arguments);
     }
     if has("--alert") {
         return window::alert();

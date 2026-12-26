@@ -16,7 +16,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.function.IntConsumer;
+import java.util.function.LongPredicate;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -64,34 +65,77 @@ public final class Updates extends BroadcastReceiver {
         return fine ? file : null;
     }
 
-    /** Fetches it, makes sure that it is the file of the release, and lets the system ask the user. */
-    static void install(Context context, JSONObject release, IntConsumer percent) throws IOException {
+    /** What changed, in the language of the phone. */
+    static JSONArray notes(Context context, JSONObject release) {
+        JSONObject all = release.optJSONObject("notes");
+        boolean thai = context.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("th");
+        JSONArray notes = all == null ? null : all.optJSONArray(thai ? "th" : "en");
+        return notes == null ? new JSONArray() : notes;
+    }
+
+    static long size(JSONObject release) {
+        JSONObject file = file(release);
+        return file == null ? 0 : file.optLong("size");
+    }
+
+    /** The file that was loaded is not the one of the release. */
+    static final class Damaged extends IOException {}
+
+    private static File kept(Context context) {
+        return new File(context.getCacheDir(), "update.apk");
+    }
+
+    /** Whether this release was loaded before and waits to be installed. */
+    static boolean isLoaded(Context context, JSONObject release) {
+        JSONObject file = file(release);
+        return file != null && file.optString("sha256").equals(Store.of(context).getString("loaded", "")) && kept(context).length() == file.optLong("size");
+    }
+
+    /** Fetches a release and makes sure that it is the right file. It ends early when the answer to the number of bytes is no. */
+    static void load(Context context, JSONObject release, LongPredicate say) throws IOException {
         JSONObject file = file(release);
         if (file == null) throw new IOException("no file");
         long size = file.optLong("size");
-        File apk = new File(context.getCacheDir(), "update.apk");
+        File apk = kept(context);
+        Store.of(context).edit().remove("loaded").apply();
+        boolean fine = false;
         try {
             HttpURLConnection connection = Defs.connect(Defs.RELEASES + "/download/v" + release.optString("version") + "/" + file.optString("name"));
             MessageDigest digest = Defs.digest("SHA-256");
             long got = 0;
             try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
                 byte[] block = new byte[64 << 10];
-                int shown = -1;
+                long shown = -1;
                 for (int read; (read = in.read(block)) > 0; ) {
                     got += read;
                     if (got > size) break;
                     out.write(block, 0, read);
                     digest.update(block, 0, read);
-                    if (shown != (int) (got * 100 / size)) percent.accept(shown = (int) (got * 100 / size));
+                    if (shown == got * 100 / size) continue;
+                    shown = got * 100 / size;
+                    if (!say.test(got)) throw new IOException("not wanted any longer");
                 }
             } finally {
                 connection.disconnect();
             }
-            if (got != size || !Defs.hex(digest.digest()).equalsIgnoreCase(file.optString("sha256"))) throw new IOException("the file is not the one in the list");
-            hand(context, apk, size);
+            if (got != size || !Defs.hex(digest.digest()).equalsIgnoreCase(file.optString("sha256"))) throw new Damaged();
+            Store.of(context).edit().putString("loaded", file.optString("sha256")).apply();
+            fine = true;
         } finally {
-            apk.delete();
+            if (!fine) apk.delete();
         }
+    }
+
+    /** Lets the system put a loaded release in place. It asks the user when it has to. */
+    static void install(Context context, JSONObject release) throws IOException {
+        // Only this app can write there, and the system checks the signature of what it gets.
+        if (!isLoaded(context, release)) throw new IOException("not loaded");
+        hand(context, kept(context), size(release));
+    }
+
+    /** Removes what is left of an update that is in place. */
+    static void tidy(Context context) {
+        if (known(context) == null && kept(context).delete()) Store.of(context).edit().remove("loaded").apply();
     }
 
     private static void hand(Context context, File apk, long size) throws IOException {

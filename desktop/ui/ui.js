@@ -16,7 +16,7 @@ let words = '';
 let shown = 60;
 let newsLang = '';
 let checking = false;
-let updating = '';          // "loading", "installing" or "failed"
+let updating = '';          // "loading" or "installing"
 let percent = 0;
 let busy = '';              // which button waits for an answer
 let site = null;
@@ -82,7 +82,7 @@ function draw() {
   const theme = state.settings.theme;
   document.documentElement.classList.toggle('dark', theme === 'dark' || theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   if (document.body.classList.contains('small')) return drawAlert();
-  const counts = { quarantine: state.quarantine.length, holes: problems(), update: state.release ? 1 : 0 };
+  const counts = { quarantine: state.quarantine.length, holes: problems(), update: updating === 'loading' ? `${percent}%` : state.release ? 1 : 0 };
   $('nav').replaceChildren(
     el('div', { className: 'brand' }, el('img', { src: 'logo.png', alt: '' }), el('span', {}, 'IngUn', el('small', {}, 'Antivirus'))),
     ...PAGES.map(p => el('button', { ariaLabel: t(p), title: t(p), onclick: () => go(p), ...(p === page && { ariaCurrent: 'page' }) }, icon(p), el('span', {}, t(p)), counts[p] ? el('span', { className: 'count' }, counts[p]) : null)),
@@ -93,6 +93,7 @@ function draw() {
     $(focus).focus();
     if (at !== undefined && at !== null) $(focus).setSelectionRange?.(at, at);
   }
+  drawOffer();
 }
 function go(to) {
   if (!PAGES.includes(to)) return;
@@ -206,7 +207,7 @@ const DRAW = {
     const choose = (key, options) => el('select', { id: 'set-' + key, onchange: e => post('set', { key, value: e.target.value }) }, ...options.map(([value, text]) => el('option', { value, selected: s[key] === value }, text)));
     return [
       el('h1', { style: 'margin-bottom:16px' }, t('settings')),
-      el('section', { className: 'card rows' }, row('s_guard', flip('guard')), row('s_auto', flip('auto')), row('s_browser', flip('browser'))),
+      el('section', { className: 'card rows' }, row('s_guard', flip('guard')), row('s_auto', flip('auto')), row('s_browser', flip('browser')), row('s_updates', flip('updates'))),
       el('section', { className: 'card rows', style: 'margin-top:14px' }, row('s_lang', choose('lang', [['th', 'ไทย'], ['en', 'English']])), row('s_theme', choose('theme', [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]])),
         s.trusted.length > 0 && el('div', { className: 'row' }, el('div', { className: 'body' }, el('b', {}, t('s_trusted')), el('p', { className: 'note' }, `${s.trusted.length} ${t('items')}`)), sure(t('forget'), () => post('set', { key: 'trusted', value: [] })))),
       el('p', { className: 'note', style: 'margin-top:18px' }, t('about')), el('p', { className: 'note', style: 'margin-top:6px' }, `IngUn Antivirus ${state.version}`),
@@ -275,15 +276,73 @@ function world() {
 // ---- A new version ----
 function card(whole) {
   const r = state.release, notes = r.notes?.[thai() ? 'th' : 'en'] || [];
-  const act = updating === 'loading' ? [el('div', { className: 'bar sure', style: `--p:${percent}%` }, el('i')), el('p', { role: 'status' }, `${t('loading')} ${percent}%`)]
-    : updating === 'installing' ? [el('div', { className: 'bar' }, el('i')), el('p', { role: 'status' }, t('installing'))]
-    : [updating === 'failed' && el('p', { style: 'margin-bottom:10px' }, t('updateFailed')), el('div', { className: 'acts', style: 'display:flex;gap:10px;margin-top:14px' },
-      r.ready ? button(t('install'), () => { updating = 'installing'; draw(); post('installUpdate'); }) : button(`${t('load')} (${(r.size / 1048576).toFixed(1)} MB)`, () => { updating = 'loading'; percent = 0; draw(); post('loadUpdate'); }),
-      updating === 'failed' && button(t('page'), () => post('page')), !whole && button(t('changes'), () => go('update')))];
+  const act = updating === 'loading' ? [el('div', { className: 'bar sure', style: `--p:${percent}%` }, el('i')), el('p', { role: 'status' }, `${t('loading')} ${percent}%`)] : [];
   return el('section', { className: 'card release', style: whole ? '' : 'margin-top:14px' },
     el('div', { className: 'top' }, el('img', { src: 'logo.png', alt: '' }), el('div', {}, el('p', {}, r.urgent ? t('urgent') : t('newVersion')), el('h1', {}, `IngUn Antivirus ${r.version}`), el('p', {}, `${t('appVersion')} ${state.version} → ${r.version}`))),
-    whole && notes.length ? el('div', { className: 'notes' }, notes.map(n => [el('b', {}, n.title), el('ul', {}, n.items.map(i => el('li', {}, i)))]).flat()) : null, ...act);
+    whole && notes.length ? el('div', { className: 'notes' }, notes.map(n => [el('b', {}, n.title), el('ul', {}, n.items.map(i => el('li', {}, i)))]).flat()) : null, ...act,
+    el('div', { className: 'acts', style: 'display:flex;gap:10px;margin-top:14px' }, button(updating === 'loading' ? t('view') : r.ready ? t('installNow') : `${t('update_now')} (${size(r.size)})`, () => { if (!r.ready && !updating) startLoading(); openOffer(); }), !whole && button(t('changes'), openOffer)));
 }
+
+// The window about a new version, which works like that of IngUn Explorer: what it brings, its download, and the
+// question whether to install it.
+const size = bytes => `${(bytes / 1048576).toFixed(1)} MB`;
+let offering = false;
+let loaded = 0;
+let problem = '';
+let before = null;          // what had the keyboard before the window opened
+function startLoading() { updating = 'loading'; percent = loaded = 0; problem = ''; post('loadUpdate'); }
+function openOffer() {
+  if (!state.release) return;
+  if (!offering) before = document.activeElement;
+  offering = true;
+  if (!state.release.seen) { state.release.seen = true; post('seenUpdate', { version: state.release.version }); }
+  draw();
+  $('offer').focus();
+}
+function closeOffer() {
+  offering = false;
+  draw();
+  (before?.isConnected ? before : $('page')).focus();
+}
+function drawOffer() {
+  const r = state?.release;
+  if (!r) offering = false;
+  $('veil').hidden = !offering;
+  if (!offering) return;
+  const old = $('offer').querySelector('.notes')?.scrollTop || 0;
+  const focus = $('offer').contains(document.activeElement) ? document.activeElement.textContent : null;
+  const notes = r.notes?.[thai() ? 'th' : 'en'] || [];
+  const busy = updating === 'loading', installing = updating === 'installing';
+  const title = busy ? 'o_loading' : installing ? 'o_installing' : r.ready ? 'o_ready' : 'o_found';
+  $('offer').replaceChildren(
+    ...[el('div', { className: 'sign' + (r.ready ? ' good' : '') }, icon(r.ready ? 'check' : 'load')),
+      el('h1', { id: 'offer-title' }, t(title).replace('{0}', r.version)),
+      el('p', { className: 'note yours' }, `${t('yours')} ${state.version}`),
+      r.urgent && el('span', { className: 'tag bad urgent' }, t('urgent')),
+      el('h2', {}, t('changes')),
+      el('div', { className: 'notes', tabIndex: 0 }, notes.length ? notes.map(n => [el('b', {}, n.title), el('ul', {}, n.items.map(i => el('li', {}, i)))]).flat() : t('noNotes')),
+      busy && el('div', { className: 'bar sure', style: `--p:${percent}%` }, el('i')),
+      busy && el('div', { className: 'far', role: 'status' }, el('b', {}, `${percent}%`), el('span', { className: 'note' }, `${size(loaded)} / ${size(r.size)}`)),
+      installing && el('div', { className: 'bar' }, el('i')),
+      !busy && problem && el('p', { className: 'answer bad', role: 'alert' }, t(problem)),
+      !busy && !installing && !problem && r.ready && el('div', { className: 'ask' }, el('b', {}, t('ask')), el('p', { className: 'note' }, t('askHint'))),
+      !installing && el('div', { className: 'acts' }, busy ? [button(t('cancel'), () => post('cancelUpdate'), 'plain'), button(t('hide'), closeOffer)] : [
+        button(t('later'), closeOffer, 'plain'),
+        problem && button(t('page'), () => post('page')),
+        r.ready ? button(t('installNow'), () => { updating = 'installing'; problem = ''; draw(); post('installUpdate'); }, 'go') : button(problem ? t('retry') : `${t('update_now')} (${size(r.size)})`, () => { startLoading(); draw(); }, 'go')])].filter(Boolean));
+  $('offer').querySelector('.notes').scrollTop = old;
+  // Drawing again must not lose the keyboard.
+  if (focus !== null) ([...$('offer').querySelectorAll('button')].find(b => b.textContent === focus) || $('offer')).focus();
+}
+document.addEventListener('keydown', e => {
+  if (!offering) return;
+  if (e.key === 'Escape' && updating !== 'installing') closeOffer();
+  if (e.key !== 'Tab') return;
+  // The keyboard stays in the window while it is open.
+  const all = [...$('offer').querySelectorAll('.notes, button')], at = all.indexOf(document.activeElement);
+  e.preventDefault();
+  all.at(e.shiftKey ? (at <= 0 ? -1 : at - 1) : (at + 1) % all.length)?.focus();
+});
 
 // ---- The small window ----
 let alerts = [];
@@ -318,7 +377,10 @@ function receive(m) {
       if (m.small) document.body.classList.add('small');
       break;
     case 'alerts': alerts.push(...m.alerts); break;
-    case 'page': return go(m.page);
+    case 'page':
+      go(m.page);
+      if (m.page === 'update' && state.release) openOffer();
+      return;
     case 'scan':
       if (!scan || scan.ended) handled = new Map();
       scan = m;
@@ -333,9 +395,33 @@ function receive(m) {
     case 'health': checking = false; state.health = m.health; break;
     case 'site': site = { ...site, host: m.host, bad: m.bad }; break;
     case 'definitions': busy = ''; data = {}; if (page === 'news' || page === 'holes') go(page); toast(t({ new: 'defsNew', same: 'defsSame', failed: 'checkFailed' }[m.result])); break;
-    case 'updateChecked': busy = ''; if (m.result !== 'new') toast(t(m.result === 'same' ? 'upToDate' : 'checkFailed')); break;
-    case 'updateProgress': percent = m.percent; break;
-    case 'updateLoaded': updating = m.ok ? '' : 'failed'; if (m.ok) state.release.ready = true; break;
+    case 'updateChecked':
+      busy = '';
+      if (m.result === 'new') { if (m.state) state = m.state; return openOffer(); }
+      toast(t(m.result === 'same' ? 'upToDate' : 'checkFailed'));
+      break;
+    case 'offer':
+      state = m.state;
+      // By itself the window opens once for each version, and again while a loaded one waits.
+      if (!m.quiet && state.release && !updating && (!state.release.seen || state.release.ready)) return openOffer();
+      break;
+    case 'arrived': toast(`${t('arrived')} ${m.version}`); return;
+    case 'updateProgress':
+      percent = m.percent;
+      loaded = m.bytes;
+      if (!offering || !$('offer').querySelector('.far')) break;
+      // Only the numbers change, so that reading the notes is not disturbed.
+      $('offer').querySelector('.bar').style.setProperty('--p', `${percent}%`);
+      $('offer').querySelector('.far b').textContent = `${percent}%`;
+      $('offer').querySelector('.far span').textContent = `${size(loaded)} / ${size(state.release.size)}`;
+      return;
+    case 'updateLoaded':
+      updating = '';
+      problem = m.ok || m.why === 'cancelled' ? '' : { damaged: 'damaged', start: 'noStart' }[m.why] || 'loadFailed';
+      if (m.ok && state.release) state.release.ready = true;
+      // Done in the background, it asks again by itself.
+      if (m.why !== 'cancelled') return openOffer();
+      break;
   }
   draw();
 }

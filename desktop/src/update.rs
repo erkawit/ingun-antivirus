@@ -95,7 +95,8 @@ pub fn look() -> io::Result<Release> {
 }
 
 /// Fetches the file of a release and keeps it for later. Blocks, and says how many bytes there are.
-pub fn load(folder: &Path, release: &Release, mut say: impl FnMut(u64)) -> io::Result<()> {
+/// It ends early when the answer is no.
+pub fn load(folder: &Path, release: &Release, mut say: impl FnMut(u64) -> bool) -> io::Result<()> {
     // The version is in the address, so a release made meanwhile cannot be mixed up with this one.
     let base = fetch::base(&format!("v{}", release.version));
     let (Some(base), Some(asset)) = (base, release.asset()) else { return Err(io::Error::other("no file for this system")) };
@@ -107,13 +108,18 @@ pub fn load(folder: &Path, release: &Release, mut say: impl FnMut(u64)) -> io::R
         if let Some(status) = transfer.try_wait()? {
             break status;
         }
-        say(part.metadata().map_or(0, |m| m.len()));
+        if !say(part.metadata().map_or(0, |m| m.len())) {
+            let _ = transfer.kill();
+            let _ = transfer.wait();
+            clear(folder);
+            return Err(io::ErrorKind::Interrupted.into());
+        }
         std::thread::sleep(Duration::from_millis(250));
     };
     if !ended.success() {
         return Err(io::Error::other(format!("curl ended with {ended}")));
     }
-    verify(&mut File::open(&part)?, asset)?;
+    verify(&mut File::open(&part)?, asset).inspect_err(|_| clear(folder))?;
     fs::rename(&part, folder.join(&asset.name))?;
     // Written last: the release counts as loaded once this is there.
     fs::write(folder.join("release.json"), serde_json::to_vec(release)?)
@@ -131,7 +137,7 @@ fn verify(file: &mut File, asset: &Asset) -> io::Result<()> {
         hash.update(&block[..read]);
     }
     let hash: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    if size == asset.size && hash.eq_ignore_ascii_case(&asset.sha256) { Ok(()) } else { Err(io::Error::other("the file is not the one in the list")) }
+    if size == asset.size && hash.eq_ignore_ascii_case(&asset.sha256) { Ok(()) } else { Err(io::Error::new(io::ErrorKind::InvalidData, "the file is not the one in the list")) }
 }
 
 /// The release that was loaded before and still waits to be installed.
@@ -149,6 +155,14 @@ pub fn waiting(folder: &Path) -> Option<Release> {
 pub fn clear(folder: &Path) {
     let _ = fs::remove_dir_all(folder);
 }
+
+/// Which of the files of a release is for this copy of the app.
+pub fn kind() -> &'static str {
+    system::kind()
+}
+
+#[cfg(target_os = "macos")]
+pub use system::{beside, place};
 
 /// What to do once the app has ended.
 pub type Next = Option<Command>;
@@ -191,7 +205,7 @@ mod system {
 
     /// The folder of an installation, as the installer noted it.
     fn installed(root: HKEY) -> Option<PathBuf> {
-        let key = w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{0C2B7C7E-0B0B-4D0F-9C1E-7D1B6B0E3A52}_is1");
+        let key = w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\IngUn Antivirus_is1");
         let mut text = [0_u16; 1024];
         let mut size = size_of_val(&text) as u32;
         let read = unsafe { RegGetValueW(root, key, w!("InstallLocation"), RRF_RT_REG_SZ, None, Some(text.as_mut_ptr().cast()), Some(&mut size)) };
@@ -217,8 +231,8 @@ mod system {
 
     pub fn install(path: &Path, held: File) -> io::Result<Next> {
         if kind() == "windows" {
-            // It closes this app, installs without a window and opens the new version.
-            Command::new(path).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATE"]).arg(if is_ours(HKEY_CURRENT_USER) { "/CURRENTUSER" } else { "/ALLUSERS" }).spawn()?;
+            // It shows how far it is, puts the new version in place and opens it (setup.rs).
+            Command::new(path).arg("/AUTO=1").spawn()?;
             return Ok(None);
         }
         // A running program cannot be written to, but it can be moved out of the way.
@@ -279,33 +293,45 @@ mod system {
         }
     }
 
-    pub fn install(path: &Path, _held: File) -> io::Result<Next> {
-        let own = std::env::current_exe()?;
-        let app = own.ancestors().nth(3).filter(|p| p.extension().is_some_and(|e| e == "app")).ok_or_else(|| io::Error::other("not in an app bundle"))?;
-        let folder = app.parent().ok_or_else(|| io::Error::other("no folder"))?;
-        let mount = path.with_extension("mounted");
-        fs::create_dir_all(&mount)?;
-        run(Command::new("/usr/bin/hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint"]).arg(&mount).arg(path))?;
-        let mounted = Mounted(mount);
-        // The new app is complete before it takes the place of the old one.
-        let (new, old) = (folder.join(".new IngUn Antivirus.app"), folder.join(".old IngUn Antivirus.app"));
+    /// Where the new app is made complete before it takes the place of the old one.
+    pub fn beside(app: &Path) -> PathBuf {
+        app.with_file_name(".new IngUn Antivirus.app")
+    }
+
+    /// Copies an app bundle over another one, or to where none was.
+    pub fn place(source: &Path, app: &Path) -> io::Result<()> {
+        let (new, old) = (beside(app), app.with_file_name(".old IngUn Antivirus.app"));
         for left in [&new, &old] {
             if left.exists() {
                 fs::remove_dir_all(left)?;
             }
         }
-        let source = mounted.0.join("IngUn Antivirus.app");
-        let copied = run(Command::new("/usr/bin/ditto").arg(source).arg(&new)).and_then(|()| run(Command::new("/usr/bin/codesign").args(["--verify", "--strict"]).arg(&new)));
+        // The user has already let macOS open this copy, so the installed one does not ask again.
+        let copied = run(Command::new("/usr/bin/ditto").arg("--noqtn").arg(source).arg(&new)).and_then(|()| run(Command::new("/usr/bin/codesign").args(["--verify", "--strict"]).arg(&new)));
         if let Err(e) = copied {
             let _ = fs::remove_dir_all(&new);
             return Err(e);
         }
-        fs::rename(app, &old)?;
+        if app.exists() {
+            fs::rename(app, &old).inspect_err(|_| drop(fs::remove_dir_all(&new)))?;
+        }
         if let Err(e) = fs::rename(&new, app) {
             let _ = fs::rename(&old, app);
+            let _ = fs::remove_dir_all(&new);
             return Err(e);
         }
         let _ = fs::remove_dir_all(old);
+        Ok(())
+    }
+
+    pub fn install(path: &Path, _held: File) -> io::Result<Next> {
+        let own = std::env::current_exe()?;
+        let app = own.ancestors().nth(3).filter(|p| p.extension().is_some_and(|e| e == "app")).ok_or_else(|| io::Error::other("not in an app bundle"))?;
+        let mount = path.with_extension("mounted");
+        fs::create_dir_all(&mount)?;
+        run(Command::new("/usr/bin/hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint"]).arg(&mount).arg(path))?;
+        let mounted = Mounted(mount);
+        place(&mounted.0.join("IngUn Antivirus.app"), app)?;
         let mut next = Command::new("/bin/sh");
         next.args(["-c", "while kill -0 $0 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open \"$1\""]).arg(std::process::id().to_string()).arg(app);
         Ok(Some(next))
@@ -385,6 +411,14 @@ mod tests {
         asset.sha256.clear();
         assert!(verify(&mut File::open(&path).unwrap(), &asset).is_err());
         let _ = fs::remove_file(path);
+    }
+
+    /// Without this the app would take itself for the portable one and never run the setup program.
+    #[test]
+    fn the_setup_program_is_known_by_its_name() {
+        let (script, own) = (include_str!("../package/windows.iss"), include_str!("update.rs"));
+        let id = script.lines().find_map(|l| l.strip_prefix("AppId=")).unwrap();
+        assert!(own.contains(&format!(r"CurrentVersion\Uninstall\{id}_is1")) && script.contains(&format!(r"CurrentVersion\Uninstall\{id}_is1")));
     }
 
     #[test]

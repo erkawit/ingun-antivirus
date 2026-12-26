@@ -12,7 +12,10 @@ use serde_json::{Value, json};
 use std::{
     borrow::Cow,
     path::PathBuf,
-    sync::{Arc, atomic::Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 use tao::{
@@ -24,6 +27,10 @@ use tao::{
 use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder, http::Response};
 
 pub const LOCK: &str = "window.lock";
+/// The version that was open last.
+const LAST_VERSION: &str = "version.json";
+/// The new version that the window has told about.
+const SEEN: &str = "seen.json";
 /// What a second start asks the window that is there already to do.
 const ASK: &str = "ask.json";
 
@@ -38,12 +45,18 @@ pub enum Msg {
     Close,
 }
 
-fn page(path: &str) -> Response<Cow<'static, [u8]>> {
+/// Where the pages of the app are, for its own web engine only.
+pub const HOME: &str = if cfg!(windows) { "http://ingun.app/" } else { "ingun://app/" };
+
+pub fn page(path: &str) -> Response<Cow<'static, [u8]>> {
     let (kind, body): (_, &[u8]) = match path.trim_start_matches('/') {
         "" | "index.html" => ("text/html", include_bytes!("../ui/index.html")),
         "ui.css" => ("text/css", include_bytes!("../ui/ui.css")),
         "ui.js" => ("text/javascript", include_bytes!("../ui/ui.js")),
         "text.js" => ("text/javascript", include_bytes!("../ui/text.js")),
+        "setup.html" => ("text/html", include_bytes!("../ui/setup.html")),
+        "setup.css" => ("text/css", include_bytes!("../ui/setup.css")),
+        "setup.js" => ("text/javascript", include_bytes!("../ui/setup.js")),
         "logo.png" => ("image/png", include_bytes!("../ui/logo.png")),
         _ => return Response::builder().status(404).body(Cow::default()).unwrap_or_default(),
     };
@@ -60,6 +73,8 @@ struct App {
     proxy: EventLoopProxy<Msg>,
     scan: Option<(Arc<Progress>, Instant, &'static str)>,
     updating: bool,
+    /// Ends a download that is no longer wanted.
+    cancel: Arc<AtomicBool>,
     next: Next,
     small: bool,
     /// The page is there and listens.
@@ -154,12 +169,11 @@ impl App {
         let proxy = event_loop.create_proxy();
         let (ipc, drop) = (proxy.clone(), proxy.clone());
         let mut context = WebContext::new(Some(files::home().join("web")));
-        let home = if cfg!(windows) { "http://ingun.app/" } else { "ingun://app/" };
         let builder = WebViewBuilder::new_with_web_context(&mut context)
             .with_custom_protocol("ingun".into(), |_, request| page(request.uri().path()))
-            .with_url(format!("{home}{}", if small { "#alert" } else { "" }))
+            .with_url(format!("{HOME}{}", if small { "#alert" } else { "" }))
             // Nothing from elsewhere is ever shown here. Links open in the browser.
-            .with_navigation_handler(move |url| url.starts_with(home))
+            .with_navigation_handler(|url| url.starts_with(HOME))
             .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
             .with_ipc_handler(move |request| std::mem::drop(ipc.send_event(Msg::Ui(request.into_body()))))
             .with_drag_drop_handler(move |event| {
@@ -188,7 +202,7 @@ impl App {
             }
             std::process::exit(1);
         });
-        Self { window, view, proxy, scan: None, updating: false, next: None, small, ready: false }
+        Self { window, view, proxy, scan: None, updating: false, cancel: Arc::default(), next: None, small, ready: false }
     }
 
     fn say(&self, message: &Value) {
@@ -236,7 +250,12 @@ impl App {
                         self.window.set_visible(true);
                         self.say(&json!({"type": "state", "state": state(), "small": self.small}));
                         if let Some(wish) = wish.take() {
+                            // Whoever came for something else is not asked about a new version.
+                            let quiet = !wish.page.is_empty() || wish.quick || !wish.paths.is_empty();
                             self.grant(wish);
+                            if !self.small {
+                                self.greet(quiet);
+                            }
                         }
                     } else {
                         self.command(&command);
@@ -267,7 +286,7 @@ impl App {
                     Err(e) => {
                         eprintln!("could not update: {e}");
                         self.updating = false;
-                        self.say(&json!({"type": "updateLoaded", "ok": false}));
+                        self.say(&json!({"type": "updateLoaded", "ok": false, "why": "start"}));
                     }
                 },
                 _ => {}
@@ -284,6 +303,27 @@ impl App {
         } else if wish.quick {
             self.scan("quick", Vec::new());
         }
+    }
+
+    /// Says that the app was updated, and looks for something even newer.
+    fn greet(&self, quiet: bool) {
+        let before: String = files::load(LAST_VERSION);
+        if before != env!("CARGO_PKG_VERSION") {
+            files::save(LAST_VERSION, &env!("CARGO_PKG_VERSION"));
+            if !before.is_empty() {
+                self.say(&json!({"type": "arrived", "version": env!("CARGO_PKG_VERSION")}));
+            }
+        }
+        self.away(move || {
+            let known = files::home().join(update::FILE).metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+            if Settings::load().updates
+                && known.is_none_or(|age| age > Duration::from_secs(3600))
+                && let Err(e) = update::look()
+            {
+                eprintln!("could not look for a new version: {e}");
+            }
+            json!({"type": "offer", "quiet": quiet, "state": state()})
+        });
     }
 
     /// Notices what the guard or a second start changed.
@@ -445,21 +485,33 @@ impl App {
                     Ok(_) => "same",
                     Err(_) => "failed",
                 };
-                json!({"type": "updateChecked", "result": result})
+                json!({"type": "updateChecked", "result": result, "state": state()})
             }),
             "loadUpdate" if !self.updating => {
                 self.updating = true;
-                let proxy = self.proxy.clone();
+                self.cancel = Arc::default();
+                let (proxy, cancel) = (self.proxy.clone(), self.cancel.clone());
                 self.away(move || {
                     let release: Release = files::load(update::FILE);
                     let all = release.asset().map_or(1, |a| a.size.max(1));
-                    let done = update::load(&update::folder(), &release, |bytes| drop(proxy.send_event(Msg::Say(json!({"type": "updateProgress", "percent": (bytes * 100 / all).min(99)})))));
+                    let done = update::load(&update::folder(), &release, |bytes| {
+                        let _ = proxy.send_event(Msg::Say(json!({"type": "updateProgress", "percent": (bytes * 100 / all).min(99), "bytes": bytes})));
+                        !cancel.load(Ordering::Relaxed)
+                    });
                     if let Err(e) = &done {
                         eprintln!("could not load the update: {e}");
                     }
-                    json!({"type": "updateLoaded", "ok": done.is_ok()})
+                    let why = done.err().map(|e| match e.kind() {
+                        std::io::ErrorKind::InvalidData => "damaged",
+                        std::io::ErrorKind::Interrupted => "cancelled",
+                        _ => "failed",
+                    });
+                    json!({"type": "updateLoaded", "ok": why.is_none(), "why": why})
                 });
             }
+            "cancelUpdate" => self.cancel.store(true, Ordering::Relaxed),
+            // The window about this version was seen, so it does not open by itself again.
+            "seenUpdate" => files::save(SEEN, &text("version")),
             "installUpdate" if !self.updating => {
                 self.updating = true;
                 let proxy = self.proxy.clone();
@@ -540,7 +592,7 @@ fn state() -> Value {
         "quarantine": quarantine::list(),
         "history": settings::history(),
         "release": if release.is_new() && release.asset().is_some() {
-            json!({"version": release.version, "date": release.date, "notes": release.notes, "urgent": release.is_urgent(), "size": release.asset().map_or(0, |a| a.size), "ready": ready})
+            json!({"version": release.version, "date": release.date, "notes": release.notes, "urgent": release.is_urgent(), "size": release.asset().map_or(0, |a| a.size), "ready": ready, "seen": files::load::<String>(SEEN) == release.version})
         } else {
             Value::Null
         },

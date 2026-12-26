@@ -34,7 +34,7 @@ h2 { font-size: 16px; margin: 26px 0 10px; }
 .btn { padding: 8px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn.go { background: var(--deep); border-color: transparent; color: #fff; }
-.btn.go:hover:not(:disabled) { filter: brightness(1.12); }
+.btn.go:hover:not(:disabled) { background: #b80a33; }
 .btn.small { padding: 4px 11px; font-size: 13px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 
@@ -99,6 +99,17 @@ details li { font-size: 13px; color: var(--dim); }
 .release .notes b { display: block; } .release .notes ul { padding-left: 19px; margin-bottom: 8px; }
 .release .btn { background: #fff; color: #8d0021; border: 0; }
 .release .bar { background: #ffffff33; } .release .bar i { background: #fff; }
+#veil { position: fixed; inset: 0; background: #070a1f99; display: grid; place-items: center; padding: 24px; animation: veil .18s; }
+#offer { width: 500px; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; padding: 26px 28px 22px; border-radius: 20px; background: var(--card); box-shadow: 0 24px 60px #00000066; outline: 0; animation: offer .28s cubic-bezier(.2, .9, .3, 1.15); }
+#offer .sign { align-self: center; width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff4b47, #b3062f); } #offer .sign.good { background: linear-gradient(135deg, #22b573, #0b7a49); }
+#offer .sign svg.i { width: 30px; height: 30px; stroke-width: 2; }
+#offer h1 { text-align: center; font-size: 21px; margin-top: 12px; } #offer .yours { text-align: center; }
+#offer .urgent { align-self: center; margin-top: 8px; } #offer h2 { margin: 16px 0 7px; font-size: 14.5px; }
+#offer .notes { overflow-y: auto; min-height: 60px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); font-size: 14px; } #offer .notes b { display: block; } #offer .notes ul { padding-left: 19px; margin-bottom: 7px; } #offer .notes li { margin: 3px 0; } #offer .notes ul:last-child { margin-bottom: 0; }
+#offer .bar { margin: 18px 0 8px; flex: none; } #offer .far { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; } #offer .far b { font-size: 21px; color: var(--accent); }
+#offer .ask { margin-top: 15px; } #offer .answer { margin-top: 15px; }
+#offer .acts { display: flex; justify-content: flex-end; gap: 9px; margin-top: 19px; } #offer .btn { padding: 10px 20px; } #offer .btn.plain { border-color: transparent; background: none; color: var(--accent); } #offer .btn.plain:hover { background: var(--hover); }
+@keyframes veil { from { opacity: 0; } } @keyframes offer { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 .counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
 .counts div { background: var(--page); border-radius: 11px; padding: 11px 14px; }
 .counts b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; } .counts span { font-size: 12.5px; color: var(--dim); }

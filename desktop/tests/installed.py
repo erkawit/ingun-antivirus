@@ -73,11 +73,32 @@ def install(*more):
         subprocess.run(["codesign", "--verify", "--strict", "/Applications/IngUn Antivirus.app"], check=True)
 
 
-install()
-until("the app is installed", program.exists)
-subprocess.Popen([str(program)])
+def press_enter():
+    powershell("$s = New-Object -ComObject WScript.Shell; $null = $s.AppActivate('IngUn Antivirus'); Start-Sleep -Milliseconds 400; $s.SendKeys('{ENTER}')")
+
+
+if windows:
+    # As a person does it: a double click, then the button that has the keyboard already.
+    subprocess.Popen([str(setup)])
+    until("the setup program shows its own screens", lambda: "IngUnSetup" in powershell("Get-Process IngUnSetup -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object Name"), 90)
+    time.sleep(6)
+    shot("setup.png")
+    press_enter()
+    until("the app is installed", program.exists)
+    time.sleep(4)
+    shot("setup-done.png")
+    press_enter()
+else:
+    install()
+    until("the app is installed", program.exists)
+    subprocess.Popen([str(program)])
 until("the window opens and starts the guard", guard)
 until("the browser can find the app", lambda: json.loads((home / "app.json").read_text(encoding="utf-8"))["path"])
+if windows:
+    kind = json.loads((home / "app.json").read_text(encoding="utf-8"))["kind"]
+    if kind != "windows":
+        raise SystemExit(f"FAILED: the installed app would update itself as {kind}")
+    print("ok: it knows that the setup program installed it")
 time.sleep(8)
 shot("window.png")
 subprocess.Popen([str(program), "--page=holes"])
@@ -100,8 +121,14 @@ print("ok: the setup file itself is", json.loads(found.stdout.decode().splitline
 
 if windows:
     before = guard()
+    # The app itself starts an update like this.
+    subprocess.Popen([str(setup), "/AUTO=1"])
+    time.sleep(4)
+    shot("updating.png")
+    until("an update opens the app again with a new guard", lambda: (g := guard()) and g[0] != before[0], 90)
+    before = guard()
     install("/UPDATE")
-    until("an update opens the app again with a new guard", lambda: (g := guard()) and g[0] != before[0])
+    until("so does a silent one", lambda: (g := guard()) and g[0] != before[0])
     time.sleep(3)
     uninstall = program.with_name("unins000.exe")
     subprocess.run([str(uninstall), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=120)
@@ -121,6 +148,26 @@ else:
     until("a file that another app hands over is checked", lambda: (home / "history.json").exists() and any(e["what"] == "scan" and e["text"] == "custom" and e["path"] == "1" for e in json.loads((home / "history.json").read_text(encoding="utf-8"))))
     time.sleep(3)
     shot("given.png")
+    # The installer, as it opens from the disk image.
+    before = guard()
+    subprocess.run(["hdiutil", "attach", str(setup)], check=True, capture_output=True)
+    time.sleep(4)
+    shot("image.png")
+    image = "/Volumes/IngUn Antivirus/IngUn Antivirus.app"
+    subprocess.run(["open", "-n", image], check=True)
+    ours = lambda: [p for p in processes() if p[2].startswith("/Volumes/")]
+    until("the app shows its installer when it is opened from the image", ours)
+    time.sleep(6)
+    shot("setup.png")
+    for pid, *_ in ours():
+        subprocess.run(["kill", pid])
+    subprocess.run(["open", "-n", image, "--args", "--setup", "--auto"], check=True)
+    until("the installer puts the app in place and opens it with a new guard", lambda: (g := guard()) and g[0] != before[0] and g[2].startswith("/Applications/"), 90)
+    until("and goes away", lambda: not ours())
+    time.sleep(4)
+    shot("installed.png")
+    subprocess.run(["codesign", "--verify", "--strict", "/Applications/IngUn Antivirus.app"], check=True)
+    subprocess.run(["hdiutil", "detach", "/Volumes/IngUn Antivirus"], capture_output=True)
     agent = user / "Library/LaunchAgents/com.ingun.antivirus.guard.plist"
     until("it starts with the system", agent.exists)
     subprocess.run(["plutil", "-lint", str(agent)], check=True)

@@ -12,6 +12,8 @@ pub struct Settings {
     pub auto: bool,
     /// Let IngUn Browser ask this app.
     pub browser: bool,
+    /// Look for new versions of the app.
+    pub updates: bool,
     pub lang: String,
     /// "auto", "light" or "dark".
     pub theme: String,
@@ -23,7 +25,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { guard: true, auto: true, browser: true, lang: "th".into(), theme: "auto".into(), trusted: Vec::new(), welcomed: false }
+        Self { guard: true, auto: true, browser: true, updates: true, lang: "th".into(), theme: "auto".into(), trusted: Vec::new(), welcomed: false }
     }
 }
 

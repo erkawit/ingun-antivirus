@@ -65,7 +65,13 @@ and English. `safe` is the oldest version without a known security problem; olde
 release with the tag `v<version>`, marked as a pre-release. The workflow tests everything again, adds the files and
 `update.json`, and makes it the latest release.
 
-The apps look for a new version every 6 hours, over HTTPS only. They install a file only if its size and SHA-256 match.
+The apps look for a new version when they open (once an hour at most) and every 6 hours, over HTTPS only. They install a file only if
+its size and SHA-256 match. As in IngUn Explorer, a window tells what is new, shows the download, which can go on in the background,
+and asks before it installs.
+
+The installers show the app's own screens (`desktop/src/setup.rs`, `desktop/ui/setup.*`). On Windows the setup program starts them and
+then works without a window; `/VERYSILENT` skips them and `/CLASSIC=1` shows those of Inno Setup. On macOS the app shows them when it is
+opened from the disk image, and copies itself to Applications.
 
 ### Signing the Android app
 

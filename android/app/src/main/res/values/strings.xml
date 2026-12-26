@@ -66,4 +66,20 @@
     <string name="channel">Threats and updates</string>
     <string name="notify_found">%1$s may be dangerous</string>
     <string name="notify_look">Tap to see what to do</string>
+    <string name="o_found">Version %1$s is available</string>
+    <string name="o_loading">Downloading version %1$s</string>
+    <string name="o_ready">Version %1$s is ready to install</string>
+    <string name="o_yours">You have %1$s</string>
+    <string name="o_new">What is new</string>
+    <string name="o_ask">The download is complete. Install it now?</string>
+    <string name="o_ask_note">Android may ask you to confirm. If you choose Later, the app asks again the next time you open it.</string>
+    <string name="o_hide">Continue in the background</string>
+    <string name="o_cancel">Cancel</string>
+    <string name="o_later">Later</string>
+    <string name="o_install">Install now</string>
+    <string name="o_update">Update now (%1$s)</string>
+    <string name="o_retry">Try again</string>
+    <string name="o_failed">The download did not finish. Check the internet connection, then try again.</string>
+    <string name="o_damaged">The downloaded file was damaged and has been removed. Download it again.</string>
+    <string name="o_arrived">Updated to version %1$s</string>
 </resources>

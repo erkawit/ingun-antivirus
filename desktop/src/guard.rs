@@ -172,7 +172,7 @@ fn duties() -> bool {
             }
         }
     }
-    if due(diary.versions, VERSIONS) {
+    if Settings::load().updates && due(diary.versions, VERSIONS) {
         changed = true;
         match update::look() {
             Ok(release) => {
