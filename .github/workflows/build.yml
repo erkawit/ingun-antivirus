@@ -169,7 +169,7 @@ jobs:
         timeout-minutes: 15
         run: |
           sudo apt-get update -q
-          sudo apt-get install -qy xvfb imagemagick dosfstools fonts-noto-core "linux-modules-extra-$(uname -r)" > /dev/null || sudo apt-get install -qy xvfb imagemagick dosfstools fonts-noto-core > /dev/null
+          sudo apt-get install -qy xvfb imagemagick dosfstools desktop-file-utils fonts-noto-core "linux-modules-extra-$(uname -r)" > /dev/null || sudo apt-get install -qy xvfb imagemagick dosfstools desktop-file-utils fonts-noto-core > /dev/null
           sudo apt-get install -qy ./dist/IngUn-Antivirus-Linux-${{ matrix.arch }}.deb > /dev/null
           desktop-file-validate /usr/share/applications/com.ingun.antivirus.desktop
           xvfb-run -s "-screen 0 1280x800x24" python3 desktop/tests/linux.py shots

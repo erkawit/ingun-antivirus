@@ -80,6 +80,8 @@ final class Defs {
 
     /** Fetches what changed since the last time. Returns whether anything was new. */
     static synchronized boolean update(Context context) throws IOException {
+        // The first work after the installation can come before anything was looked at.
+        unpack(context);
         String base = RELEASES + "/download/definitions/";
         byte[] text = Signed.open(fetch(base + "definitions.signed", 1 << 20), BuildConfig.DEFINITIONS_KEYS);
         JSONObject fresh = about(text);
