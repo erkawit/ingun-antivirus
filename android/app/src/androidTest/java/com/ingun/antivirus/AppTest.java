@@ -83,7 +83,7 @@ public class AppTest {
 
     @Test
     public void everyPageOpens() {
-        for (String page : new String[] {"home", "holes", "news", "update"}) {
+        for (String page : new String[] {"home", "scan", "holes", "news", "more", "history", "quarantine", "update", "settings"}) {
             Intent intent = new Intent(context, MainActivity.class).putExtra("page", page);
             try (ActivityScenario<MainActivity> window = ActivityScenario.launch(intent)) {
                 window.onActivity(a -> assertFalse(a.isFinishing()));
@@ -92,10 +92,74 @@ public class AppTest {
         }
     }
 
+    private static void write(File file, byte[] data) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(data);
+        }
+    }
+
+    private static boolean noted(Context context, String what) {
+        return Store.history(context).toString().contains("\"what\":\"" + what + "\"");
+    }
+
+    /** A dangerous download is found, goes to quarantine, comes back and is then left alone. */
+    @Test
+    public void filesOfThePhone() throws Exception {
+        run("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        for (int i = 0; i < 50 && !Drives.allowed(context); i++) Thread.sleep(100);
+        assertTrue(Drives.allowed(context));
+        assertFalse(Drives.all(context).isEmpty());
+        assertFalse(Drives.all(context).get(0).visitor);
+        // The work in the background must not be faster.
+        Store.of(context).edit().putBoolean("downloads", false).commit();
+        Work.await(context);
+        File folder = new File(Drives.downloads(), "ingun-test");
+        File bad = new File(folder, "bad.apk");
+        File fine = new File(folder, "fine.apk");
+        assertTrue(folder.isDirectory() || folder.mkdirs());
+        write(bad, sample);
+        write(fine, "hello".getBytes(StandardCharsets.US_ASCII));
+        try {
+            Scan.Result shown = Scan.run(context, folder, "test", 0, false, () -> false);
+            assertEquals(2, shown.files);
+            assertEquals(1, shown.left.size());
+            assertFalse(shown.stopped);
+            Scan.remember(context, "drive", null, shown);
+            assertEquals(1, Store.foundFiles(context).size());
+            assertEquals("nothing is that new", 0, Scan.run(context, folder, "test", System.currentTimeMillis() + 3_600_000, false, () -> false).files);
+            assertTrue(Scan.run(context, folder, "test", 0, false, () -> true).stopped);
+
+            int kept = Quarantine.list(context).size();
+            assertEquals(1, Scan.run(context, folder, "test", 0, true, () -> false).taken);
+            assertFalse(bad.exists());
+            assertTrue(fine.exists());
+            assertTrue(Store.foundFiles(context).isEmpty());
+            List<Quarantine.Item> items = Quarantine.list(context);
+            assertEquals(kept + 1, items.size());
+            Quarantine.Item item = items.get(items.size() - 1);
+            assertNull("masked", new Scanner(context).file(new File(context.getFilesDir(), "quarantine/" + item.id)));
+
+            Quarantine.restore(context, item);
+            assertEquals(sample.length, bad.length());
+            assertEquals("the user trusts it now", 0, Scan.run(context, folder, "test", 0, true, () -> false).taken);
+
+            write(bad, sample);
+            assertTrue(bad.setLastModified(1_000_000_000_000L));
+            assertEquals("a changed file is another one", 1, Scan.run(context, folder, "test", 0, true, () -> false).taken);
+            items = Quarantine.list(context);
+            Quarantine.erase(context, items.get(items.size() - 1));
+            assertEquals(kept, Quarantine.list(context).size());
+            for (String what : new String[] {"scan", "found", "quarantined", "restored", "deleted"}) assertTrue(what, noted(context, what));
+        } finally {
+            bad.delete();
+            fine.delete();
+            folder.delete();
+        }
+    }
+
     /** The window about a new version opens by itself, and follows the download. */
     @Test
     public void aNewVersionIsOffered() throws Exception {
-        android.app.Instrumentation device = InstrumentationRegistry.getInstrumentation();
         String notes = "[{\"title\": \"ป้องกันได้ดีขึ้น\", \"items\": [\"สแกนเร็วขึ้น\", \"แก้ช่องโหว่\"]}]";
         String release = "{\"version\": \"99.0.0\", \"safe\": \"0.0.1\", \"notes\": {\"th\": " + notes + ", \"en\": " + notes + "},"
             + "\"files\": {\"android\": {\"name\": \"a.apk\", \"size\": 3300000, \"sha256\": \"" + "0".repeat(64) + "\"}}}";
@@ -103,13 +167,13 @@ public class AppTest {
         try (ActivityScenario<MainActivity> window = ActivityScenario.launch(new Intent(context, MainActivity.class))) {
             Thread.sleep(2500);
             window.onActivity(a -> assertTrue(a.offer != null && a.offer.isShowing()));
-            shot(device, "offer");
+            shot("offer");
             window.onActivity(a -> {
                 Offer.percent = 42;
                 Offer.listener.accept(false);
             });
             Thread.sleep(800);
-            shot(device, "offer-loading");
+            shot("offer-loading");
             window.onActivity(a -> {
                 Offer.percent = -1;
                 a.offer.dismiss();
@@ -124,8 +188,13 @@ public class AppTest {
         }
     }
 
-    private static void shot(android.app.Instrumentation device, String name) throws Exception {
-        try (java.io.InputStream done = new android.os.ParcelFileDescriptor.AutoCloseInputStream(device.getUiAutomation().executeShellCommand("screencap -p /sdcard/Download/" + name + ".png"))) {
+    private static void shot(String name) throws Exception {
+        run("screencap -p /sdcard/Download/" + name + ".png");
+    }
+
+    private static void run(String command) throws Exception {
+        android.app.Instrumentation device = InstrumentationRegistry.getInstrumentation();
+        try (java.io.InputStream done = new android.os.ParcelFileDescriptor.AutoCloseInputStream(device.getUiAutomation().executeShellCommand(command))) {
             while (done.read() >= 0) { /* until it has ended */ }
         }
     }
