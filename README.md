@@ -1,1 +1,88 @@
-# ingun-antivirus
+# IngUn Antivirus
+
+โปรแกรมป้องกันไวรัสและมัลแวร์น้ำหนักเบาสำหรับ Windows, macOS และ Android ทำงานร่วมกับ [IngUn Browser](https://github.com/erkawit/ingun-browser)
+
+## ทำอะไรได้บ้าง
+
+- สแกนด่วน สแกนทั้งเครื่อง หรือลากไฟล์มาวาง รวมถึงไฟล์ใน ZIP
+- เฝ้าระวังไฟล์ใหม่ในดาวน์โหลด เดสก์ท็อป และรายการที่เปิดพร้อมเครื่อง แล้วกักกันไฟล์อันตราย (Windows และ macOS)
+- รู้จักไฟล์อันตรายจากลายนิ้วมือ และจับพฤติกรรมของสคริปต์ เว็บเชลล์ การฉีดคำสั่ง มาโคร และไฟล์ปลอมนามสกุลที่ยังไม่มีใครรู้จัก
+- ตรวจว่าระบบและโปรแกรมในเครื่องมีช่องโหว่ที่ผู้โจมตีใช้จริงหรือไม่ พร้อมลิงก์ไปอัปเดต
+- ค้นช่องโหว่ที่ถูกโจมตีทั่วโลกจาก CISA และอ่านหัวข้อข่าวความปลอดภัยไอที
+- ฐานข้อมูลอัปเดตเอง และแจ้งแอปรุ่นใหม่ให้อัปเดตได้ในแอป
+- เป็นส่วนเสริมของ IngUn Browser: กั้นเว็บอันตรายและตรวจไฟล์ที่ดาวน์โหลด
+- Android: ตรวจแอปที่ติดตั้ง แอปสอดแนม สิทธิ์ที่เสี่ยง และไฟล์ที่เลือก
+
+ทุกอย่างตรวจในเครื่อง ไม่มีไฟล์หรือประวัติเว็บถูกส่งออกไป
+
+แอปรับเฉพาะอัปเดตและฐานข้อมูลที่มีลายเซ็นของโครงการ วิธีป้องกันตัวเอง วิธีตรวจที่มาของตัวติดตั้ง และช่องทางแจ้งช่องโหว่อยู่ใน [SECURITY.md](SECURITY.md)
+
+## ข้อจำกัด
+
+- ไม่มีโปรแกรมใดรู้จักมัลแวร์ได้ครบ โปรแกรมนี้เสริมการป้องกันของระบบ จึงควรเปิด Microsoft Defender หรือการป้องกันของ macOS ไว้ด้วย
+- ตรวจไฟล์ทันทีหลังจากไฟล์ถูกเขียนเสร็จ ไม่ได้ขวางในเคอร์เนลก่อนไฟล์ถูกเปิด
+- ไม่อ่านไฟล์ที่ใหญ่กว่า 300 MB และไม่เปิดดูในไฟล์บีบอัดแบบอื่นนอกจาก ZIP
+- ตัวติดตั้งยังไม่ได้ลงลายเซ็นดิจิทัล Windows และ macOS จึงเตือนเมื่อเปิดครั้งแรก
+
+## Development
+
+| Folder | What |
+|---|---|
+| `intel/` | gathers the threat definitions, see [its README](intel/README.md) |
+| `desktop/` | the app for Windows and macOS, in Rust with the web engine of the system (wry and tao) |
+| `android/` | the app for Android, in Java without libraries |
+| `keys/` | the public keys that the apps trust |
+| `tools/` | makes the keys and signs new versions |
+| `website/` | the presentation website |
+
+```sh
+python3 intel/build.py defs            # first, every app carries these files
+
+cd desktop                             # on Linux: apt install libwebkit2gtk-4.1-dev, for development only
+cargo test --features testing
+cargo build --features testing && python3 tests/e2e.py target/debug/ingun-antivirus
+
+cd android                             # needs JDK 17 or later and the Android SDK
+./gradlew testDebugUnitTest assembleRelease
+```
+
+### Why it is light
+
+The guard is a process without a window or web engine. It sleeps until the system reports a new file, runs with low priority,
+and keeps only the list of hashes (about 2 MB) and the rules in memory. The window and the small alert window are processes of
+their own that end when they are closed. Transfers use the curl of the system.
+
+### How IngUn Browser uses it
+
+The app leaves `app.json` in its folder (`%LOCALAPPDATA%\IngUn Antivirus`, `~/Library/Application Support/IngUn Antivirus`) with
+the path of the program. The browser searches `defs/sites.bin` there before it opens a site, and runs
+`ingun-antivirus --check --take FILE` after a download. The "scan" button
+of a download starts `IngUnAntivirus.exe --scan FILE`, and on macOS it opens the file with the app `com.ingun.antivirus`. The name in
+`AppId` and these identifiers are how the browser finds the app, so they must not change. On Android the browser sends the file to
+`MainActivity` and asks the content provider
+`com.ingun.antivirus.guard`.
+
+### Releases and updates
+
+Set the version in `desktop/Cargo.toml` and `android/app/build.gradle`, and describe it in `desktop/package/release.json` in Thai
+and English. `safe` is the oldest version without a known security problem; older ones show the update as urgent. Then push
+the tag `v<version>`. The workflow tests everything again and prepares a draft release with the files and `update.json`.
+
+A person has to finish it, because the key for new versions is not on GitHub: open `tools/sign.html` from the disk, sign
+`update.json`, add the resulting `update.signed` to the draft, and publish it as the latest release. The signature that the page
+shows is enough too: `update.signed` is `update.json` with that line under it. The apps see nothing before that.
+[SECURITY.md](SECURITY.md) explains the keys.
+
+The apps look for a new version when they open (once an hour at most) and every 6 hours, over HTTPS only. They accept only a
+list with the right signature (`desktop/src/signed.rs`), and install a file only if its size and SHA-256 are in it. As in IngUn Explorer, a window tells what is new, shows the download, which can go on in the background,
+and asks before it installs.
+
+The installers show the app's own screens (`desktop/src/setup.rs`, `desktop/ui/setup.*`). On Windows the setup program starts them and
+then works without a window; `/VERYSILENT` skips them and `/CLASSIC=1` shows those of Inno Setup. On macOS the app shows them when it is
+opened from the disk image, and copies itself to Applications.
+
+### Signing the Android app
+
+Without a key, each build is signed with a new debug key, and Android refuses to update an app signed with another key. A release
+leaves the Android file out until these repository secrets are there: `INGUN_KEYSTORE_DATA` (the keystore in Base64),
+`INGUN_KEYSTORE_PASSWORD` and `INGUN_KEY_ALIAS`. Use the same key as for IngUn Browser.

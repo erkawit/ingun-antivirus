@@ -1,0 +1,64 @@
+[package]
+name = "ingun-antivirus"
+version = "0.1.0"
+edition = "2024"
+description = "IngUn Antivirus: a light scanner and guard against malware"
+publish = false
+repository = "https://github.com/erkawit/ingun-antivirus"
+
+[features]
+# Lets tests bring their own folders and update server. Never enabled in releases.
+testing = []
+
+[dependencies]
+wry = "0.58"
+url = "2.5"
+tao = "0.38"
+notify = { version = "9", default-features = false, features = ["macos_fsevent"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "7"
+sha2 = "0.11"
+sha1 = "0.11"
+md-5 = "0.11"
+base64 = "0.22"
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
+aho-corasick = { version = "1", default-features = false, features = ["std"] }
+regex-lite = "0.1"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = { version = "0.29", default-features = false }
+rfd = { version = "0.18", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+plist = { version = "1", default-features = false, features = ["serde"] }
+
+[build-dependencies]
+winresource = "0.1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+# Not "abort": a file that trips the scanner must not end the guard.
+panic = "unwind"
+strip = true
+
+# Hashing files is slow in debug builds without this.
+[profile.dev.package."*"]
+opt-level = 2

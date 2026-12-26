@@ -1,0 +1,64 @@
+# What the scanner looks for inside files that it does not know by their hash.
+#
+#   level | name | kinds of file | conditions
+#
+# level: "threat" is only for combinations that harmless files do not have. "suspicious" is shown to the user, who decides.
+# kinds: script, web (pages and server scripts), office, pdf, shortcut, any
+# conditions: all of them must be there, divided by " & ". One condition can have alternatives, divided by " or ".
+# They have to be close to each other: within 1500 characters, or as many as a last column " | 400" says. Large programs
+# hold all of these words somewhere.
+# Case, spaces, quotes, carets, backticks and plus signs do not count, in the file or here. They are the usual tricks
+# to hide a command.
+
+# ---- Commands that fetch and start something ----
+threat | Script.HiddenPowerShell | script,shortcut,office | powershell & -encodedcommand or -enc jab or -enc sqb or -enc aqb or -enc uwb or -enc ywb or -enc kab or -enc cab or -e jab or -e sqb or -ec jab or -ec sqb or frombase64string( & -windowstyle hidden or -window hidden or -win hidden or -w hidden or -wind hidden & bypass | 400
+threat | Script.DownloadAndRun | script,shortcut,office | downloadstring( or downloaddata( or invoke-webrequest or iwr http & iex or invoke-expression or ::load( & -windowstyle hidden or -window hidden or -win hidden or -w hidden or -ep bypass or -exec bypass or -executionpolicy bypass | 600
+suspicious | Script.RunsWebCode | shortcut | iex( or |iex or invoke-expression & downloadstring( or invoke-restmethod or irm http | 200
+suspicious | Script.EncodedCommand | script,shortcut | powershell & -enc jab or -enc sqb or -enc aqb or -enc uwb or -enc ywb or -enc kab or -e jab or -e sqb or -encodedcommand jab or -encodedcommand sqb or -encodedcommand aqb | 400
+threat | Script.CertutilDropper | script,shortcut,office | certutil & -urlcache & http & rundll32 or regsvr32 or start or -decode
+threat | Script.MshtaDropper | script,shortcut,office | mshta http or mshta.exe http or mshta vbscript: or mshta javascript:
+threat | Script.RegsvrDropper | script,shortcut,office | regsvr32 & /i:http & scrobj
+suspicious | Script.BitsDropper | script,shortcut | bitsadmin & /transfer & http & .exe or .dll or .ps1
+threat | Script.HiddenDropper | script | wscript.shell & msxml2.xmlhttp or winhttp.winhttprequest & adodb.stream & savetofile & .run or .exec
+suspicious | Script.PipeToShell | script | base64 -d or base64 --decode & |sh or |bash & curl or wget or /dev/tcp/
+
+# ---- Turning protection off ----
+threat | Script.AmsiBypass | script | amsiutils & amsiinitfailed or amsicontext
+threat | Script.DisablesDefender | script | set-mppreference & -disablerealtimemonitoring $true or -disablerealtimemonitoring 1 & -disableioavprotection or downloadfile( or invoke-webrequest or downloadstring(
+suspicious | Script.WeakensDefender | script | add-mppreference or set-mppreference & -exclusionpath or -disablerealtimemonitoring $true or -disablerealtimemonitoring 1
+suspicious | Script.RemovesQuarantineMark | script | xattr & com.apple.quarantine & curl & chmod
+
+# ---- Ransomware ----
+threat | Ransom.DeletesBackups | script | vssadmin & delete shadows & bcdedit or wbadmin or wmic shadowcopy
+suspicious | Ransom.DeletesBackups | script | delete shadows /all or shadowcopy delete or wbadmin delete catalog
+threat | Ransom.Note | any | files have been encrypted or files are encrypted & .onion & bitcoin or btc or monero or xmr
+
+# ---- Command injection: web shells and reverse shells ----
+threat | WebShell.Eval | web | eval( or assert( & $_post[ or $_request[ or $_get[ or $_cookie[ & base64_decode( or gzinflate( or str_rot13( | 80
+suspicious | WebShell.Eval | web | eval($_post[ or eval($_request[ or eval($_get[ or eval($_cookie[ or assert($_post[ or assert($_request[
+threat | WebShell.Command | web | system($_get[ or system($_post[ or system($_request[ or shell_exec($_get[ or shell_exec($_post[ or shell_exec($_request[ or passthru($_get[ or passthru($_post[ or passthru($_request[ or popen($_request[
+threat | WebShell.Jsp | web | runtime.getruntime().exec(request.getparameter
+threat | WebShell.Aspx | web | eval(request.item[ or eval(request[ or execute(request( or executeglobal request(
+threat | ReverseShell.Bash | script | /dev/tcp/ & 0>&1 or 0<&1 or <&196 & sh -i or exec
+threat | ReverseShell.Netcat | script | mkfifo & sh -i & nc  or ncat or s_client & 2>&1
+threat | ReverseShell.Python | script | socket.socket( & os.dup2( & subprocess or pty.spawn( & .connect((
+threat | ReverseShell.PowerShell | script | net.sockets.tcpclient( & getstream( & iex or invoke-expression & getbytes(
+suspicious | Injection.Log4Shell | script,web | ${jndi:ldap or ${jndi:rmi or ${jndi:dns or ${${lower:j}
+
+# ---- Stealing ----
+threat | Script.Stealer | script | login data or cookies.sqlite or key4.db & cryptunprotectdata or os_crypt & api.telegram.org/bot or discord.com/api/webhooks or discordapp.com/api/webhooks
+threat | Script.CredentialDump | script | invoke-mimikatz or sekurlsa::logonpasswords
+suspicious | Script.CredentialDump | script | lsass & minidump or comsvcs.dll
+threat | Script.FakePasswordPrompt | script | osascript & display dialog & hidden answer & dscl or keychain & curl
+suspicious | Web.ClickFix | web | navigator.clipboard or execcommand( & powershell or mshta & win + r or windows + r or windows key & ctrl
+
+# ---- Mining on somebody else's computer ----
+suspicious | Miner.Script | script | stratum+tcp:// or stratum+ssl:// & xmrig or minerd or --donate-level or --algo
+suspicious | Miner.Web | web | coinhive.min.js or cryptonight.wasm or coinimp & start(
+
+# ---- Documents ----
+suspicious | Office.AutoMacro | office | autoopen or document_open or workbook_open or auto_open & shell or createobject or urldownloadtofile
+suspicious | Office.RemoteTemplate | office | attachedtemplate & target=http & targetmode=external
+suspicious | Office.EquationExploit | office | equation.3 or 0002ce02-0000-0000-c000-000000000046 & objdata or objupdate
+suspicious | Pdf.StartsProgram | pdf | /launch & cmd.exe or powershell or .exe
+suspicious | Pdf.ScriptOnOpen | pdf | /openaction & /javascript & exportdataobject or unescape( or eval(

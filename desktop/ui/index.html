@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>IngUn Antivirus</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<svg hidden>
+  <defs>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H15V15H9v5.500H5.500A1.500 1.500 0 0 1 4 19z"/></symbol>
+    <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M8 12.500l3 3 5-6"/></symbol>
+    <symbol id="quarantine" viewBox="0 0 24 24"><path d="M4 8h16v10.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500zM3 4.500h18V8H3zM9.500 12h5"/></symbol>
+    <symbol id="holes" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.200 7.600-8 9-4.800-1.400-8-4.500-8-9V6zM12 8v5M12 16v.2"/></symbol>
+    <symbol id="news" viewBox="0 0 24 24"><path d="M4 5h13v13.500a1.500 1.500 0 0 0 3 0V9h-3M4 5v13.500A1.500 1.500 0 0 0 5.500 20h13M7.500 9h6M7.500 12.500h6M7.500 16h4"/></symbol>
+    <symbol id="update" viewBox="0 0 24 24"><path d="M20 11.500A8 8 0 0 0 6 6.500L4 8.500M4 4v4.500h4.500M4 12.500a8 8 0 0 0 14 5l2-2M20 20v-4.500h-4.500"/></symbol>
+    <symbol id="load" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M4.500 19.500h15"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M4 5.500h16v10H4zM9 20h6M12 15.500V20"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M6 3.500h8l4 4v13H6zM14 3.500V8h4"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3.500 6h6l2 2.500h9V19h-17z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+    <symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17v.2"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+  </defs>
+</svg>
+<nav id="nav" aria-label="IngUn Antivirus"></nav>
+<main id="page" tabindex="-1"></main>
+<div id="veil" hidden><section id="offer" role="dialog" aria-modal="true" aria-labelledby="offer-title" tabindex="-1"></section></div>
+<div id="alert" hidden></div>
+<div id="drop" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="text.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

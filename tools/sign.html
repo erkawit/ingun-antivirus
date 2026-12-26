@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Works without a connection. This rule keeps the page from sending anything anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>กุญแจของ IngUn Antivirus</title>
+<style>
+:root { color-scheme: light dark; --ink: #0b0d33; --soft: #5b5d77; --back: #f7f5fa; --card: #fff; --line: #e2dfe9; --red: #b00830; --good: #11804a }
+@media (prefers-color-scheme: dark) { :root { --ink: #f2f1f8; --soft: #aeb0c8; --back: #0d0e22; --card: #181a35; --line: #303358; --red: #ff6b83; --good: #5fd39a } }
+* { box-sizing: border-box }
+body { margin: 0; padding: clamp(18px, 5vw, 32px) clamp(12px, 4vw, 16px) 64px; background: var(--back); color: var(--ink); font: 16px/1.6 system-ui, "Noto Sans Thai", "Leelawadee UI", Thonburi, sans-serif }
+main { max-width: 720px; margin: auto }
+h1 { font-size: 26px; margin: 0 0 4px }
+h2 { font-size: 19px; margin: 0 0 4px }
+p { margin: 0 0 12px }
+.soft, label span { color: var(--soft); font-size: 14px }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 5vw, 22px); margin-top: 18px }
+label { display: block; margin: 12px 0 }
+input { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; color: inherit; background: var(--back); border: 1px solid var(--line); border-radius: 10px }
+button { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px; background: #b00830; color: #fff; cursor: pointer }
+button:disabled { opacity: .45; cursor: default }
+button.plain { background: none; color: var(--red); padding: 6px 0 }
+textarea { width: 100%; height: 76px; margin: 4px 0; padding: 10px 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; color: inherit; background: var(--back); border: 1px solid var(--line); border-radius: 10px; resize: vertical; word-break: break-all }
+:focus-visible { outline: 3px solid #ff4d6a88; outline-offset: 2px }
+.say { margin: 12px 0 0; font-weight: 600 }
+.say.bad { color: var(--red) }
+.say.good { color: var(--good) }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px }
+td { border-top: 1px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; word-break: break-word }
+code { font: 12px ui-monospace, Consolas, monospace; word-break: break-all }
+</style>
+</head>
+<body>
+<main>
+<h1>กุญแจของ IngUn Antivirus</h1>
+<p class="soft">หน้านี้ทำงานในเครื่องของคุณเท่านั้น ไม่ส่งอะไรออกไป เปิดแล้วตัดอินเทอร์เน็ตก่อนใช้ก็ได้<br>This page works on your computer only and sends nothing. You can go offline before you use it.</p>
+
+<section>
+<h2>1. ลงลายเซ็นให้รุ่นใหม่</h2>
+<p class="soft">Sign a new version: choose <code>update.json</code> of the draft release and the key file</p>
+<form id="sign">
+<label>ไฟล์ update.json <span>จากรุ่นฉบับร่างบน GitHub</span><input type="file" id="list" required></label>
+<div id="shown"></div>
+<label>ไฟล์กุญแจ <span>ingun-release-key.json</span><input type="file" id="key" required></label>
+<label>รหัสผ่านของกุญแจ <input type="password" id="word" autocomplete="off" required></label>
+<button>ลงลายเซ็น</button>
+<p class="say" id="signed" role="status"></p>
+<div id="line" hidden><b>ลายเซ็น</b> <span class="soft">ไม่เป็นความลับ ใช้แทนไฟล์ update.signed ได้</span><textarea readonly></textarea><button type="button" class="plain">คัดลอกลายเซ็น</button></div>
+</form>
+</section>
+
+<section>
+<h2>2. สร้างกุญแจสำหรับรุ่นใหม่ (ทำครั้งเดียว)</h2>
+<p class="soft">Make the key for new versions, once</p>
+<p>ใช้บนมือถือหรือคอมก็ได้ เก็บไฟล์ที่ได้ไว้นอก GitHub สองที่ เช่นในเครื่องและใน Google Drive ส่วนรหัสผ่านให้จดแยกไว้อีกที่ ถ้าไฟล์หายหรือลืมรหัสผ่าน แอปที่ติดตั้งไปแล้วจะอัปเดตในแอปไม่ได้อีก</p>
+<form id="make">
+<label>ตั้งรหัสผ่าน <span>อย่างน้อย 12 ตัวอักษร</span><input type="password" id="first" minlength="12" autocomplete="new-password" required></label>
+<label>รหัสผ่านอีกครั้ง <input type="password" id="again" autocomplete="new-password" required></label>
+<button>สร้างและบันทึกไฟล์กุญแจ</button>
+<p class="say" id="made" role="status"></p>
+<div id="release" hidden><b>กุญแจสาธารณะ</b> <span class="soft">ไม่เป็นความลับ ใช้ใส่ในโฟลเดอร์ keys ของโครงการ</span><textarea readonly></textarea><button type="button" class="plain">คัดลอก</button></div>
+</form>
+</section>
+
+<section>
+<h2>3. สร้างกุญแจสำหรับฐานข้อมูลไวรัส (ทำครั้งเดียว)</h2>
+<p class="soft">Make the key for threat definitions, once</p>
+<p>GitHub ใช้กุญแจนี้ลงลายเซ็นฐานข้อมูลทุก 6 ชั่วโมง ใช้ลงลายเซ็นแอปรุ่นใหม่ไม่ได้ ไม่ต้องเก็บสำเนา ถ้าหายก็สร้างใหม่ได้</p>
+<form id="defs">
+<button>สร้างกุญแจฐานข้อมูล</button>
+<p class="say" id="defsMade" role="status"></p>
+<div id="public" hidden><b>กุญแจสาธารณะ</b> <span class="soft">ไม่เป็นความลับ ใช้ใส่ในโฟลเดอร์ keys ของโครงการ</span><textarea readonly></textarea><button type="button" class="plain">คัดลอก</button></div>
+<div id="secret" hidden><b>กุญแจลับ</b> <span class="soft">วางใน GitHub ช่อง Secret ชื่อ INGUN_DEFINITIONS_KEY เท่านั้น ห้ามส่งให้ใคร</span><p><button type="button" class="plain">คัดลอกกุญแจลับ</button></p></div>
+</form>
+</section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CURVE = { name: 'ECDSA', namedCurve: 'P-256' };
+const ROUNDS = 600000;
+const base64 = data => btoa(String.fromCharCode(...new Uint8Array(data)));
+const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+
+const say = (id, text, bad) => { $(id).textContent = text; $(id).className = `say ${bad ? 'bad' : 'good'}`; };
+
+// Without a type, phones give the file another name.
+const save = (name, parts) => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+};
+
+const lock = async (word, salt, rounds) => crypto.subtle.deriveKey(
+  { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds },
+  await crypto.subtle.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveKey']),
+  { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+
+const pair = async () => {
+  const keys = await crypto.subtle.generateKey(CURVE, true, ['sign', 'verify']);
+  return { secret: await crypto.subtle.exportKey('pkcs8', keys.privateKey), open: base64(await crypto.subtle.exportKey('spki', keys.publicKey)) };
+};
+
+// Browsers give the two numbers of a signature side by side. The apps and openssl want them as DER.
+const der = raw => {
+  const number = part => {
+    let at = 0;
+    while (at < part.length - 1 && part[at] === 0) at++;
+    const rest = [...part.slice(at)];
+    if (rest[0] & 0x80) rest.unshift(0);
+    return [2, rest.length, ...rest];
+  };
+  const both = [...number(raw.slice(0, 32)), ...number(raw.slice(32))];
+  return new Uint8Array([0x30, both.length, ...both]);
+};
+
+const reveal = (id, text) => {
+  const box = $(id), area = box.querySelector('textarea'), copy = box.querySelector('button');
+  if (area) area.value = text;
+  // Phones may load the page again after a visit to another app. Only public keys are remembered, until the tab is closed.
+  if (id === 'release' || id === 'public') sessionStorage.setItem(id, text);
+  box.hidden = false;
+  const label = copy.textContent;
+  copy.onclick = async () => {
+    await navigator.clipboard.writeText(text);
+    copy.textContent = 'คัดลอกแล้ว';
+    setTimeout(() => { copy.textContent = label; }, 2000);
+  };
+};
+
+const work = (id, status, task) => $(id).addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $(id).querySelector('button:not([type])');
+  button.disabled = true;
+  say(status, 'กำลังทำ…');
+  try {
+    say(status, await task());
+  } catch (error) {
+    say(status, error.message || String(error), true);
+  }
+  button.disabled = false;
+});
+
+work('make', 'made', async () => {
+  if ($('first').value !== $('again').value) throw new Error('รหัสผ่านสองช่องไม่ตรงกัน');
+  const { secret, open } = await pair();
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const locked = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await lock($('first').value, salt, ROUNDS), secret);
+  const file = { what: 'IngUn Antivirus release key', public: open, rounds: ROUNDS, salt: base64(salt), iv: base64(iv), locked: base64(locked) };
+  save('ingun-release-key.json', [JSON.stringify(file, null, 1)]);
+  $('first').value = $('again').value = '';
+  reveal('release', open);
+  return 'สร้างแล้ว ตรวจว่ามีไฟล์ ingun-release-key.json ในโฟลเดอร์ดาวน์โหลด';
+});
+
+work('defs', 'defsMade', async () => {
+  const { secret, open } = await pair();
+  reveal('public', open);
+  reveal('secret', `-----BEGIN PRIVATE KEY-----\n${base64(secret).replace(/.{64}/g, '$&\n').trim()}\n-----END PRIVATE KEY-----\n`);
+  return 'สร้างแล้ว คัดลอกทั้งสองอย่างก่อนปิดหน้านี้';
+});
+
+// What is about to be signed, so that nobody signs blindly.
+const read = async () => {
+  const text = new Uint8Array(await $('list').files[0].arrayBuffer());
+  const about = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(text));
+  if (!/^\d+\.\d+\.\d+$/.test(about.version) || !Object.keys(about.files || {}).length) throw new Error('ไฟล์นี้ไม่ใช่ update.json ของรุ่นใหม่');
+  return { text, about };
+};
+$('list').addEventListener('change', async () => {
+  $('shown').replaceChildren();
+  say('signed', '');
+  try {
+    const { about } = await read();
+    const table = document.createElement('table');
+    const row = (name, ...values) => {
+      const line = table.insertRow();
+      line.insertCell().textContent = name;
+      const cell = line.insertCell();
+      values.forEach((value, i) => { const part = document.createElement(i ? 'code' : 'div'); part.textContent = value; cell.append(part); });
+    };
+    row('รุ่น', about.version);
+    row('วันที่', about.date || '');
+    if (about.commit) row('สร้างจากโค้ด', 'commit', about.commit);
+    for (const file of Object.values(about.files)) row(file.name, `${(file.size / 1048576).toFixed(1)} MB`, file.sha256);
+    $('shown').append(table);
+  } catch (error) {
+    say('signed', error.message, true);
+  }
+});
+
+work('sign', 'signed', async () => {
+  const { text, about } = await read();
+  const file = JSON.parse(await $('key').files[0].text());
+  let secret;
+  try {
+    secret = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(file.iv) }, await lock($('word').value, bytes(file.salt), file.rounds), bytes(file.locked));
+  } catch {
+    throw new Error('รหัสผ่านไม่ถูก หรือไฟล์กุญแจไม่สมบูรณ์');
+  }
+  const how = { name: 'ECDSA', hash: 'SHA-256' };
+  const raw = new Uint8Array(await crypto.subtle.sign(how, await crypto.subtle.importKey('pkcs8', secret, CURVE, false, ['sign']), text));
+  if (!await crypto.subtle.verify(how, await crypto.subtle.importKey('spki', bytes(file.public), CURVE, false, ['verify']), raw, text)) throw new Error('ไฟล์กุญแจไม่สมบูรณ์');
+  $('word').value = '';
+  const signature = `signature: ${base64(der(raw))}`;
+  save('update.signed', [text, `\n${signature}\n`]);
+  reveal('line', signature);
+  return `ลงลายเซ็นรุ่น ${about.version} แล้ว ได้ไฟล์ update.signed ในโฟลเดอร์ดาวน์โหลด`;
+});
+
+for (const id of ['release', 'public']) if (sessionStorage.getItem(id)) reveal(id, sessionStorage.getItem(id));
+if (!window.crypto?.subtle) say('signed', 'เบราว์เซอร์นี้ใช้ไม่ได้ ลองเปิดไฟล์ด้วย Chrome หรือ Edge รุ่นใหม่', true);
+</script>
+</body>
+</html>

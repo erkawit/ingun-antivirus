@@ -1,0 +1,249 @@
+name: Build
+
+on:
+  pull_request:
+    paths-ignore: ["website/**", "**.md"]
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["website/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Every app carries the same first set.
+  definitions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 intel/build.py defs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: defs
+          path: defs
+          retention-days: 3
+
+  windows:
+    needs: definitions
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: defs
+          path: defs
+      - name: Unit tests
+        run: cargo test --locked --features testing
+        working-directory: desktop
+      - name: End-to-end test
+        working-directory: desktop
+        timeout-minutes: 12
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          cargo build --locked --features testing
+          python tests/e2e.py target/debug/ingun-antivirus.exe
+      - name: Package
+        shell: pwsh
+        run: |
+          cargo build --locked --release --manifest-path desktop/Cargo.toml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force dist, stage, shots | Out-Null
+          Copy-Item desktop/target/release/ingun-antivirus.exe stage/IngUnAntivirus.exe
+          Copy-Item stage/IngUnAntivirus.exe dist/IngUn-Antivirus-Portable-x64.exe
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          $version = (Select-String -Path desktop/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$version" desktop/package/windows.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem dist
+      - name: Install, use, update and uninstall
+        shell: pwsh
+        timeout-minutes: 8
+        run: python desktop/tests/installed.py dist/IngUn-Antivirus-Setup-x64.exe shots
+        env:
+          PYTHONIOENCODING: utf-8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots-windows
+          path: shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist
+
+  macos:
+    needs: definitions
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: defs
+          path: defs
+      - name: Unit tests
+        run: cargo test --locked --features testing
+        working-directory: desktop
+      - name: End-to-end test
+        working-directory: desktop
+        timeout-minutes: 12
+        run: |
+          cargo build --locked --features testing
+          package/macos.sh target/debug/ingun-antivirus target
+          python3 tests/e2e.py "target/IngUn Antivirus.app/Contents/MacOS/ingun-antivirus"
+      - name: Package
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            cargo build --locked --release --manifest-path desktop/Cargo.toml --target $target
+          done
+          mkdir -p dist stage shots
+          lipo -create -output ingun-antivirus desktop/target/{x86_64,aarch64}-apple-darwin/release/ingun-antivirus
+          desktop/package/macos.sh ingun-antivirus stage
+          python3 -m venv venv
+          venv/bin/pip install --quiet dmgbuild==1.6.7
+          venv/bin/dmgbuild -s desktop/package/dmg/settings.py -D "app=stage/IngUn Antivirus.app" -D here=desktop/package/dmg "IngUn Antivirus" dist/IngUn-Antivirus-macOS-universal.dmg
+          ls -l dist
+      - name: Install, use and update
+        timeout-minutes: 8
+        run: python3 desktop/tests/installed.py dist/IngUn-Antivirus-macOS-universal.dmg shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots-macos
+          path: shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: dist
+
+  # Fails when a library in use has a known security problem.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo install cargo-audit --locked && cargo audit
+        working-directory: desktop
+
+  android:
+    needs: definitions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: defs
+          path: defs
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Unit tests and release APK
+        working-directory: android
+        # The key is only there for releases, so that no other run can use it.
+        env:
+          INGUN_KEYSTORE_DATA: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.INGUN_KEYSTORE_DATA || '' }}
+          INGUN_KEYSTORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.INGUN_KEYSTORE_PASSWORD || '' }}
+          INGUN_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.INGUN_KEY_ALIAS || '' }}
+        run: |
+          if [ -n "$INGUN_KEYSTORE_DATA" ]; then
+            echo "$INGUN_KEYSTORE_DATA" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export INGUN_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          ./gradlew --console=plain testDebugUnitTest lintDebug assembleRelease assembleDebugAndroidTest
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/IngUn-Antivirus-Android.apk
+          rm -f "$RUNNER_TEMP/release.jks"
+          ls -l ../dist
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        timeout-minutes: 25
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: android
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew --console=plain connectedDebugAndroidTest || { grep -h -A12 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
+            mkdir -p ../shots && adb pull /sdcard/Download/offer.png /sdcard/Download/offer-loading.png ../shots/
+            ./smoke.sh ../shots ../dist/IngUn-Antivirus-Android.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots-android
+          path: |
+            shots
+            android/app/build/reports/androidTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: dist
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, android, audit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # For the proof of where the files come from.
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Without the public keys, no app would accept another update
+        run: |
+          for list in release definitions; do
+            grep -q '^[A-Za-z0-9]' keys/$list.txt || { echo "::error::keys/$list.txt has no key. See keys/README.md."; exit 1; }
+          done
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: "{windows,macos,android}"
+          merge-multiple: true
+          path: dist
+      # An app signed with a passing debug key could never be updated, so it is not published.
+      - name: Leave out Android when it has no signing key
+        env:
+          INGUN_KEYSTORE_DATA: ${{ secrets.INGUN_KEYSTORE_DATA }}
+        run: if [ -z "$INGUN_KEYSTORE_DATA" ]; then rm -f dist/*.apk; fi
+      - name: Describe it for the apps that look for updates
+        run: python3 desktop/package/update.py dist "${GITHUB_REF_NAME#v}" notes.md
+      # Anyone can check with `gh attestation verify FILE --repo erkawit/ingun-antivirus` that this workflow made a file.
+      - name: Prove that the files were built here, from this code
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      # The apps only accept a list that is signed with a key that is not on GitHub. So this ends with a draft, and a
+      # person signs update.json with tools/sign.html, adds update.signed and publishes. A release that was made on the
+      # website, which also makes the tag, becomes a draft again until then.
+      - name: Prepare the release
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "IngUn Antivirus ${GITHUB_REF_NAME#v}" --notes ""
+          gh release edit "$GITHUB_REF_NAME" --draft --prerelease=false --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          echo "Sign \`update.json\` with \`tools/sign.html\`, add \`update.signed\` to the draft, and publish it as the latest release." >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256 of update.json: \`$(sha256sum dist/update.json | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
