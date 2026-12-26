@@ -40,8 +40,8 @@ const links = box => box.querySelectorAll("a[href]").forEach(a => {
 });
 
 const picture = f => {
-  const n = f.dataset.shot, fr = el("div", "fr");
-  ["light", "dark"].forEach(t => { const m = new Image(1300, 875); m.className = t === "light" ? "lt" : "dk"; m.loading = "lazy"; m.alt = f.dataset.alt; m.src = `/img/manual/${n}-${lang}-${t}.webp`; fr.append(m) });
+  const n = f.dataset.shot, fr = el("div", "fr"), phone = f.dataset.p === "android"; if (phone) f.classList.add("ph");
+  ["light", "dark"].forEach(t => { const m = new Image(...(phone ? [648, 1440] : n === "setup" ? [1380, 870] : [1300, 875])); m.className = t === "light" ? "lt" : "dk"; m.loading = "lazy"; m.alt = f.dataset.alt; m.src = `/img/manual/${phone ? "android/" : ""}${n}-${lang}-${t}.webp`; fr.append(m) });
   f.prepend(fr); f.append(el("figcaption", "", f.dataset.alt)); return fr;
 };
 const pins = (box, shot, alt, spots) => {

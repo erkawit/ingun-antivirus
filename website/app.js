@@ -17,7 +17,7 @@ const EN = {
   b0: "Understand it, and check it", b1: "User guide", b1b: "Step by step, with pictures and exercises, for Windows, Mac and Android", b2: "Threat knowledge base", b2b: "Search viruses, malware and recently found security holes, updated from public sources", b3: "Check the source", b3b: "Where the app connects, what it keeps, and how to check it yourself on GitHub",
   d0: "Download IngUn Antivirus", d0b: "This page will be the only place for the installer. If you find a file called IngUn Antivirus anywhere else right now, do not open it: we have not released any version yet.",
   f0: "While you wait, try the other IngUn apps", f1: "Two folders side by side on one screen", f2: "Browse without the weight. First version in development", f3: "Compress and lock files", f4: "Plays music and video. First version in development",
-  db: "Buy the team a coffee", top: "Back to top"
+  dn: "One coffee buys this project a little more time...", db: "Donate with Buy Me a Coffee", top: "Back to top"
 };
 const { KINDS, CWE } = window.THREATS;
 
