@@ -44,9 +44,9 @@ jobs:
         with:
           name: definitions
           path: defs
+      # A pull request signs too, so that a wrong key is noticed before it is merged.
       - name: Sign
         id: sign
-        if: github.ref == 'refs/heads/main'
         env:
           INGUN_DEFINITIONS_KEY: ${{ secrets.INGUN_DEFINITIONS_KEY }}
         run: |
@@ -58,7 +58,7 @@ jobs:
           fi
       # The list goes last. An app that comes in between finds files that do not match and tries again later.
       - name: Publish
-        if: steps.sign.outputs.done == 'yes'
+        if: github.ref == 'refs/heads/main' && steps.sign.outputs.done == 'yes'
         run: |
           gh release view definitions > /dev/null 2>&1 || gh release create definitions --prerelease --title "Threat definitions" --notes "ฐานข้อมูลภัยคุกคามที่แอปอัปเดตเอง สร้างใหม่วันละ 4 ครั้ง ที่มาและสัญญาอนุญาตอยู่ใน intel/README.md"
           gh release upload definitions defs/malware.bin defs/sites.bin defs/catalog.json defs/holes.json defs/news.json --clobber
