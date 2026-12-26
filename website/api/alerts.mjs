@@ -1,9 +1,6 @@
-// Latest entries of CISA's Known Exploited Vulnerabilities catalog (public domain, CC0), trimmed for the page.
-// Vercel's edge keeps the answer for an hour and serves an older one for up to a day if CISA does not respond.
-const SOURCES = [
-  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-  "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
-];
+// The latest entries of CISA's Known Exploited Vulnerabilities catalog (public domain, CC0), for the front page.
+import { CISA, first, send } from "./_lib.mjs";
+
 const KEEP = 150;
 
 export const trim = d => ({
@@ -16,15 +13,5 @@ export const trim = d => ({
 });
 
 export default async function handler(req, res) {
-  for (const url of SOURCES) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!r.ok) continue;
-      const body = trim(await r.json());
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400");
-      return res.status(200).json(body);
-    } catch { /* try the next source */ }
-  }
-  res.setHeader("Cache-Control", "no-store");
-  res.status(502).json({ error: "unavailable" });
+  send(res, await first(CISA, async r => trim(await r.json())), 3600);
 }
