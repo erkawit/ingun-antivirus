@@ -161,12 +161,12 @@ def main():
     second = subprocess.run([program, "--guard"], env=env, timeout=20)
     check("a second guard gives way", second.returncode == 0 and guard.poll() is None)
 
-    sample = downloads / "invoice.com"
+    sample = downloads / "invoice.scr"
     start = time.time()
     sample.write_bytes(SAMPLE)
     until("a threat that arrives is taken away", lambda: not sample.exists())
     print(f"    after {time.time() - start:.1f} s")
-    item = until("it is in quarantine", lambda: next((i for i in load("quarantine.json") or [] if i["path"].endswith("invoice.com")), None))
+    item = until("it is in quarantine", lambda: next((i for i in load("quarantine.json") or [] if i["path"].endswith("invoice.scr")), None))
     code, lines = run("--check", "--take", sample)
     check("the browser hears of it although the guard was faster", code == 1 and len(lines) == 1 and lines[0]["taken"] and lines[0]["result"] == "threat")
     masked = (home / "quarantine" / item["id"]).read_bytes()

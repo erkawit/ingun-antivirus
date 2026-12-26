@@ -69,7 +69,8 @@ and English. `safe` is the oldest version without a known security problem; olde
 the tag `v<version>`. The workflow tests everything again and prepares a draft release with the files and `update.json`.
 
 A person has to finish it, because the key for new versions is not on GitHub: open `tools/sign.html` from the disk, sign
-`update.json`, add the resulting `update.signed` to the draft, and publish it as the latest release. The apps see nothing before that.
+`update.json`, add the resulting `update.signed` to the draft, and publish it as the latest release. The signature that the page
+shows is enough too: `update.signed` is `update.json` with that line under it. The apps see nothing before that.
 [SECURITY.md](SECURITY.md) explains the keys.
 
 The apps look for a new version when they open (once an hour at most) and every 6 hours, over HTTPS only. They accept only a

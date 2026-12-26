@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Works without a connection. This rule keeps the page from sending anything anywhere. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>กุญแจของ IngUn Antivirus</title>
@@ -10,13 +10,13 @@
 :root { color-scheme: light dark; --ink: #0b0d33; --soft: #5b5d77; --back: #f7f5fa; --card: #fff; --line: #e2dfe9; --red: #b00830; --good: #11804a }
 @media (prefers-color-scheme: dark) { :root { --ink: #f2f1f8; --soft: #aeb0c8; --back: #0d0e22; --card: #181a35; --line: #303358; --red: #ff6b83; --good: #5fd39a } }
 * { box-sizing: border-box }
-body { margin: 0; padding: 32px 16px 64px; background: var(--back); color: var(--ink); font: 16px/1.6 system-ui, "Noto Sans Thai", "Leelawadee UI", Thonburi, sans-serif }
+body { margin: 0; padding: clamp(18px, 5vw, 32px) clamp(12px, 4vw, 16px) 64px; background: var(--back); color: var(--ink); font: 16px/1.6 system-ui, "Noto Sans Thai", "Leelawadee UI", Thonburi, sans-serif }
 main { max-width: 720px; margin: auto }
 h1 { font-size: 26px; margin: 0 0 4px }
 h2 { font-size: 19px; margin: 0 0 4px }
 p { margin: 0 0 12px }
 .soft, label span { color: var(--soft); font-size: 14px }
-section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin-top: 18px }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 5vw, 22px); margin-top: 18px }
 label { display: block; margin: 12px 0 }
 input { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; color: inherit; background: var(--back); border: 1px solid var(--line); border-radius: 10px }
 button { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px; background: #b00830; color: #fff; cursor: pointer }
@@ -35,25 +35,26 @@ code { font: 12px ui-monospace, Consolas, monospace; word-break: break-all }
 <body>
 <main>
 <h1>กุญแจของ IngUn Antivirus</h1>
-<p class="soft">หน้านี้ทำงานในเครื่องของคุณเท่านั้น ไม่ส่งอะไรออกไป จะตัดอินเทอร์เน็ตก่อนใช้ก็ได้<br>This page works on your computer only and sends nothing. You can go offline before you use it.</p>
+<p class="soft">หน้านี้ทำงานในเครื่องของคุณเท่านั้น ไม่ส่งอะไรออกไป เปิดแล้วตัดอินเทอร์เน็ตก่อนใช้ก็ได้<br>This page works on your computer only and sends nothing. You can go offline before you use it.</p>
 
 <section>
 <h2>1. ลงลายเซ็นให้รุ่นใหม่</h2>
 <p class="soft">Sign a new version: choose <code>update.json</code> of the draft release and the key file</p>
 <form id="sign">
-<label>ไฟล์ update.json <span>จากรุ่นฉบับร่างบน GitHub</span><input type="file" id="list" accept=".json" required></label>
+<label>ไฟล์ update.json <span>จากรุ่นฉบับร่างบน GitHub</span><input type="file" id="list" required></label>
 <div id="shown"></div>
-<label>ไฟล์กุญแจ <span>ingun-release-key.json</span><input type="file" id="key" accept=".json" required></label>
+<label>ไฟล์กุญแจ <span>ingun-release-key.json</span><input type="file" id="key" required></label>
 <label>รหัสผ่านของกุญแจ <input type="password" id="word" autocomplete="off" required></label>
 <button>ลงลายเซ็น</button>
 <p class="say" id="signed" role="status"></p>
+<div id="line" hidden><b>ลายเซ็น</b> <span class="soft">ไม่เป็นความลับ ใช้แทนไฟล์ update.signed ได้</span><textarea readonly></textarea><button type="button" class="plain">คัดลอกลายเซ็น</button></div>
 </form>
 </section>
 
 <section>
 <h2>2. สร้างกุญแจสำหรับรุ่นใหม่ (ทำครั้งเดียว)</h2>
 <p class="soft">Make the key for new versions, once</p>
-<p>เก็บไฟล์ที่ได้ไว้นอก GitHub สองที่ เช่นแฟลชไดรฟ์สองอัน ถ้าไฟล์หายหรือลืมรหัสผ่าน แอปที่ติดตั้งไปแล้วจะอัปเดตในแอปไม่ได้อีก</p>
+<p>ใช้บนมือถือหรือคอมก็ได้ เก็บไฟล์ที่ได้ไว้นอก GitHub สองที่ เช่นในเครื่องและใน Google Drive ส่วนรหัสผ่านให้จดแยกไว้อีกที่ ถ้าไฟล์หายหรือลืมรหัสผ่าน แอปที่ติดตั้งไปแล้วจะอัปเดตในแอปไม่ได้อีก</p>
 <form id="make">
 <label>ตั้งรหัสผ่าน <span>อย่างน้อย 12 ตัวอักษร</span><input type="password" id="first" minlength="12" autocomplete="new-password" required></label>
 <label>รหัสผ่านอีกครั้ง <input type="password" id="again" autocomplete="new-password" required></label>
@@ -85,9 +86,10 @@ const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 
 const say = (id, text, bad) => { $(id).textContent = text; $(id).className = `say ${bad ? 'bad' : 'good'}`; };
 
+// Without a type, phones give the file another name.
 const save = (name, parts) => {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob(parts));
+  link.href = URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' }));
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
@@ -119,6 +121,8 @@ const der = raw => {
 const reveal = (id, text) => {
   const box = $(id), area = box.querySelector('textarea'), copy = box.querySelector('button');
   if (area) area.value = text;
+  // Phones may load the page again after a visit to another app. Only public keys are remembered, until the tab is closed.
+  if (id === 'release' || id === 'public') sessionStorage.setItem(id, text);
   box.hidden = false;
   const label = copy.textContent;
   copy.onclick = async () => {
@@ -202,10 +206,13 @@ work('sign', 'signed', async () => {
   const raw = new Uint8Array(await crypto.subtle.sign(how, await crypto.subtle.importKey('pkcs8', secret, CURVE, false, ['sign']), text));
   if (!await crypto.subtle.verify(how, await crypto.subtle.importKey('spki', bytes(file.public), CURVE, false, ['verify']), raw, text)) throw new Error('ไฟล์กุญแจไม่สมบูรณ์');
   $('word').value = '';
-  save('update.signed', [text, `\nsignature: ${base64(der(raw))}\n`]);
-  return `ลงลายเซ็นรุ่น ${about.version} แล้ว อัปโหลดไฟล์ update.signed ไปที่รุ่นฉบับร่าง แล้วกด Publish`;
+  const signature = `signature: ${base64(der(raw))}`;
+  save('update.signed', [text, `\n${signature}\n`]);
+  reveal('line', signature);
+  return `ลงลายเซ็นรุ่น ${about.version} แล้ว ได้ไฟล์ update.signed ในโฟลเดอร์ดาวน์โหลด`;
 });
 
+for (const id of ['release', 'public']) if (sessionStorage.getItem(id)) reveal(id, sessionStorage.getItem(id));
 if (!window.crypto?.subtle) say('signed', 'เบราว์เซอร์นี้ใช้ไม่ได้ ลองเปิดไฟล์ด้วย Chrome หรือ Edge รุ่นใหม่', true);
 </script>
 </body>

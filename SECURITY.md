@@ -25,6 +25,7 @@
 
 - ตัวติดตั้งที่ดาวน์โหลดครั้งแรกยังไม่มีลายเซ็นนักพัฒนาของ Windows และ Apple ถ้าหน้าดาวน์โหลดถูกยึด คนที่ไม่ได้ตรวจหลักฐานจะไม่รู้
 - คนที่ยึดบัญชี GitHub ได้อาจใช้กุญแจฐานข้อมูลส่งฐานข้อมูลผิด ๆ ทำให้แอปพลาดไวรัสหรือเตือนผิด แต่รันโค้ดในเครื่องคุณไม่ได้
+- หน้าลงลายเซ็นมีสำเนาบนเว็บไซต์เพื่อให้ผู้ดูแลใช้จากมือถือได้ เว็บไซต์สร้างจาก GitHub ถ้าถูกยึดพร้อมกับที่ผู้ดูแลกำลังลงลายเซ็น กุญแจอาจถูกขโมยได้
 - มัลแวร์ที่ทำงานในเครื่องด้วยสิทธิ์เดียวกับคุณแล้ว ปิดหรือแก้แอปนี้ได้
 - ยังไม่มีผู้เชี่ยวชาญภายนอกตรวจโค้ด
 
@@ -65,12 +66,15 @@ gh attestation verify IngUn-Antivirus-Setup-x64.exe --repo erkawit/ingun-antivir
   check the origin would notice.
 - Whoever takes over the GitHub account could use the key for definitions. False definitions make the app miss threats or warn
   about harmless files. They cannot run code on your computer.
+- The website has a copy of the signing page, so that the maintainer can use it from a phone. The website is built from GitHub. If it
+  were taken over and the maintainer signed on it then, the key could be stolen. A copy that was saved before does not have this problem.
 - Malware that already runs with your rights can stop or change the app.
 - No outside expert has examined the code yet.
 
 ## For the maintainer: the two keys
 
 `tools/sign.html` makes both keys and signs. Download it, open it in a browser, and use it offline if you like. It sends nothing.
+On a phone, <https://ingun-antivirus.vercel.app/sign> is the same page.
 
 1. Make the key for new versions. Keep the file and its password outside GitHub, in two places. **If it is lost, the installed apps
    can never be updated from inside again.** Its public key goes into `keys/release.txt`.
