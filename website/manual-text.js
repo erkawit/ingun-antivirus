@@ -1,9 +1,9 @@
-// The guide. Texts describe version 0.1.0 of the app, which is still being tested. Words in {{ }} are labels of the app, spelled as in the app.
+// The guide. Texts describe the app at `commit`. Words in {{ }} are labels of the app, spelled as in the app.
 {
 const R = window.RELEASE, READY = ["windows", "mac", "android"].some(k => R[k].url);
 window.BOOK = {
   id: "manual", title: ["คู่มือใช้งาน IngUn Antivirus", "IngUn Antivirus user guide"], search: ["ค้นหาในคู่มือ", "Search the guide"],
-  start: ["install", "เริ่มจากติดตั้งแอพ", "Start with installing"], devices: true, ticks: true, commit: "a45ba8cb840be1d98dabc72964d9d20866103702",
+  start: ["install", "เริ่มจากติดตั้งแอพ", "Start with installing"], devices: true, ticks: true, commit: "6195b6d16cd69f115204d5af850a36d3d820e21f",
   TITLES: { spot: ["ลองเล่น: ไฟล์ไหนไม่ควรเปิด", "Try it: which file should you not open?"], box: ["ลองเล่น: เจอไฟล์อันตรายแล้วทำอะไรต่อ", "Try it: a threat was found, what now?"] },
   JOBS: {
     install: `<path d="M626 440V690M520 590 626 696 732 590M500 790H752"/>`,
@@ -19,7 +19,7 @@ window.BOOK = {
   PAGES: [
     { id: "home", g: "start", mood: "happy",
       th: { t: "หน้าแรก", h: "คู่มือใช้งาน IngUn Antivirus", s: "อ่านทีละบทสั้น ๆ เลือกอุปกรณ์ของคุณ แล้วคู่มือจะแสดงเฉพาะเรื่องที่ใช้กับเครื่องนั้น", b: `
-${READY ? "" : `<div class="warn"><div><b>แอพยังอยู่ระหว่างทดสอบ</b>คู่มือนี้เขียนตามรุ่น 0.1.0 ที่กำลังทดสอบ ยังไม่เปิดให้ดาวน์โหลด ปุ่มบางปุ่มอาจเปลี่ยนไปในรุ่นที่ปล่อยจริง และเราจะแก้คู่มือตาม</div></div>`}
+${READY ? "" : `<div class="warn"><div><b>แอพยังอยู่ระหว่างทดสอบ</b>คู่มือนี้เขียนตามรุ่นที่กำลังทดสอบ ยังไม่เปิดให้ดาวน์โหลด ปุ่มบางปุ่มอาจเปลี่ยนไปในรุ่นที่ปล่อยจริง และเราจะแก้คู่มือตาม</div></div>`}
 <h2>อยากทำอะไร</h2>
 <div data-cards="install scan results guard quarantine holes links update"></div>
 <h2>ถ้ามีเวลาแค่หนึ่งนาที</h2>
@@ -31,7 +31,7 @@ ${READY ? "" : `<div class="warn"><div><b>แอพยังอยู่ระ�
 <p data-p="windows mac">หลังจากนั้นแอพเฝ้าไฟล์ใหม่ให้เอง คุณไม่ต้องเปิดหน้าต่างค้างไว้</p><p data-p="android">หลังจากนั้นแอพจะตรวจแอพที่ติดตั้งใหม่ให้เป็นรอบ ๆ และแจ้งเตือนถ้าเจออะไร</p>
 <div class="tip"><div><b>อยากรู้จักภัยมากกว่าวิธีกดปุ่ม</b><a href="/library">คลังความรู้</a>รวมช่องโหว่และมัลแวร์ที่เพิ่งพบ พร้อมวิธีสังเกตและรับมือ</div></div>` },
       en: { t: "Welcome", h: "IngUn Antivirus user guide", s: "Short chapters. Pick your device and the guide shows only what applies to it.", b: `
-${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This guide describes version 0.1.0, the one in testing. It cannot be downloaded yet. Some buttons may change in the released version, and we will update the guide with them.</div></div>`}
+${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This guide describes the version in testing. It cannot be downloaded yet. Some buttons may change in the released version, and we will update the guide with them.</div></div>`}
 <h2>What do you want to do?</h2>
 <div data-cards="install scan results guard quarantine holes links update"></div>
 <h2>If you only have a minute</h2>
