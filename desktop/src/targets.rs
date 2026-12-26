@@ -1,6 +1,10 @@
 //! Which files a scan looks at.
 
-use crate::{files, platform, scan};
+use crate::{
+    files, platform, scan,
+    settings::Settings,
+    volumes::{self, Kind},
+};
 use std::path::{Path, PathBuf};
 
 /// Everything below some folders that can do harm. Links are not followed, so it always ends.
@@ -9,18 +13,25 @@ pub struct Walk {
     files: Vec<PathBuf>,
     /// Every file, not only those with a risky name.
     all: bool,
+    /// What the user wants to have left out.
+    settings: Settings,
+    /// Drives on other computers. Each computer looks at its own.
+    away: Vec<PathBuf>,
 }
 
 impl Walk {
     pub fn new(roots: Vec<PathBuf>, all: bool) -> Self {
+        // Somebody who asks for one file or folder wants to know about all of it.
+        let settings = if all { Settings::default() } else { Settings::load() };
+        let away = if all || !cfg!(target_os = "linux") { Vec::new() } else { volumes::all().into_iter().filter(|d| d.kind == Kind::Network).map(|d| d.path).collect() };
         let (folders, files) = roots.into_iter().partition(|p| p.is_dir());
-        Self { folders, files, all }
+        Self { folders, files, all, settings, away }
     }
 }
 
 /// Folders that only the system can write to, or that are no real files.
 fn is_passed_over(path: &Path) -> bool {
-    path == files::home() || cfg!(unix) && ["/proc", "/sys", "/dev", "/System/Volumes", "/Volumes"].iter().any(|p| path == Path::new(p))
+    path == files::home() || cfg!(unix) && ["/proc", "/sys", "/dev", "/System/Volumes", "/Volumes", "/snap"].iter().any(|p| path == Path::new(p))
 }
 
 impl Iterator for Walk {
@@ -36,7 +47,10 @@ impl Iterator for Walk {
             for entry in entries.flatten() {
                 let Ok(kind) = entry.file_type() else { continue };
                 let path = entry.path();
-                if kind.is_dir() && !is_passed_over(&path) {
+                if !self.all && self.settings.is_excluded(&path) {
+                    continue;
+                }
+                if kind.is_dir() && !is_passed_over(&path) && !self.away.contains(&path) {
                     self.folders.push(path);
                 } else if kind.is_file() && (self.all || scan::is_risky(&path)) {
                     self.files.push(path);
@@ -54,6 +68,7 @@ pub fn arrivals() -> Vec<PathBuf> {
         all.extend([dirs::download_dir(), dirs::desktop_dir()].into_iter().flatten());
     }
     all.extend(platform::startup_folders());
+    all.extend(Settings::load().watched);
     all.sort();
     all.dedup();
     all.retain(|p| p.is_dir());
@@ -77,5 +92,9 @@ pub fn full() -> Vec<PathBuf> {
     if cfg!(feature = "testing") {
         return vec![files::user()];
     }
-    platform::drives()
+    if cfg!(target_os = "linux") {
+        // Everything is below it, the other drives too.
+        return vec!["/".into()];
+    }
+    volumes::all().into_iter().filter(|d| matches!(d.kind, Kind::Disk | Kind::External | Kind::Disc)).map(|d| d.path).collect()
 }

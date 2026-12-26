@@ -7,6 +7,7 @@ use crate::{
     settings::{self, Settings},
     targets,
     update::{self, Next, Release},
+    volumes::{self, Drive},
 };
 use serde_json::{Value, json};
 use std::{
@@ -42,6 +43,9 @@ pub enum Msg {
     Installed(Result<Next, String>),
     Dropped(Vec<PathBuf>),
     Dragging(bool),
+    /// Nothing but a reason to look at the time.
+    #[cfg(target_os = "linux")]
+    Tick,
     Close,
 }
 
@@ -67,16 +71,26 @@ pub fn page(path: &str) -> Response<Cow<'static, [u8]>> {
         .unwrap_or_default()
 }
 
+/// A scan that this window runs.
+struct Work {
+    progress: Arc<Progress>,
+    start: Instant,
+    kind: &'static str,
+    drive: Option<Drive>,
+}
+
 struct App {
     window: Window,
     view: WebView,
     proxy: EventLoopProxy<Msg>,
-    scan: Option<(Arc<Progress>, Instant, &'static str)>,
+    scan: Option<Work>,
     updating: bool,
     /// Ends a download that is no longer wanted.
     cancel: Arc<AtomicBool>,
     next: Next,
     small: bool,
+    /// The drives that the page knows.
+    places: Vec<PathBuf>,
     /// The page is there and listens.
     ready: bool,
 }
@@ -202,11 +216,11 @@ impl App {
             }
             std::process::exit(1);
         });
-        Self { window, view, proxy, scan: None, updating: false, cancel: Arc::default(), next: None, small, ready: false }
+        Self { window, view, proxy, scan: None, updating: false, cancel: Arc::default(), next: None, small, places: Vec::new(), ready: false }
     }
 
     fn say(&self, message: &Value) {
-        if let Err(e) = self.view.evaluate_script(&format!("receive({message})")) {
+        if let Err(e) = self.view.evaluate_script(&format!("try {{ receive({message}) }} catch (e) {{ post('error', {{ text: `${{e}} ${{e.stack}}` }}) }}")) {
             eprintln!("cannot reach the page: {e}");
         }
     }
@@ -221,6 +235,16 @@ impl App {
         let mut wish = Some(wish);
         let mut seen = Value::Null;
         let mut due = Instant::now();
+        // On Linux the event loop does not always wake up at the time it was given.
+        #[cfg(target_os = "linux")]
+        {
+            let proxy = self.proxy.clone();
+            std::thread::spawn(move || {
+                while proxy.send_event(Msg::Tick).is_ok() {
+                    std::thread::sleep(Duration::from_millis(250));
+                }
+            });
+        }
         // The lock is given back before the next version starts.
         let mut lock = Some(lock);
         event_loop.run(move |event, _, flow| {
@@ -232,8 +256,8 @@ impl App {
             *flow = ControlFlow::WaitUntil(due);
             match event {
                 Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(Msg::Close) => {
-                    if let Some((progress, ..)) = &self.scan {
-                        progress.stop.store(true, Ordering::Relaxed);
+                    if let Some(work) = &self.scan {
+                        work.progress.stop.store(true, Ordering::Relaxed);
                     }
                     self.window.set_visible(false);
                     lock.take();
@@ -347,10 +371,15 @@ impl App {
             self.grant(Wish::from_json(&wish));
         }
         self.report(false);
-        let times: Vec<_> = ["settings.json", "quarantine.json", "history.json", "release.json", "health.json", "last.json", "defs/definitions.json"]
+        let times: Vec<_> = ["settings.json", "quarantine.json", "history.json", "release.json", "health.json", "last.json", "drives.json", "defs/definitions.json"]
             .iter()
             .map(|f| files::home().join(f).metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map_or(0, |e| files::now().saturating_sub(e.as_secs())))
             .collect();
+        let places = volumes::places();
+        if self.places != places {
+            self.places = places;
+            self.away(|| json!({"type": "drives", "drives": drives()}));
+        }
         let now = json!([times, guard::is_running()]);
         if *seen != now {
             if !seen.is_null() {
@@ -364,8 +393,11 @@ impl App {
         if self.scan.is_some() {
             return;
         }
+        // A whole drive, such as one that was chosen in the menu of the file manager.
+        let drive = if let [one] = &paths[..] { volumes::places().contains(one).then(|| volumes::about(one)).flatten() } else { None };
+        let kind = if drive.is_some() { "drive" } else { kind };
         let progress = Arc::new(Progress::default());
-        self.scan = Some((progress.clone(), Instant::now(), kind));
+        self.scan = Some(Work { progress: progress.clone(), start: Instant::now(), kind, drive });
         self.say(&json!({"type": "page", "page": "scan"}));
         self.report(false);
         let proxy = self.proxy.clone();
@@ -383,21 +415,11 @@ impl App {
     }
 
     fn report(&self, ended: bool) {
-        let Some((progress, start, kind)) = &self.scan else { return };
-        let findings = progress.findings.lock().map(|f| f.clone()).unwrap_or_default();
-        let current = progress.current.lock().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
-        let stopped = progress.stop.load(Ordering::Relaxed);
-        let result = json!({
-            "type": "scan", "kind": kind, "files": progress.files.load(Ordering::Relaxed), "skipped": progress.skipped.load(Ordering::Relaxed),
-            "seconds": start.elapsed().as_secs(), "current": current, "findings": findings, "ended": ended, "stopped": stopped, "time": files::now(),
-        });
+        let Some(work) = &self.scan else { return };
+        let place = work.drive.as_ref().map(|d| d.name.clone()).unwrap_or_default();
+        let result = scan::describe(work.kind, &place, &work.progress, work.start.elapsed().as_secs(), ended);
         if ended {
-            settings::note("scan", kind, &findings.len().to_string());
-            if !stopped {
-                let mut last = result.clone();
-                last["findings"] = json!(findings.len());
-                files::save("last.json", &last);
-            }
+            scan::remember(&result, work.drive.as_ref());
         }
         self.say(&result);
     }
@@ -415,9 +437,26 @@ impl App {
                 }
             },
             "stop" => {
-                if let Some((progress, ..)) = &self.scan {
-                    progress.stop.store(true, Ordering::Relaxed);
+                if let Some(work) = &self.scan {
+                    work.progress.stop.store(true, Ordering::Relaxed);
                 }
+            }
+            "drives" => self.away(|| json!({"type": "drives", "drives": drives()})),
+            "scanDrive" => self.scan("custom", vec![text("path").into()]),
+            "stopDrive" => drop(std::fs::write(files::home().join(guard::STOP_SCAN), "")),
+            "add" => {
+                let key = text("key");
+                if let ("watched" | "excluded", Some(path)) = (key.as_str(), pick(&self.window, true)) {
+                    let mut all = serde_json::to_value(Settings::load()).unwrap_or_default()[&key].as_array().cloned().unwrap_or_default();
+                    if !all.contains(&json!(path)) {
+                        all.push(json!(path));
+                    }
+                    self.set(&key, &json!(all));
+                }
+            }
+            "forget" => {
+                settings::forget();
+                self.say(&json!({"type": "state", "state": state()}));
             }
             "take" => {
                 let Ok(finding) = serde_json::from_value::<Finding>(command["finding"].clone()) else { return };
@@ -474,7 +513,11 @@ impl App {
             }
             "reveal" => platform::reveal(&PathBuf::from(text("path"))),
             "main" => {
-                platform::start(&[&format!("--page={}", text("page"))]);
+                // A drive to scan, or a page to show.
+                match text("path") {
+                    path if path.is_empty() => platform::start(&[&format!("--page={}", text("page"))]),
+                    path => platform::start(&[&path]),
+                }
                 let _ = self.proxy.send_event(Msg::Close);
             }
             "close" => drop(self.proxy.send_event(Msg::Close)),
@@ -529,6 +572,7 @@ impl App {
                 });
             }
             "page" => platform::open(&format!("{}/latest", crate::fetch::PAGE)),
+            "error" => eprintln!("the page: {}", text("text")),
             other => eprintln!("unknown command {other}"),
         }
     }
@@ -564,15 +608,15 @@ impl App {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+/// The drives, with what the last scan of each said.
+fn drives() -> Value {
+    let visits = volumes::visits();
+    volumes::all().iter().map(|d| json!({"drive": d, "visit": visits.get(&d.id)})).collect()
+}
+
 fn pick(window: &Window, folder: bool) -> Option<PathBuf> {
     let dialog = rfd::FileDialog::new().set_parent(window);
     if folder { dialog.pick_folder() } else { dialog.pick_file() }
-}
-
-#[cfg(target_os = "linux")]
-fn pick(_: &Window, _: bool) -> Option<PathBuf> {
-    Some(files::user())
 }
 
 /// All that the page shows.

@@ -1,17 +1,20 @@
 # IngUn Antivirus
 
-โปรแกรมป้องกันไวรัสและมัลแวร์น้ำหนักเบาสำหรับ Windows, macOS และ Android ทำงานร่วมกับ [IngUn Browser](https://github.com/erkawit/ingun-browser)
+โปรแกรมป้องกันไวรัสและมัลแวร์น้ำหนักเบาสำหรับ Windows, macOS, Linux และ Android ทำงานร่วมกับ [IngUn Browser](https://github.com/erkawit/ingun-browser)
 
 ## ทำอะไรได้บ้าง
 
 - สแกนด่วน สแกนทั้งเครื่อง หรือลากไฟล์มาวาง รวมถึงไฟล์ใน ZIP
-- เฝ้าระวังไฟล์ใหม่ในดาวน์โหลด เดสก์ท็อป และรายการที่เปิดพร้อมเครื่อง แล้วกักกันไฟล์อันตราย (Windows และ macOS)
+- เฝ้าระวังไฟล์ใหม่ในดาวน์โหลด เดสก์ท็อป และรายการที่เปิดพร้อมเครื่อง แล้วกักกันไฟล์อันตราย (Windows, macOS และ Linux)
+- ตรวจ Thumbdrive, External Drive และแผ่นดิสก์ทันทีที่เสียบ หรือให้ถามก่อน และมีรายการไดรฟ์ให้เลือกสแกน
+- สแกนจากเมนูคลิกขวาของไฟล์ โฟลเดอร์ ไดรฟ์ และหน้าจอหลักของ Windows และสแกนเองทุกวันหรือทุกสัปดาห์
+- ประวัติว่าตรวจอะไร พบอะไร และจัดการอย่างไร
 - รู้จักไฟล์อันตรายจากลายนิ้วมือ และจับพฤติกรรมของสคริปต์ เว็บเชลล์ การฉีดคำสั่ง มาโคร และไฟล์ปลอมนามสกุลที่ยังไม่มีใครรู้จัก
 - ตรวจว่าระบบและโปรแกรมในเครื่องมีช่องโหว่ที่ผู้โจมตีใช้จริงหรือไม่ พร้อมลิงก์ไปอัปเดต
 - ค้นช่องโหว่ที่ถูกโจมตีทั่วโลกจาก CISA และอ่านหัวข้อข่าวความปลอดภัยไอที
 - ฐานข้อมูลอัปเดตเอง และแจ้งแอปรุ่นใหม่ให้อัปเดตได้ในแอป
 - เป็นส่วนเสริมของ IngUn Browser: กั้นเว็บอันตรายและตรวจไฟล์ที่ดาวน์โหลด
-- Android: ตรวจแอปที่ติดตั้ง แอปสอดแนม สิทธิ์ที่เสี่ยง และไฟล์ที่เลือก
+- Android: ตรวจแอปที่ติดตั้ง แอปสอดแนม สิทธิ์ที่เสี่ยง ไฟล์ในเครื่อง การ์ดหน่วยความจำ และไฟล์ที่ดาวน์โหลดใหม่
 
 ทุกอย่างตรวจในเครื่อง ไม่มีไฟล์หรือประวัติเว็บถูกส่งออกไป
 
@@ -22,6 +25,9 @@
 - ไม่มีโปรแกรมใดรู้จักมัลแวร์ได้ครบ โปรแกรมนี้เสริมการป้องกันของระบบ จึงควรเปิด Microsoft Defender หรือการป้องกันของ macOS ไว้ด้วย
 - ตรวจไฟล์ทันทีหลังจากไฟล์ถูกเขียนเสร็จ ไม่ได้ขวางในเคอร์เนลก่อนไฟล์ถูกเปิด
 - ไม่อ่านไฟล์ที่ใหญ่กว่า 300 MB และไม่เปิดดูในไฟล์บีบอัดแบบอื่นนอกจาก ZIP
+- ไดรฟ์ภายนอกถูกตรวจตอนที่เสียบ ไฟล์ที่คัดลอกลงไดรฟ์หลังจากนั้นจะไม่ถูกตรวจจนกว่าจะสแกนอีกครั้ง เพื่อให้ถอดไดรฟ์ได้ตลอด
+- บน Windows 11 เมนูคลิกขวาอยู่ใน "แสดงตัวเลือกเพิ่มเติม" เพราะเมนูแบบใหม่รับเฉพาะแอปที่มีใบรับรอง
+- Linux ต้องมี WebKitGTK 4.1 ซึ่งมีใน Ubuntu 22.04, Debian 12, Fedora 36 ขึ้นไป และ Arch
 - ตัวติดตั้งยังไม่ได้ลงลายเซ็นดิจิทัล Windows และ macOS จึงเตือนเมื่อเปิดครั้งแรก
 
 ## Development
@@ -29,7 +35,7 @@
 | Folder | What |
 |---|---|
 | `intel/` | gathers the threat definitions, see [its README](intel/README.md) |
-| `desktop/` | the app for Windows and macOS, in Rust with the web engine of the system (wry and tao) |
+| `desktop/` | the app for Windows, macOS and Linux, in Rust with the web engine of the system (wry and tao) |
 | `android/` | the app for Android, in Java without libraries |
 | `keys/` | the public keys that the apps trust |
 | `tools/` | makes the keys and signs new versions |
@@ -38,7 +44,7 @@
 ```sh
 python3 intel/build.py defs            # first, every app carries these files
 
-cd desktop                             # on Linux: apt install libwebkit2gtk-4.1-dev, for development only
+cd desktop                             # on Linux: apt install libwebkit2gtk-4.1-dev
 cargo test --features testing
 cargo build --features testing && python3 tests/e2e.py target/debug/ingun-antivirus
 
@@ -48,7 +54,8 @@ cd android                             # needs JDK 17 or later and the Android S
 
 ### Why it is light
 
-The guard is a process without a window or web engine. It sleeps until the system reports a new file, runs with low priority,
+The guard is a process without a window or web engine. It sleeps until the system reports a new file and reads the list of drives
+every two seconds, which touches no disk. It runs with low priority,
 and keeps only the list of hashes (about 2 MB) and the rules in memory. The window and the small alert window are processes of
 their own that end when they are closed. Transfers use the curl of the system.
 
@@ -80,6 +87,14 @@ and asks before it installs.
 The installers show the app's own screens (`desktop/src/setup.rs`, `desktop/ui/setup.*`). On Windows the setup program starts them and
 then works without a window; `/VERYSILENT` skips them and `/CLASSIC=1` shows those of Inno Setup. On macOS the app shows them when it is
 opened from the disk image, and copies itself to Applications.
+
+### Linux
+
+`desktop/package/linux.sh` makes a `.deb`, an `.rpm` and a `.tar.gz` with an installer for one user. They are built on Ubuntu 22.04,
+because a program runs on systems that are newer than the one it was built on. The packages put a file `package` next to the
+program, which says how it was installed, and so which file an update needs. An update of a package runs the program once more as
+the administrator (`--install-package`). That part trusts nothing it is given and checks signature, version and hash again. The
+app has no icon in the panel there, because not every desktop has a place for one.
 
 ### Signing the Android app
 

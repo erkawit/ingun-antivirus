@@ -1,4 +1,4 @@
-//! IngUn Antivirus for Windows and macOS (Linux is supported for development).
+//! IngUn Antivirus for Windows, macOS and Linux.
 //!
 //! One program with several parts. Each runs as a process of its own and only while it is needed:
 //!
@@ -26,6 +26,7 @@ mod setup;
 mod signed;
 mod targets;
 mod update;
+mod volumes;
 mod window;
 
 use serde_json::json;
@@ -73,7 +74,7 @@ fn check(paths: &[PathBuf], take: bool) -> i32 {
 
 /// Tells IngUn Browser where this program is.
 fn leave_address() {
-    let own = std::env::current_exe().unwrap_or_default();
+    let own = platform::own().unwrap_or_default();
     let settings = settings::Settings::load();
     let new = json!({"path": own, "version": env!("CARGO_PKG_VERSION"), "browser": settings.browser, "kind": update::kind()});
     if files::load::<serde_json::Value>("app.json") != new {
@@ -101,10 +102,28 @@ fn main() {
     if has("--health") {
         return println!("{}", health::look());
     }
+    #[cfg(target_os = "linux")]
+    if has("--install-package") {
+        let done = match &paths[..] {
+            [package, list] => update::install_package(package, list),
+            _ => Err(std::io::Error::other("two files are needed")),
+        };
+        if let Err(e) = done {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if has("--quit") {
         // The setup program asks for this before it replaces or removes the app.
         let _ = platform::starts_with_system(false);
         return guard::stop();
+    }
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        // With some graphics drivers the window would stay empty. Nothing here needs that way of drawing.
+        // SAFETY: no other thread runs yet.
+        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
     }
     if has("--setup") || (arguments.is_empty() && setup::is_disk_image()) {
         return setup::run(&arguments);

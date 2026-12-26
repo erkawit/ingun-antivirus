@@ -1,30 +1,66 @@
 {
-  "version": "0.1.1",
-  "safe": "0.1.1",
-  "notes": {
-    "th": [
-      {
-        "title": "รุ่นแรก",
-        "items": [
-          "สแกนด่วน สแกนทั้งเครื่อง หรือลากไฟล์มาวางเพื่อตรวจ",
-          "เฝ้าระวังไฟล์ใหม่ในพื้นหลังโดยใช้หน่วยความจำน้อย",
-          "ตรวจช่องโหว่ของระบบและโปรแกรมที่ถูกใช้โจมตีจริง",
-          "ข่าวความปลอดภัยไอทีและฐานข้อมูลภัยคุกคามที่อัปเดตเอง",
-          "ทำงานร่วมกับ IngUn Browser"
-        ]
-      }
-    ],
-    "en": [
-      {
-        "title": "First version",
-        "items": [
-          "Quick scan, full scan, or drop a file on the window to check it",
-          "Watches for new files in the background with little memory",
-          "Finds holes in the system and programs that attackers really use",
-          "Security news and threat definitions that update themselves",
-          "Works together with IngUn Browser"
-        ]
-      }
+ "version": "0.2.0",
+ "safe": "0.1.1",
+ "notes": {
+  "th": [
+   {
+    "title": "อุปกรณ์ภายนอก",
+    "items": [
+     "ตรวจ Thumbdrive, External Drive และแผ่นดิสก์ทันทีที่เสียบ เลือกให้ถามก่อนหรือปิดได้",
+     "หน้าสแกนแสดงทุกไดรฟ์ พื้นที่ว่าง และผลสแกนล่าสุด"
     ]
-  }
+   },
+   {
+    "title": "สั่งสแกนได้เร็วขึ้น",
+    "items": [
+     "คลิกขวาที่ไดรฟ์หรือหน้าจอหลักของ Windows แล้วสแกนได้เลย",
+     "สแกนเองทุกวันหรือทุกสัปดาห์"
+    ]
+   },
+   {
+    "title": "ประวัติและการตั้งค่า",
+    "items": [
+     "หน้าประวัติบอกว่าตรวจอะไร พบอะไร และจัดการอย่างไร",
+     "เพิ่มโฟลเดอร์ที่เฝ้า โฟลเดอร์ที่ไม่ต้องตรวจ และแจ้งเฉพาะเรื่องสำคัญ"
+    ]
+   },
+   {
+    "title": "มือถือและ Linux",
+    "items": [
+     "Android ตรวจไฟล์ทั้งเครื่อง การ์ดหน่วยความจำ และไฟล์ที่ดาวน์โหลดใหม่ พร้อมกักกันและประวัติ",
+     "มีรุ่นสำหรับ Linux ทั้ง Intel/AMD และ ARM"
+    ]
+   }
+  ],
+  "en": [
+   {
+    "title": "External devices",
+    "items": [
+     "Thumb drives, external drives and discs are checked when they are plugged in. It can also ask first or leave them alone",
+     "The scan page shows every drive, its free space and its last scan"
+    ]
+   },
+   {
+    "title": "Scans are closer at hand",
+    "items": [
+     "Right-click a drive or the Windows desktop to scan now",
+     "Scans by itself every day or every week"
+    ]
+   },
+   {
+    "title": "History and settings",
+    "items": [
+     "The history says what was checked, what was found and what was done",
+     "More folders to watch, folders to leave out, and only important messages"
+    ]
+   },
+   {
+    "title": "Phones and Linux",
+    "items": [
+     "On Android it checks all files, memory cards and new downloads, with quarantine and history",
+     "There is a version for Linux on Intel, AMD and ARM"
+    ]
+   }
+  ]
+ }
 }

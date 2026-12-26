@@ -49,6 +49,7 @@ fn copy(from: &Path, to: &Path) -> io::Result<u64> {
 
 /// Moves a file into quarantine. A program that runs from it is ended first.
 pub fn take(finding: &Finding) -> io::Result<Item> {
+    let _turn = files::turn("quarantine");
     fs::create_dir_all(files::home().join("quarantine"))?;
     let mut items = list();
     let id = (0..).map(|n| format!("{:x}-{n}", files::now())).find(|id| !place(id).exists()).unwrap_or_default();
@@ -91,6 +92,7 @@ fn remove(path: &Path) -> io::Result<()> {
 
 /// Puts a file back where it was and trusts it from now on.
 pub fn restore(id: &str) -> io::Result<PathBuf> {
+    let _turn = files::turn("quarantine");
     let mut items = list();
     let at = items.iter().position(|i| i.id == id).ok_or(io::ErrorKind::NotFound)?;
     let item = &items[at];
@@ -114,6 +116,7 @@ pub fn restore(id: &str) -> io::Result<PathBuf> {
 
 /// Deletes a file for good.
 pub fn erase(id: &str) -> io::Result<()> {
+    let _turn = files::turn("quarantine");
     let mut items = list();
     let at = items.iter().position(|i| i.id == id).ok_or(io::ErrorKind::NotFound)?;
     if place(id).exists() {

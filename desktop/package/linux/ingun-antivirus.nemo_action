@@ -1,0 +1,7 @@
+[Nemo Action]
+Name=Scan now with IngUn Antivirus
+Name[th]=สแกนเลยด้วย IngUn Antivirus
+Exec=ingun-antivirus %F
+Icon-Name=com.ingun.antivirus
+Selection=notnone
+Extensions=any;

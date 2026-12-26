@@ -15,3 +15,5 @@ pub mod scan;
 pub mod settings;
 #[path = "../src/signed.rs"]
 pub mod signed;
+#[path = "../src/volumes.rs"]
+pub mod volumes;

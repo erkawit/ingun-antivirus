@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=IngUn Antivirus
+Comment=Checks files and drives, and watches for malware
+Comment[th]=ตรวจไฟล์และไดรฟ์ และเฝ้าระวังมัลแวร์
+Exec=ingun-antivirus %F
+Icon=com.ingun.antivirus
+Categories=System;Security;
+Keywords=virus;malware;scan;security;ไวรัส;สแกน;
+MimeType=inode/directory;application/octet-stream;application/x-executable;application/x-shellscript;application/zip;
+StartupWMClass=ingun-antivirus
+Actions=quick;drives;
+
+[Desktop Action quick]
+Name=Scan now
+Name[th]=สแกนเลย
+Exec=ingun-antivirus --page=scan --quick
+
+[Desktop Action drives]
+Name=Scan a drive
+Name[th]=สแกนไดรฟ์
+Exec=ingun-antivirus --page=scan
