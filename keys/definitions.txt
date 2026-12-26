@@ -1,1 +1,2 @@
 # For threat definitions. The private key is the secret INGUN_DEFINITIONS_KEY of this repository.
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECVvpb2pWDSH5uU+vZhsTPNlBgoTTzwiNpOX4Qk5iQ9NE9ZLdS9WOrf8m9LhLHNOvcOx699cKFXJyf5WVgTMdVQ== # 2026-12-26
