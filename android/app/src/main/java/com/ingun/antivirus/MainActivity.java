@@ -350,13 +350,7 @@ public final class MainActivity extends Activity {
     }
 
     private void checkSite(String text) {
-        java.util.regex.Matcher address = java.util.regex.Pattern.compile("(?:https?://)?(?:[^\\s/@]*@)?([\\p{L}\\p{N}_-]+(?:\\.[\\p{L}\\p{N}_-]+)+)").matcher(text);
-        String host = "";
-        try {
-            if (address.find()) host = java.net.IDN.toASCII(address.group(1));
-        } catch (IllegalArgumentException e) {
-            android.util.Log.w("IngUn", "not an address", e);
-        }
+        String host = Defs.host(text);
         if (host.isEmpty()) {
             say(getString(R.string.site_wrong), R.color.warn);
             return;

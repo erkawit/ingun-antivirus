@@ -116,6 +116,38 @@ final class Defs {
         return "";
     }
 
+    /** The site that a text speaks of, such as a link in a message, or nothing. A link counts before a bare name. */
+    static String host(String text) {
+        String[] words = text.trim().split("\\s+");
+        for (boolean link : new boolean[] {true, false}) {
+            for (String word : words) {
+                int start = word.indexOf("://");
+                if (link && start < 0) continue;
+                String rest = start < 0 ? word : word.substring(start + 3);
+                int end = 0;
+                // Browsers read a backslash as a slash.
+                while (end < rest.length() && "/\\?#".indexOf(rest.charAt(end)) < 0) end++;
+                rest = rest.substring(rest.lastIndexOf('@', end - 1) + 1, end);
+                int size = 0;
+                while (size < rest.length() && isPartOfName(rest.charAt(size))) size++;
+                while (size > 0 && rest.charAt(size - 1) == '.') size--;
+                rest = rest.substring(0, size);
+                if (rest.indexOf('.') < 1) continue;
+                try {
+                    return java.net.IDN.toASCII(rest);
+                } catch (IllegalArgumentException e) {
+                    // Not a name that can exist.
+                }
+            }
+        }
+        return "";
+    }
+
+    private static boolean isPartOfName(char c) {
+        // Thai vowels and tone marks are marks, not letters.
+        return Character.isLetterOrDigit(c) || Character.getType(c) == Character.NON_SPACING_MARK || c == '-' || c == '_' || c == '.';
+    }
+
     /** Whether a site is on the list of dangerous ones, or belongs to one that is. */
     static boolean isBadSite(byte[] list, String host) {
         for (String rest = host.toLowerCase(java.util.Locale.ROOT); rest.indexOf('.') > 0; rest = rest.substring(rest.indexOf('.') + 1)) {

@@ -50,6 +50,27 @@ public class DefsTest {
     }
 
     @Test
+    public void theSiteInAText() {
+        String[][] texts = {
+            {"example.org", "example.org"},
+            {" https://user:pass@www.Example.org:8080/a?b=c.d ", "www.Example.org"},
+            {"https://bank.example@evil.example/login", "evil.example"},
+            {"https://evil.example\\@bank.example/", "evil.example"},
+            {"https://evil.example?x=@bank.example", "evil.example"},
+            {"See v1.2 at https://example.org.", "example.org"},
+            {"https://ที่นี่.example/", "xn--o3ce7fb7gc.example"},
+            {"hello", ""},
+            {"", ""},
+            {"https://", ""},
+            {"a..b", ""},
+        };
+        for (String[] text : texts) assertEquals(text[0], text[1], Defs.host(text[0]));
+        // Quick with any text.
+        assertEquals("", Defs.host("-".repeat(1_000_000)));
+        assertEquals("", Defs.host("!".repeat(1_000_000)));
+    }
+
+    @Test
     public void versions() throws Exception {
         assertArrayEquals(new int[] {157, 0, 8103, 50}, Health.numbers("157.0.8103.50"));
         assertEquals(0, Health.compare(Health.numbers("7.1"), Health.numbers("7.1.0")));
