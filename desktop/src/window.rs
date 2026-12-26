@@ -17,7 +17,7 @@ use std::{
 };
 use tao::{
     dpi::{LogicalSize, PhysicalPosition},
-    event::{Event, StartCause, WindowEvent},
+    event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy},
     window::{Icon, Window, WindowBuilder},
 };
@@ -200,15 +200,17 @@ impl App {
     fn run(mut self, event_loop: EventLoop<Msg>, wish: Wish, lock: std::fs::File) {
         let mut wish = Some(wish);
         let mut seen = Value::Null;
+        let mut due = Instant::now();
         // The lock is given back before the next version starts.
         let mut lock = Some(lock);
         event_loop.run(move |event, _, flow| {
-            let wait = if self.scan.is_some() { 250 } else { 1000 };
+            // Any event can be the first one after the time has come.
+            if Instant::now() >= due {
+                due = Instant::now() + Duration::from_millis(if self.scan.is_some() { 250 } else { 1000 });
+                self.tick(&mut seen);
+            }
+            *flow = ControlFlow::WaitUntil(due);
             match event {
-                Event::NewEvents(StartCause::ResumeTimeReached { .. } | StartCause::Init) => {
-                    *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(wait));
-                    self.tick(&mut seen);
-                }
                 Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(Msg::Close) => {
                     if let Some((progress, ..)) = &self.scan {
                         progress.stop.store(true, Ordering::Relaxed);
@@ -224,6 +226,7 @@ impl App {
                     let command: Value = serde_json::from_str(&text).unwrap_or_default();
                     if command["c"] == "ready" {
                         self.ready = true;
+                        due = Instant::now();
                         self.window.set_visible(true);
                         self.say(&json!({"type": "state", "state": state(), "small": self.small}));
                         if let Some(wish) = wish.take() {

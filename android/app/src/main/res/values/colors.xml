@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_background">#FFF1EF</color>
+    <color name="bar">#0B1033</color>
+    <color name="on_bar">#FFFFFF</color>
+    <color name="page">#F7F5F8</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#0B1033</color>
+    <color name="dim">#5D617D</color>
+    <color name="line">#E6E2EA</color>
+    <color name="accent">#B3062F</color>
+    <color name="good">#0D7F4C</color>
+    <color name="warn">#935600</color>
+    <color name="bad">#C21030</color>
+</resources>
