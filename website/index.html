@@ -43,7 +43,7 @@
 <a class="skip" href="#main" data-i="skip">ข้ามไปเนื้อหา</a>
 <header><div class="in">
   <a class="logo" href="#main"><img src="/img/logo.png" alt="" width="40" height="40"><span>IngUn <b>Antivirus</b></span></a>
-  <nav><a href="#plan" data-i="n1">สิ่งที่กำลังสร้าง</a><a href="#threats" data-i="n2">รู้จักภัย</a><a href="#alerts" data-i="n3">ช่องโหว่ล่าสุด</a><a href="#download" data-i="n4">ดาวน์โหลด</a></nav>
+  <nav><a href="/manual" data-i="n5">คู่มือ</a><a href="/library" data-i="n6">คลังความรู้</a><a href="/source" data-i="n7">ซอร์สโค้ด</a><a href="#alerts" data-i="n3">ช่องโหว่ล่าสุด</a><a href="#download" data-i="n4">ดาวน์โหลด</a></nav>
   <button class="tog" id="lang" type="button" lang="en">English</button>
   <div class="seg" role="group" id="theme"><button type="button" data-t="light"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg></button><button type="button" data-t="dark"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button></div>
 </div></header>
@@ -88,12 +88,22 @@
   <p class="intro" data-i="a0b">รายการจาก CISA หน่วยงานความมั่นคงไซเบอร์ของสหรัฐฯ หน้านี้ดึงข้อมูลใหม่ให้เอง ถ้าเห็นโปรแกรมที่คุณใช้อยู่ ให้อัปเดตทันที</p>
   <div class="pick" role="group" id="pick"></div>
   <div id="feed" aria-live="polite"><p class="note" data-i="a1">กำลังโหลดรายการล่าสุด</p></div>
-  <p class="cap2"><span id="stamp"></span> <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener" data-i="a2">ดูรายการทั้งหมดที่เว็บ CISA</a></p>
+  <p class="cap2"><span id="stamp"></span> <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener" data-i="a2">ดูที่เว็บ CISA</a></p>
+  <p><a class="ghost" href="/library#holes" data-i="a3">ค้นหาจากทุกรายการในคลังความรู้</a></p>
 </div></section>
 
-<section class="band tint" id="download"><div class="in"><h2 data-i="d0">ดาวน์โหลด IngUn Antivirus</h2><p class="intro" id="dnote" data-i="d0b">ตัวติดตั้งจะอยู่ที่หน้านี้ที่เดียว ถ้าเจอไฟล์ชื่อ IngUn Antivirus จากที่อื่นในตอนนี้ อย่าเปิด เพราะเรายังไม่ได้ปล่อยรุ่นใด</p><div class="get" id="get"></div></div></section>
+<section class="band tint" id="books"><div class="in">
+  <h2 data-i="b0">อ่านให้เข้าใจ ตรวจให้แน่ใจ</h2>
+  <ul class="fam three">
+    <li><a href="/manual"><b data-i="b1">คู่มือใช้งาน</b><span data-i="b1b">ทีละขั้น พร้อมภาพและแบบฝึกให้ลองกด แยกตาม Windows, Mac และ Android</span></a></li>
+    <li><a href="/library"><b data-i="b2">คลังความรู้ภัยไซเบอร์</b><span data-i="b2b">ค้นไวรัส มัลแวร์ และช่องโหว่ที่เพิ่งพบ ข้อมูลอัปเดตเองจากแหล่งสาธารณะ</span></a></li>
+    <li><a href="/source"><b data-i="b3">ตรวจสอบซอร์สโค้ด</b><span data-i="b3b">ดูว่าแอพเชื่อมต่อที่ไหน เก็บอะไร และวิธีตรวจด้วยตัวเองบน GitHub</span></a></li>
+  </ul>
+</div></section>
 
-<section class="band" id="family"><div class="in">
+<section class="band" id="download"><div class="in"><h2 data-i="d0">ดาวน์โหลด IngUn Antivirus</h2><p class="intro" id="dnote" data-i="d0b">ตัวติดตั้งจะอยู่ที่หน้านี้ที่เดียว ถ้าเจอไฟล์ชื่อ IngUn Antivirus จากที่อื่นในตอนนี้ อย่าเปิด เพราะเรายังไม่ได้ปล่อยรุ่นใด</p><div class="get" id="get"></div></div></section>
+
+<section class="band tint" id="family"><div class="in">
   <h2 data-i="f0">ระหว่างรอ ลองแอ⁠พอื่นในตระกูล IngUn</h2>
   <ul class="fam">
     <li><a href="https://ingun-explorer.vercel.app/"><b>IngUn Explorer</b><span data-i="f1">จัดการไฟล์สองฝั่งในหน้าจอเดียว</span></a></li>
@@ -103,8 +113,9 @@
   </ul>
 </div></section>
 </main>
-<footer><div class="in"><p>IngUn Antivirus</p><a href="https://ingun-soft-tech.vercel.app/">IngUn Soft Tech</a><a href="https://buymeacoffee.com/erkawit" target="_blank" rel="noopener" data-i="db">เลี้ยงกาแฟทีมพัฒนา</a><a href="#main" data-i="top">กลับขึ้นบน</a></div></footer>
+<footer><div class="in"><p>IngUn Antivirus</p><a href="https://github.com/erkawit/ingun-antivirus" target="_blank" rel="noopener">GitHub</a><a href="https://ingun-soft-tech.vercel.app/">IngUn Soft Tech</a><a href="https://buymeacoffee.com/erkawit" target="_blank" rel="noopener" data-i="db">เลี้ยงกาแฟทีมพัฒนา</a><a href="#main" data-i="top">กลับขึ้นบน</a></div></footer>
 <script src="/release.js"></script>
+<script src="/threats.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
