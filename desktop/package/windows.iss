@@ -29,10 +29,13 @@ SolidCompression=yes
 WizardStyle=modern
 ; The app is ended below, because its guard has no window that could be asked.
 CloseApplications=no
+; The language of Windows, without a question.
+ShowLanguageDialog=no
 
 [Languages]
-Name: "th"; MessagesFile: "compiler:Languages\Thai.isl"
+; The first one is for all other languages of Windows.
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "th"; MessagesFile: "compiler:Languages\Thai.isl"
 
 [CustomMessages]
 th.ScanWith=สแกนด้วย IngUn Antivirus
