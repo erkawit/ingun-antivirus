@@ -28,24 +28,40 @@ mod window;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
+fn taken(finding: &scan::Finding) -> serde_json::Value {
+    json!({"path": finding.path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": true})
+}
+
 /// Prints one line of JSON for each file. With `--take`, threats go to quarantine if the user chose that.
 /// The result is 1 when something was found.
 fn check(paths: &[PathBuf], take: bool) -> i32 {
     let scanner = scan::Scanner::new();
     let settings = settings::Settings::load();
     let mut found = 0;
+    // The guard may have been faster with a file that has just arrived.
+    let before = |path: &Path| quarantine::list().into_iter().rev().find(|i| take && !path.exists() && i.finding.path == path && i.time + 3600 > files::now());
     for path in targets::Walk::new(paths.to_vec(), true) {
         let line = match scanner.file(&path) {
             Ok(None) => json!({"path": path, "result": "clean"}),
             Ok(Some(finding)) => {
                 found = 1;
                 let taken = take && settings.auto && finding.level == defs::Level::Threat && quarantine::take(&finding).is_ok();
-                if take && !taken {
+                if taken || before(&path).is_some() {
+                    println!("{}", self::taken(&finding));
+                    continue;
+                }
+                if take {
                     settings::note("found", &finding.name, &finding.path.to_string_lossy());
                 }
-                json!({"path": path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": taken})
+                json!({"path": path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": false})
             }
-            Err(e) => json!({"path": path, "result": "error", "error": e.to_string()}),
+            Err(e) => match before(&path) {
+                Some(item) => {
+                    found = 1;
+                    taken(&item.finding)
+                }
+                None => json!({"path": path, "result": "error", "error": e.to_string()}),
+            },
         };
         println!("{line}");
     }

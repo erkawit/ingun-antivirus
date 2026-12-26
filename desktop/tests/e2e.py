@@ -133,6 +133,8 @@ def main():
     until("a threat that arrives is taken away", lambda: not sample.exists())
     print(f"    after {time.time() - start:.1f} s")
     item = until("it is in quarantine", lambda: next((i for i in load("quarantine.json") or [] if i["path"].endswith("invoice.com")), None))
+    code, lines = run("--check", "--take", sample)
+    check("the browser hears of it although the guard was faster", code == 1 and len(lines) == 1 and lines[0]["taken"] and lines[0]["result"] == "threat")
     masked = (home / "quarantine" / item["id"]).read_bytes()
     check("it cannot run there", masked != SAMPLE and bytes(b ^ 0xA5 for b in masked) == SAMPLE)
     until("the user is told", lambda: any(a["what"] == "found" and a["id"] for a in load("alerts.json") or []))

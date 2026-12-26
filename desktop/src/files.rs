@@ -53,7 +53,8 @@ pub fn save<T: Serialize>(name: &str, value: &T) {
 /// Holds a lock for as long as the process runs. Nothing when another process has it.
 pub fn lock(name: &str) -> Option<fs::File> {
     fs::create_dir_all(home()).ok()?;
-    let file = fs::File::options().create(true).append(true).open(home().join(name)).ok()?;
+    // Windows does not lock a file that is open for appending only.
+    let file = fs::File::options().read(true).write(true).create(true).truncate(false).open(home().join(name)).ok()?;
     file.try_lock().ok().map(|()| file)
 }
 

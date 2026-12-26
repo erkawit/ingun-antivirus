@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           python3 -m venv pics || python -m venv pics
-          PY=$(ls pics/bin/python pics/Scripts/python.exe 2>/dev/null | head -1)
+          PY=pics/bin/python; [ -e "$PY" ] || PY=pics/Scripts/python.exe
           $PY -m pip install -q pillow
           $PY - <<'END'
           import base64, io, pathlib
@@ -140,7 +140,7 @@ jobs:
         shell: bash
         run: |
           python3 -m venv pics || python -m venv pics
-          PY=$(ls pics/bin/python pics/Scripts/python.exe 2>/dev/null | head -1)
+          PY=pics/bin/python; [ -e "$PY" ] || PY=pics/Scripts/python.exe
           $PY -m pip install -q pillow
           $PY - <<'END'
           import base64, io, pathlib
@@ -224,7 +224,7 @@ jobs:
         shell: bash
         run: |
           python3 -m venv pics || python -m venv pics
-          PY=$(ls pics/bin/python pics/Scripts/python.exe 2>/dev/null | head -1)
+          PY=pics/bin/python; [ -e "$PY" ] || PY=pics/Scripts/python.exe
           $PY -m pip install -q pillow
           $PY - <<'END'
           import base64, io, pathlib
