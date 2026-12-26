@@ -149,6 +149,7 @@ public final class MainActivity extends Activity {
             icon.setImageTintList(ColorStateList.valueOf(ui.color(here ? R.color.accent : R.color.dim)));
             tab.addView(icon, new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
             TextView name = ui.text(getString(NAMES[i]), 12, here ? R.color.ink : R.color.dim);
+            name.setGravity(Gravity.CENTER);
             if (here) name.setTypeface(Typeface.DEFAULT_BOLD);
             tab.addView(name);
             tab.setSelected(here);
