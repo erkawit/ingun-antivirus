@@ -98,6 +98,7 @@ jobs:
           path: dist
 
   macos:
+    needs: definitions
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
