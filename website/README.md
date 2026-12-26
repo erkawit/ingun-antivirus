@@ -5,7 +5,7 @@ Static pages plus a few Vercel functions. No build step and no dependencies.
 | File | What it does |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page. Thai text is in the HTML, English in `app.js` |
-| `release.js` | Download links. Each system shows "in development" until its `url` is set |
+| `api/release.mjs` | Download links, from `update.json` of the latest release. Before the first one, each system shows "in development" |
 | `threats.js` | The nine kinds of threats and what each weakness means, for the front page and the knowledge base |
 | `manual.html`, `library.html`, `source.html` | The guide, the knowledge base and the page on checking the source. All three are drawn by `book.js` with `book.css` |
 | `manual-text.js`, `library-text.js`, `source-text.js` | Their chapters, in Thai and English |
@@ -18,7 +18,7 @@ Static pages plus a few Vercel functions. No build step and no dependencies.
 `source-text.js` and `manual-text.js` describe the app at the commit named in `commit`. When the app changes, read the code again, correct
 the texts and move the commit. The knowledge base shows news and the size of the app's definitions once the release `definitions` exists.
 
-The section `#plan` lists goals for the first version. Reword an item when that part of the app works.
+Only `main` is deployed when it is pushed (`git.deploymentEnabled` in `vercel.json`), because the account has a daily limit.
 
 On Vercel, set the project's root directory to `website`. Run it locally with `vercel dev`.
 Fonts: Anuphan, SIL Open Font License (`fonts/OFL.txt`).
