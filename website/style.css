@@ -71,6 +71,7 @@ nav{display:flex;gap:24px;font-size:16px}nav a{text-decoration:none;padding:10px
 .get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}@media(max-width:860px){.get{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,30px)}.card h3{font-size:24px}.card .btn,.card .wait{margin-top:18px}.meta{margin-top:4px;color:var(--soft)}
 .fam.three{grid-template-columns:repeat(3,minmax(0,1fr))}.fam{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}.fam a{display:block;padding:18px 0;border-bottom:1px solid var(--line);text-decoration:none}.fam b{display:block;font-weight:600;font-size:20px}.fam a:hover b{color:var(--ac)}.fam span{color:var(--soft)}@media(max-width:860px){.fam.three{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.fam{grid-template-columns:minmax(0,1fr)}}
+.give{text-align:center}.give .in{display:flex;flex-direction:column;align-items:center;gap:18px}.give p{font-size:clamp(20px,2.2vw,26px);font-weight:600;text-wrap:balance}
 footer{padding:28px max(5vw,16px);border-top:1px solid var(--line)}footer .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;font-size:15px;color:var(--soft)}footer p{margin-right:auto}footer a{padding:6px 0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.belt{animation:none}#pause{display:none}}
