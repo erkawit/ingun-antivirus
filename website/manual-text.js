@@ -1,0 +1,306 @@
+// The guide. Texts describe version 0.1.0 of the app, which is still being tested. Words in {{ }} are labels of the app, spelled as in the app.
+{
+const R = window.RELEASE, READY = ["windows", "mac", "android"].some(k => R[k].url);
+window.BOOK = {
+  id: "manual", title: ["คู่มือใช้งาน IngUn Antivirus", "IngUn Antivirus user guide"], search: ["ค้นหาในคู่มือ", "Search the guide"],
+  start: ["install", "เริ่มจากติดตั้งแอพ", "Start with installing"], devices: true, ticks: true, commit: "c6a107e238a7494e422062b17fb519bba48444e5",
+  TITLES: { spot: ["ลองเล่น: ไฟล์ไหนไม่ควรเปิด", "Try it: which file should you not open?"], box: ["ลองเล่น: เจอไฟล์อันตรายแล้วทำอะไรต่อ", "Try it: a threat was found, what now?"] },
+  JOBS: {
+    install: `<path d="M626 440V690M520 590 626 696 732 590M500 790H752"/>`,
+    scan: `<circle cx="590" cy="570" r="120"/><path d="M680 660 780 760"/>`,
+    results: `<path d="M626 440 800 750H452ZM626 550V640M626 700V702"/>`,
+    guard: `<path d="M420 600Q626 390 832 600 626 810 420 600Z"/><circle cx="626" cy="600" r="50"/>`,
+    quarantine: `<rect x="450" y="560" width="352" height="230" rx="30"/><path d="M530 560V510A96 96 0 0 1 722 510V560M626 650V700"/>`,
+    holes: `<path d="M626 430V540M626 660V790M430 610H540M712 610H822"/><circle cx="626" cy="610" r="130"/>`,
+    links: `<path d="M580 660 700 540M560 560 510 610A95 95 0 0 0 645 745L690 700M590 500 640 455A95 95 0 0 1 775 590L725 640"/>`,
+    update: `<path d="M790 600A164 164 0 0 1 480 675M462 600A164 164 0 0 1 772 525M780 430V530H680M472 770V670H572"/>`
+  },
+  GROUPS: [{ id: "start", th: "เริ่มต้น", en: "Getting started" }, { id: "use", th: "ใช้งานทุกวัน", en: "Every day" }, { id: "more", th: "ดูแลและแก้ปัญหา", en: "Upkeep and help" }],
+  PAGES: [
+    { id: "home", g: "start", mood: "happy",
+      th: { t: "หน้าแรก", h: "คู่มือใช้งาน IngUn Antivirus", s: "อ่านทีละบทสั้น ๆ เลือกอุปกรณ์ของคุณ แล้วคู่มือจะแสดงเฉพาะเรื่องที่ใช้กับเครื่องนั้น", b: `
+${READY ? "" : `<div class="warn"><div><b>แอพยังอยู่ระหว่างทดสอบ</b>คู่มือนี้เขียนตามรุ่น 0.1.0 ที่กำลังทดสอบ ยังไม่เปิดให้ดาวน์โหลด ปุ่มบางปุ่มอาจเปลี่ยนไปในรุ่นที่ปล่อยจริง และเราจะแก้คู่มือตาม</div></div>`}
+<h2>อยากทำอะไร</h2>
+<div data-cards="install scan results guard quarantine holes links update"></div>
+<h2>ถ้ามีเวลาแค่หนึ่งนาที</h2>
+<ol class="steps">
+<li data-p="windows mac">เปิดแอพ แล้วกด {{สแกนด่วน}} หนึ่งครั้ง</li><li data-p="android">เปิดแอพ แล้วกด {{ตรวจแอปในเครื่อง}} หนึ่งครั้ง</li>
+<li>ถ้าเจอรายการที่ติดป้าย {{อันตราย}} ให้กด <span data-p="windows mac">{{ย้ายไปกักกัน}}</span><span data-p="android">{{ถอนการติดตั้ง}}</span></li>
+<li>เปิดหน้า {{ช่องโหว่}} แล้วอัปเดตโปรแกรมที่แอพบอก</li>
+</ol>
+<p data-p="windows mac">หลังจากนั้นแอพเฝ้าไฟล์ใหม่ให้เอง คุณไม่ต้องเปิดหน้าต่างค้างไว้</p><p data-p="android">หลังจากนั้นแอพจะตรวจแอพที่ติดตั้งใหม่ให้เป็นรอบ ๆ และแจ้งเตือนถ้าเจออะไร</p>
+<div class="tip"><div><b>อยากรู้จักภัยมากกว่าวิธีกดปุ่ม</b><a href="/library">คลังความรู้</a>รวมช่องโหว่และมัลแวร์ที่เพิ่งพบ พร้อมวิธีสังเกตและรับมือ</div></div>` },
+      en: { t: "Welcome", h: "IngUn Antivirus user guide", s: "Short chapters. Pick your device and the guide shows only what applies to it.", b: `
+${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This guide describes version 0.1.0, the one in testing. It cannot be downloaded yet. Some buttons may change in the released version, and we will update the guide with them.</div></div>`}
+<h2>What do you want to do?</h2>
+<div data-cards="install scan results guard quarantine holes links update"></div>
+<h2>If you only have a minute</h2>
+<ol class="steps">
+<li data-p="windows mac">Open the app and press {{Quick scan}} once.</li><li data-p="android">Open the app and press {{Check apps}} once.</li>
+<li>If something is marked {{Threat}}, press <span data-p="windows mac">{{Quarantine}}</span><span data-p="android">{{Uninstall}}</span>.</li>
+<li>Open <span data-p="windows mac">{{Vulnerabilities}}</span><span data-p="android">{{Security}}</span> and update the programs it lists.</li>
+</ol>
+<p data-p="windows mac">From then on the app watches new files by itself. You do not need to keep its window open.</p><p data-p="android">From then on the app checks newly installed apps at intervals and notifies you if it finds something.</p>
+<div class="tip"><div><b>More curious about the threats than the buttons?</b>The <a href="/library">knowledge base</a> gathers recently found security holes and malware, how to notice them and what to do.</div></div>` } },
+
+    { id: "install", g: "start", mood: "open",
+      th: { t: "ติดตั้งและเปิดครั้งแรก", s: "ดาวน์โหลดจากหน้าเว็บนี้หรือ GitHub ของโครงการเท่านั้น", b: `
+<h2>ก่อนติดตั้ง</h2>
+<ul><li data-p="windows">ต้องเป็น Windows 10 รุ่น 1809 ขึ้นไป แบบ 64 บิต</li><li data-p="mac">ต้องเป็น macOS 12 ขึ้นไป ใช้ได้ทั้งชิป Apple และ Intel</li><li data-p="android">ต้องเป็น Android 8 ขึ้นไป</li><li>ไม่ต้องสมัครสมาชิก และไม่ต้องกรอกอีเมล</li><li><span data-p="windows">เปิด Microsoft Defender</span><span data-p="mac">เปิดระบบป้องกันของ macOS</span><span data-p="android">เปิด Google Play Protect</span> ไว้ตามเดิม แอพนี้ทำงานเสริมกัน ไม่ได้มาแทน</li></ul>
+<h2>ติดตั้ง</h2>
+<ol class="steps">
+<li>เปิด<a href="/#download">หน้าดาวน์โหลด</a>แล้วเลือกอุปกรณ์ของคุณ</li>
+<li data-p="windows">เปิดไฟล์ <code>IngUn-Antivirus-Setup-x64.exe</code> แล้วกดตามหน้าจอ ไม่ต้องใช้สิทธิ์ผู้ดูแล</li>
+<li data-p="windows">ถ้า Windows เตือนว่าไม่รู้จักผู้พัฒนา ให้ตรวจก่อนว่าไฟล์มาจากหน้านี้จริง แล้วกด <b>ข้อมูลเพิ่มเติม</b> และ <b>เรียกใช้ต่อไป</b></li>
+<li data-p="mac">เปิดไฟล์ <code>IngUn-Antivirus-macOS-universal.dmg</code> แล้วลากแอพไปที่โฟลเดอร์ Applications</li>
+<li data-p="mac">ครั้งแรก macOS จะไม่ยอมเปิด ให้ไปที่ <b>การตั้งค่าระบบ</b> แล้ว <b>ความเป็นส่วนตัวและความปลอดภัย</b> เลื่อนลงมากด <b>เปิดต่อไป</b></li>
+<li data-p="android">เปิดไฟล์ <code>IngUn-Antivirus-Android.apk</code> ถ้าเครื่องถาม ให้อนุญาตการติดตั้งจากเบราว์เซอร์ที่ใช้ดาวน์โหลด แล้วปิดสิทธิ์นั้นหลังติดตั้งเสร็จ</li>
+<li data-p="android">เมื่อแอพขอส่งการแจ้งเตือน ให้กดอนุญาต เพื่อให้แอพเตือนเมื่อเจอภัย</li>
+</ol>
+<div class="warn"><div><b>ทำไมเครื่องถึงเตือน</b><span data-p="windows mac">ตัวติดตั้งยังไม่ได้ลงลายเซ็นดิจิทัลแบบเสียเงินของผู้พัฒนา ระบบจึงยังไม่รู้จักเรา</span><span data-p="android">Android เตือนทุกแอพที่ไม่ได้มาจาก Play Store</span> วิธีตรวจว่าไฟล์เป็นของจริงอยู่ที่หน้า<a href="/source#verify">ตรวจสอบด้วยตัวเอง</a></div></div>
+<div data-p="windows"><h2>แบบไม่ต้องติดตั้ง</h2><p>ไฟล์ <code>IngUn-Antivirus-Portable-x64.exe</code> เปิดใช้ได้ทันที แต่จะไม่มีเมนูคลิกขวา</p></div>
+<h2>ถอนการติดตั้ง</h2>
+<p data-p="windows">ไปที่ตั้งค่าของ Windows แล้วเปิดหน้าแอพที่ติดตั้ง เลือก IngUn Antivirus แล้วกดถอนการติดตั้ง ไฟล์ที่กักกันไว้และค่าที่ตั้งจะยังอยู่ใน <code>%LOCALAPPDATA%\\IngUn Antivirus</code> เผื่อคุณต้องการไฟล์คืน ถ้าไม่ต้องการแล้วลบโฟลเดอร์นี้ได้เลย</p>
+<p data-p="mac">ปิด {{เฝ้าระวังไฟล์ใหม่}} ในหน้าตั้งค่าก่อน แล้วลากแอพไปถังขยะ ไฟล์ที่กักกันไว้และค่าที่ตั้งยังอยู่ใน <code>~/Library/Application Support/IngUn Antivirus</code> ลบโฟลเดอร์นี้ได้ถ้าไม่ต้องการแล้ว</p>
+<p data-p="android">กดไอคอนแอพค้างไว้ แล้วเลือกถอนการติดตั้ง ข้อมูลของแอพจะถูกลบไปด้วย</p>` },
+      en: { t: "Install and first start", s: "Download it only from this website or the project’s GitHub page.", b: `
+<h2>Before you install</h2>
+<ul><li data-p="windows">You need Windows 10 version 1809 or later, 64-bit.</li><li data-p="mac">You need macOS 12 or later, on Apple silicon or Intel.</li><li data-p="android">You need Android 8 or later.</li><li>There is no account to create and no email to enter.</li><li>Leave <span data-p="windows">Microsoft Defender</span><span data-p="mac">the protection of macOS</span><span data-p="android">Google Play Protect</span> on. This app adds to it and does not replace it.</li></ul>
+<h2>Install</h2>
+<ol class="steps">
+<li>Open the <a href="/#download">download page</a> and choose your device.</li>
+<li data-p="windows">Open <code>IngUn-Antivirus-Setup-x64.exe</code> and follow the steps. It does not need administrator rights.</li>
+<li data-p="windows">If Windows says it does not know the developer, first make sure that the file came from this page. Then press <b>More info</b> and <b>Run anyway</b>.</li>
+<li data-p="mac">Open <code>IngUn-Antivirus-macOS-universal.dmg</code> and drag the app to Applications.</li>
+<li data-p="mac">macOS will refuse to open it the first time. Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>.</li>
+<li data-p="android">Open <code>IngUn-Antivirus-Android.apk</code>. If asked, allow installs from the browser you used, and turn that permission off again afterwards.</li>
+<li data-p="android">Allow notifications when the app asks, so that it can warn you.</li>
+</ol>
+<div class="warn"><div><b>Why does my device warn me?</b><span data-p="windows mac">The installer does not carry a paid developer signature yet, so the system does not know us.</span><span data-p="android">Android warns about every app that does not come from the Play Store.</span> See <a href="/source#verify">check it yourself</a> for how to tell that a file is genuine.</div></div>
+<div data-p="windows"><h2>Without installing</h2><p><code>IngUn-Antivirus-Portable-x64.exe</code> runs right away, but without the right-click menu.</p></div>
+<h2>Remove the app</h2>
+<p data-p="windows">Open the list of installed apps in Windows settings, choose IngUn Antivirus and uninstall. Quarantined files and your settings stay in <code>%LOCALAPPDATA%\\IngUn Antivirus</code> in case you want a file back. Delete that folder if you do not.</p>
+<p data-p="mac">First turn off {{Watch for new files}} in Settings, then drag the app to the Trash. Quarantined files and your settings stay in <code>~/Library/Application Support/IngUn Antivirus</code>. Delete that folder if you no longer want them.</p>
+<p data-p="android">Hold the app icon and choose uninstall. The app’s data goes with it.</p>` } },
+
+    { id: "overview", g: "start", mood: "happy",
+      th: { t: "รู้จักหน้าภาพรวม", s: "หน้าแรกของแอพตอบคำถามเดียว คือตอนนี้เครื่องโอเคไหม", b: `
+<div data-p="windows mac"><h2>แต่ละส่วนคืออะไร</h2><div data-w="tour"></div></div>
+<div data-p="android"><h2>สี่แท็บของแอพ</h2><ul><li>{{ภาพรวม}} ตรวจแอพ ตรวจไฟล์ และตรวจลิงก์</li><li>{{ช่องโหว่}} ดูว่าระบบและแอพในเครื่องมีเรื่องที่ควรแก้ไหม</li><li>{{ข่าวไอที}} หัวข้อข่าวความปลอดภัย</li><li>{{อัปเดต}} อัปเดตฐานข้อมูลและตัวแอพ</li></ul></div>
+<h2>ข้อความใหญ่บอกอะไร</h2>
+<ul data-p="windows mac"><li>{{เครื่องของคุณปลอดภัย}} ไม่มีเรื่องค้าง และกำลังเฝ้าระวังไฟล์ใหม่</li><li>{{ยังไม่เคยสแกนเครื่องนี้}} กด {{สแกนด่วน}} หนึ่งครั้งเพื่อเริ่ม</li><li>{{การเฝ้าระวังปิดอยู่}} ไฟล์ใหม่จะไม่ถูกตรวจ กด {{เปิดการเฝ้าระวัง}}</li><li>{{มีเรื่องที่ควรแก้ไข}} มีโปรแกรมหรือระบบที่มีช่องโหว่ กด {{ดูรายละเอียด}}</li></ul>
+<ul data-p="android"><li>{{ยังไม่เคยตรวจ}} กด {{ตรวจแอปในเครื่อง}} หนึ่งครั้งเพื่อเริ่ม</li><li>{{ไม่พบภัยคุกคาม}} แอพที่ตรวจแล้วไม่ตรงกับสิ่งอันตรายที่แอพรู้จัก</li><li>{{พบสิ่งที่ต้องดู}} เลื่อนลงมาดูทีละรายการ</li></ul>
+<div class="tip"><div><b>คำว่าปลอดภัยหมายถึงอะไร</b>หมายถึงไม่เจอสิ่งที่แอพรู้จัก ไม่มีโปรแกรมไหนรู้จักมัลแวร์ครบทุกตัว จึงยังควรระวังก่อนเปิดไฟล์แปลก ๆ</div></div>` },
+      en: { t: "The overview", s: "The first page answers one question: is this device all right?", b: `
+<div data-p="windows mac"><h2>What each part is</h2><div data-w="tour"></div></div>
+<div data-p="android"><h2>Four tabs</h2><ul><li>{{Overview}} checks apps, files and links.</li><li>{{Security}} shows what to fix in the system and your apps.</li><li>{{News}} has headlines.</li><li>{{Updates}} updates the definitions and the app itself.</li></ul></div>
+<h2>What the large text means</h2>
+<ul data-p="windows mac"><li>{{Your computer is protected}}: nothing is waiting and new files are being watched.</li><li>{{Not scanned yet}}: press {{Quick scan}} once to begin.</li><li>{{Protection is off}}: new files are not checked. Press {{Turn on protection}}.</li><li>{{Some things need attention}}: a program or the system has a security hole. Press {{See details}}.</li></ul>
+<ul data-p="android"><li>{{Not checked yet}}: press {{Check apps}} once to begin.</li><li>{{No threats found}}: nothing matched what the app knows to be dangerous.</li><li>{{Things to look at}}: scroll down and go through the list.</li></ul>
+<div class="tip"><div><b>What does “protected” mean?</b>It means that nothing known was found. No program knows all malware, so stay careful with files you did not expect.</div></div>` } },
+
+    { id: "scan", g: "use", mood: "look",
+      th: { t: "สแกน", s: "ตรวจเมื่อไรก็ได้ ผลสแกนจะแสดงให้ดูก่อน แอพไม่ลบอะไรเอง", b: `
+<div data-p="windows mac"><h2>เลือกแบบสแกน</h2>
+<figure class="pic" data-shot="scan" data-alt="หน้าสแกน"></figure>
+<div class="wide"><table><tr><th>แบบ</th><th class="l">ตรวจอะไร</th></tr><tr><td><b>สแกนด่วน</b></td><td class="l">ดาวน์โหลด เดสก์ท็อป โฟลเดอร์ชั่วคราว โปรแกรมที่ทำงานอยู่ และโปรแกรมที่เปิดพร้อมเครื่อง เหมาะกับการตรวจประจำ</td></tr><tr><td><b>สแกนทั้งเครื่อง</b></td><td class="l">ทุกไฟล์ที่อาจเป็นอันตรายในทุกไดรฟ์ ใช้เวลานานกว่า ทำตอนพักเครื่องได้</td></tr><tr><td><b>เลือกไฟล์ หรือ เลือกโฟลเดอร์</b></td><td class="l">ตรวจเฉพาะที่คุณเลือก เหมาะกับแฟลชไดรฟ์หรือไฟล์ที่เพิ่งได้รับ</td></tr></table></div>
+<h2>ทางลัด</h2>
+<ul><li>ลากไฟล์หรือโฟลเดอร์มาวางบนหน้าต่างแอพ</li><li data-p="windows">คลิกขวาที่ไฟล์หรือโฟลเดอร์ แล้วเลือก {{สแกนด้วย IngUn Antivirus}} ใน Windows 11 คำสั่งนี้อยู่ใน <b>แสดงตัวเลือกเพิ่มเติม</b></li><li>คลิกไอคอน IngUn บน<span data-p="windows">ทาสก์บาร์ข้างนาฬิกา</span><span data-p="mac">แถบเมนูด้านบน</span> แล้วเลือก {{สแกนด่วน}}</li></ul>
+<h2>สิ่งที่สแกนไม่ตรวจ</h2>
+<ul><li>ไฟล์ที่ใหญ่กว่า 300 MB</li><li>ไฟล์ที่อยู่ในไฟล์บีบอัดแบบอื่นนอกจาก ZIP เช่น RAR หรือ 7z ให้แตกไฟล์ก่อนแล้วค่อยตรวจ</li><li>รูปภาพ เพลง และวิดีโอ จะถูกข้ามเพื่อความเร็ว</li><li>ไฟล์ที่ระบบไม่ยอมให้เปิดอ่าน แอพจะบอกจำนวนที่ข้ามไว้ในผลสแกน</li></ul></div>
+<div data-p="android"><h2>ตรวจแอพที่ติดตั้งไว้</h2><p>กด {{ตรวจแอปในเครื่อง}} แอพจะเทียบแอพทั้งหมดกับรายชื่อแอพอันตรายและแอพสอดแนม และดูว่ามีแอพนอกร้านที่ควบคุมหน้าจอได้หรือไม่ ซึ่งเป็นวิธีที่แอพดูดเงินใช้</p>
+<h2>ตรวจไฟล์</h2><ol class="steps"><li>กด {{ตรวจไฟล์}} แล้วเลือกไฟล์ที่ได้รับมา</li><li>หรือกดแชร์ไฟล์จากแอพอื่น แล้วเลือก {{ตรวจหาภัยคุกคาม}}</li><li>ถ้าผลบอกว่าอันตราย อย่าเปิดไฟล์นั้น และลบทิ้ง</li></ol></div>
+<h2>ฝึกสายตาก่อนพึ่งแอพ</h2><div data-demo="spot"></div>` },
+      en: { t: "Scan", s: "Check at any time. A scan shows its results first and removes nothing by itself.", b: `
+<div data-p="windows mac"><h2>Choose a scan</h2>
+<figure class="pic" data-shot="scan" data-alt="The scan page"></figure>
+<div class="wide"><table><tr><th>Scan</th><th class="l">What it checks</th></tr><tr><td><b>Quick scan</b></td><td class="l">Downloads, the desktop, temporary files, running programs and those that start with the system. Good for a regular check.</td></tr><tr><td><b>Full scan</b></td><td class="l">Every file that could do harm, on all drives. It takes longer, so run it while you are away.</td></tr><tr><td><b>Choose a file or folder</b></td><td class="l">Only what you pick. Good for a USB drive or a file you just received.</td></tr></table></div>
+<h2>Shortcuts</h2>
+<ul><li>Drag files or folders onto the window.</li><li data-p="windows">Right-click a file or folder and choose {{Scan with IngUn Antivirus}}. On Windows 11 it is under <b>Show more options</b>.</li><li>Click the IngUn icon <span data-p="windows">next to the clock</span><span data-p="mac">in the menu bar</span> and choose {{Quick scan}}.</li></ul>
+<h2>What a scan does not check</h2>
+<ul><li>Files larger than 300 MB.</li><li>Files inside archives other than ZIP, such as RAR or 7z. Extract them first, then check.</li><li>Pictures, music and video, which are passed over for speed.</li><li>Files the system does not let it read. The result says how many were passed over.</li></ul></div>
+<div data-p="android"><h2>Check installed apps</h2><p>Press {{Check apps}}. The app compares all of them with lists of malicious and spying apps, and looks for apps from outside the store that can control the screen, which is how banking malware works.</p>
+<h2>Check a file</h2><ol class="steps"><li>Press {{Check a file}} and choose the file you received.</li><li>Or share a file from another app and choose {{Check for threats}}.</li><li>If the result says it is dangerous, do not open it, and delete it.</li></ol></div>
+<h2>Train your eye too</h2><div data-demo="spot"></div>` } },
+
+    { id: "results", g: "use", mood: "wow",
+      th: { t: "อ่านผลที่เจอ", s: "ดูป้ายก่อนว่าอันตรายหรือน่าสงสัย แล้วค่อยเลือกปุ่ม", b: `
+<figure class="pic" data-p="windows mac" data-shot="found" data-alt="ผลสแกนที่เจอสองรายการ (ข้อมูลตัวอย่าง)"></figure>
+<h2>อันตราย กับ น่าสงสัย</h2>
+<div class="wide"><table><tr><th>ป้าย</th><th class="l">หมายความว่า</th><th class="l">ควรทำ</th></tr><tr><td><span class="tag bad">อันตราย</span></td><td class="l">ตรงกับไฟล์อันตรายที่มีคนรายงานไว้ หรือมีรูปแบบที่ไฟล์ปกติไม่มี</td><td class="l"><span data-p="windows mac">ย้ายไปกักกัน</span><span data-p="android">ถอนการติดตั้ง</span></td></tr><tr><td><span class="tag ask">น่าสงสัย</span></td><td class="l">มีบางอย่างที่มัลแวร์ชอบใช้ แต่ไฟล์ดีก็อาจมี เช่น สคริปต์ของผู้ดูแลระบบ</td><td class="l">นึกก่อนว่าไฟล์นี้มาจากไหน ถ้าไม่รู้<span data-p="windows mac">ให้กักกันไว้ก่อน</span><span data-p="android">ให้ถอนออก</span></td></tr></table></div>
+<h2>ปุ่มในแต่ละรายการ</h2>
+<ul data-p="windows mac"><li>{{ย้ายไปกักกัน}} ย้ายไฟล์ไปเก็บในที่ที่เปิดไม่ได้ เอากลับมาได้ภายหลัง</li><li>{{ไฟล์นี้ปลอดภัย}} บอกแอพว่าไฟล์นี้ไม่เป็นไร ครั้งต่อไปจะไม่เตือนไฟล์เดิมอีก</li><li>{{เปิดโฟลเดอร์}} ดูว่าไฟล์อยู่ที่ไหนก่อนตัดสินใจ</li><li>{{กักกันที่อันตรายทั้งหมด}} จัดการรายการสีแดงทีเดียว</li></ul>
+<ul data-p="android"><li>{{ถอนการติดตั้ง}} Android จะถามยืนยันอีกครั้งก่อนลบ</li><li>{{ข้อมูลแอป}} เปิดหน้าของ Android เพื่อดูสิทธิ์ที่แอพนั้นใช้</li><li>{{แอปนี้ปลอดภัย}} ไม่เตือนแอพรุ่นนี้อีก ถ้าแอพนั้นอัปเดต จะตรวจใหม่</li></ul>
+<h2>ชื่อภัยอ่านอย่างไร</h2>
+<p>ชื่อใต้ไฟล์บอกชนิดก่อนจุด เช่น <code>Malware.AgentTesla</code> คือมัลแวร์ตระกูล AgentTesla ส่วน <code>Script.EncodedCommand</code> คือสคริปต์ที่ซ่อนคำสั่งไว้ ดูความหมายทุกชื่อได้ใน<a href="/library#names">พจนานุกรมชื่อภัย</a></p>
+<div class="warn"><div><b>ถ้าเคยเปิดไฟล์อันตรายไปแล้ว</b>ให้ตัดเน็ต กักกันไฟล์ สแกนทั้งเครื่อง แล้วเปลี่ยนรหัสผ่านสำคัญจากอุปกรณ์อื่น วิธีรับมือแต่ละชนิดอยู่ใน<a href="/library">คลังความรู้</a></div></div>` },
+      en: { t: "Read the results", s: "Look at the label first: threat or suspicious. Then choose a button.", b: `
+<figure class="pic" data-p="windows mac" data-shot="found" data-alt="A scan that found two things (sample data)"></figure>
+<h2>Threat or suspicious</h2>
+<div class="wide"><table><tr><th>Label</th><th class="l">What it means</th><th class="l">What to do</th></tr><tr><td><span class="tag bad">Threat</span></td><td class="l">It matches a malicious file that was reported, or has a pattern that harmless files do not have.</td><td class="l"><span data-p="windows mac">Quarantine it</span><span data-p="android">Uninstall it</span></td></tr><tr><td><span class="tag ask">Suspicious</span></td><td class="l">It does something malware likes to do, but a good file may do it too, such as an administrator’s script.</td><td class="l">Think about where it came from. If you do not know, <span data-p="windows mac">quarantine it</span><span data-p="android">remove it</span>.</td></tr></table></div>
+<h2>The buttons</h2>
+<ul data-p="windows mac"><li>{{Quarantine}} moves the file to a place where it cannot run. You can take it back later.</li><li>{{This file is fine}} tells the app to stop warning about this same file.</li><li>{{Show in folder}} shows where it is, before you decide.</li><li>{{Quarantine all threats}} handles all the red ones at once.</li></ul>
+<ul data-p="android"><li>{{Uninstall}}: Android asks you to confirm.</li><li>{{App info}} opens the Android page with that app’s permissions.</li><li>{{It is fine}} stops the warning for this version. An updated app is checked again.</li></ul>
+<h2>How to read a name</h2>
+<p>The part before the dot is the kind. <code>Malware.AgentTesla</code> is malware of the AgentTesla family, and <code>Script.EncodedCommand</code> is a script that hides a command. The <a href="/library#names">dictionary of names</a> explains them all.</p>
+<div class="warn"><div><b>Already opened it?</b>Disconnect from the network, quarantine the file, run a full scan, and change important passwords from another device. The <a href="/library">knowledge base</a> has steps for each kind of threat.</div></div>` } },
+
+    { id: "guard", g: "use", mood: "open",
+      th: { t: "การเฝ้าระวัง", s: "ส่วนที่ทำงานเงียบ ๆ อยู่เบื้องหลัง", b: `
+<div data-p="windows mac"><h2>เฝ้าตรงไหน</h2><p>แอพรอฟังจากระบบว่ามีไฟล์ใหม่ในดาวน์โหลด เดสก์ท็อป และรายการที่เปิดพร้อมเครื่อง เมื่อไฟล์ถูกเขียนเสร็จ แอพจะตรวจทันที ตอนไม่มีไฟล์ใหม่มันแทบไม่ทำอะไรเลย</p>
+<h2>เมื่อเจอภัย</h2><ul><li>ไฟล์ <span class="tag bad">อันตราย</span> จะถูกย้ายไปกักกันเอง ถ้าเปิด {{กักกันอัตโนมัติ}} ไว้ แล้วมีหน้าต่างเล็กบอกว่า {{หยุดภัยคุกคามแล้ว}}</li><li>ไฟล์ <span class="tag ask">น่าสงสัย</span> จะถามคุณก่อนเสมอ</li></ul>
+<h2>เมนูของไอคอนเล็ก</h2><p>ไอคอน IngUn อยู่<span data-p="windows">ข้างนาฬิกา ถ้าไม่เห็นให้กดลูกศรเล็กข้าง ๆ</span><span data-p="mac">บนแถบเมนูด้านบน</span></p><ul><li>{{เปิด IngUn Antivirus}}</li><li>{{สแกนด่วน}}</li><li>{{หยุดป้องกันจนกว่าจะเปิดเครื่องใหม่}} ใช้เมื่อจำเป็นจริง ๆ เท่านั้น</li></ul>
+<div class="warn"><div><b>ข้อจำกัดที่ควรรู้</b>การเฝ้าระวังตรวจหลังไฟล์ถูกบันทึก ไม่ได้ขวางก่อนไฟล์ถูกเปิด และไม่ได้เฝ้าทุกโฟลเดอร์ ถ้าบันทึกไฟล์ไว้ที่อื่น ให้คลิกขวาหรือลากมาตรวจเอง</div></div></div>
+<div data-p="android"><h2>ตรวจเป็นรอบ</h2><p>ประมาณทุก 6 ชั่วโมง เมื่อมีเน็ตและแบตเตอรี่ไม่ต่ำ แอพจะอัปเดตฐานข้อมูล ตรวจแอพที่ติดตั้งใหม่ แล้วแจ้งเตือนถ้าเจอแอพที่อาจเป็นอันตราย Android เป็นคนเลือกเวลาจริง จึงอาจช้ากว่านั้น</p>
+<h2>สิ่งที่แอพทำไม่ได้บน Android</h2><p>Android ไม่ให้แอพทั่วไปลบหรือกักกันแอพอื่น คุณจึงต้องกดถอนการติดตั้งเอง และแอพไม่ได้ตรวจไฟล์ที่ดาวน์โหลดเองทุกไฟล์ ให้ใช้ {{ตรวจไฟล์}} หรือแชร์ไฟล์มาที่แอพ</p></div>` },
+      en: { t: "Protection", s: "The part that works quietly in the background.", b: `
+<div data-p="windows mac"><h2>What it watches</h2><p>The app waits for the system to report new files in Downloads, on the desktop and among the items that start with the computer. It checks each file as soon as it is written. While nothing new arrives it does almost nothing.</p>
+<h2>When it finds something</h2><ul><li>A <span class="tag bad">threat</span> goes to quarantine by itself if {{Quarantine automatically}} is on, and a small window says {{Threat stopped}}.</li><li>A <span class="tag ask">suspicious</span> file is always left to you.</li></ul>
+<h2>The menu of the small icon</h2><p>The IngUn icon is <span data-p="windows">next to the clock. If you do not see it, press the small arrow there.</span><span data-p="mac">in the menu bar.</span></p><ul><li>{{Open IngUn Antivirus}}</li><li>{{Quick scan}}</li><li>{{Stop protecting until the next start}}: only when you really need to.</li></ul>
+<div class="warn"><div><b>Know its limits</b>It checks a file after it is saved and does not block it from being opened first. It does not watch every folder either. If you save files elsewhere, right-click or drag them to check.</div></div></div>
+<div data-p="android"><h2>Regular checks</h2><p>About every 6 hours, when there is a connection and the battery is not low, the app updates its definitions, checks newly installed apps and notifies you if one may be dangerous. Android decides the exact time, so it can be later.</p>
+<h2>What it cannot do on Android</h2><p>Android does not let ordinary apps remove or quarantine others, so you press uninstall yourself. The app also does not check every download by itself: use {{Check a file}} or share the file to the app.</p></div>` } },
+
+    { id: "quarantine", g: "use", mood: "sleep",
+      th: { t: "กักกันและเอาไฟล์คืน", s: "ที่พักของไฟล์อันตราย เปิดไม่ได้ แต่ยังเอาคืนได้ถ้าเข้าใจผิด", b: `
+<div data-p="windows mac"><h2>ลองจัดการหนึ่งไฟล์</h2><div data-demo="box"></div>
+<h2>เกิดอะไรขึ้นเมื่อกักกัน</h2><ol class="steps"><li>ถ้าโปรแกรมจากไฟล์นั้นกำลังทำงาน แอพจะปิดมันก่อน</li><li>เนื้อไฟล์ถูกแปลงจนระบบเปิดไม่ได้ แล้วย้ายไปเก็บในโฟลเดอร์ของแอพ</li><li>ไฟล์เดิมถูกลบออกจากที่เดิม</li></ol>
+<figure class="pic" data-shot="quarantine" data-alt="หน้ากักกันและประวัติ (ข้อมูลตัวอย่าง)"></figure>
+<h2>เอาคืนหรือลบทิ้ง</h2><ul><li>{{นำกลับ}} คืนไฟล์ไปที่เดิม และแอพจะจำว่าไฟล์นี้ปลอดภัย ใช้เฉพาะเมื่อมั่นใจจริง ๆ</li><li>{{ลบถาวร}} ต้องกดซ้ำที่ {{แน่ใจ?}} และเอาคืนไม่ได้แล้ว</li></ul><p>ไม่ต้องรีบลบ ไฟล์ที่อยู่ในกักกันทำงานไม่ได้อยู่แล้ว ส่วน {{ประวัติ}} ด้านล่างเก็บ 200 เรื่องล่าสุดไว้ในเครื่อง</p></div>
+<div data-p="android"><h2>บน Android ใช้การถอนการติดตั้งแทน</h2><p>Android ไม่ให้แอพหนึ่งย้ายหรือล็อกอีกแอพหนึ่ง จึงไม่มีหน้ากักกัน ให้กด {{ถอนการติดตั้ง}} ในรายการที่เจอ</p>
+<h2>ถ้าถอนไม่ออก</h2><ol class="steps"><li>เปิดการตั้งค่าของเครื่อง ไปที่การช่วยเหลือพิเศษ แล้วปิดสิทธิ์ของแอพนั้น</li><li>ค้นหาคำว่า <b>ผู้ดูแลอุปกรณ์</b> ในการตั้งค่า แล้วปิดแอพนั้นออก</li><li>กลับมากดถอนการติดตั้งอีกครั้ง ถ้ายังไม่ได้ ให้เปิดเครื่องในเซฟโหมดแล้วลองใหม่</li></ol>
+<div class="warn"><div><b>ถ้าเป็นแอพดูดเงิน</b>เปิดโหมดเครื่องบินทันที โทรหาธนาคารจากเครื่องอื่น แล้วค่อยถอนแอพ</div></div></div>` },
+      en: { t: "Quarantine and restore", s: "Where dangerous files wait. They cannot run, and you can take one back if it was a mistake.", b: `
+<div data-p="windows mac"><h2>Handle one file</h2><div data-demo="box"></div>
+<h2>What quarantine does</h2><ol class="steps"><li>If a program runs from that file, the app ends it first.</li><li>The contents are changed so that no system can start them, and stored in the app’s folder.</li><li>The original file is removed.</li></ol>
+<figure class="pic" data-shot="quarantine" data-alt="Quarantine and history (sample data)"></figure>
+<h2>Take back or delete</h2><ul><li>{{Restore}} puts the file back where it was, and the app remembers it as fine. Use it only when you are sure.</li><li>{{Delete}} asks {{Sure?}} and cannot be undone.</li></ul><p>There is no rush to delete: files in quarantine cannot run. {{History}} below keeps the latest 200 events on your computer.</p></div>
+<div data-p="android"><h2>On Android you uninstall instead</h2><p>Android does not let one app move or lock another, so there is no quarantine. Press {{Uninstall}} on what was found.</p>
+<h2>If it will not uninstall</h2><ol class="steps"><li>Open the device settings, go to Accessibility and turn that app off.</li><li>Search the settings for <b>device admin</b> and turn that app off there too.</li><li>Uninstall again. If it still refuses, start the device in safe mode and retry.</li></ol>
+<div class="warn"><div><b>If it is a banking scam app</b>Turn on airplane mode at once, call your bank from another phone, and then remove the app.</div></div></div>` } },
+
+    { id: "holes", g: "use", mood: "look",
+      th: { t: "ช่องโหว่ในเครื่อง", s: "โปรแกรมเก่าคือประตูที่ลืมล็อก หน้านี้บอกว่าบานไหน", b: `
+<figure class="pic" data-p="windows mac" data-shot="holes" data-alt="หน้าช่องโหว่บอกโปรแกรมที่ควรอัปเดต (ข้อมูลตัวอย่าง)"></figure>
+<h2>ตรวจอะไรบ้าง</h2>
+<ul><li data-p="windows mac"><b>โปรแกรมที่ใช้กันมาก</b> เช่น Chrome, Edge, Firefox, WinRAR, 7-Zip, Acrobat Reader และ TeamViewer แอพเทียบรุ่นที่ติดตั้งกับช่องโหว่ที่ถูกใช้โจมตีจริง</li><li data-p="android"><b>แอพที่มีช่องโหว่ที่ถูกโจมตี</b> เทียบรุ่นที่ติดตั้งกับรายการช่องโหว่</li>
+<li data-p="windows"><b>ระบบ</b> แพตช์ ไฟร์วอลล์ Microsoft Defender, SmartScreen, UAC, SMBv1 และรีโมตเดสก์ท็อป</li><li data-p="mac"><b>ระบบ</b> แพตช์ ไฟร์วอลล์ Gatekeeper, SIP และการเข้ารหัสดิสก์</li><li data-p="android"><b>ระบบ</b> อายุของแพตช์ ล็อกหน้าจอ การแก้ไขข้อบกพร่อง USB และแอพที่ควบคุมหน้าจอได้</li></ul>
+<h2>แก้อย่างไร</h2>
+<ol class="steps"><li>เริ่มจากรายการที่มีเครื่องหมายเตือน</li><li data-p="windows mac">กด {{ไปหน้าอัปเดต}} เพื่อเปิดเว็บของผู้ผลิต หรือ {{เปิดตั้งค่า}} ถ้าเป็นเรื่องของระบบ</li><li data-p="android">กดอัปเดตแอพนั้นใน Play Store หรือเปิดหน้าตั้งค่าที่แอพพาไป</li><li data-p="windows mac">อัปเดตเสร็จแล้วกด {{ตรวจใหม่}}</li></ol>
+<h2>ช่องโหว่ทั่วโลก</h2><p>{{ช่องโหว่ที่ถูกโจมตีทั่วโลก}} มีให้ดูในแอพ และค้นข้อมูลจากแหล่งเดียวกันได้ใน<a href="/library#holes">คลังความรู้บนเว็บนี้</a>แม้ยังไม่ได้ติดตั้งแอพ</p>` },
+      en: { t: "Holes on your device", s: "An outdated program is a door left unlocked. This page tells you which one.", b: `
+<figure class="pic" data-p="windows mac" data-shot="holes" data-alt="The page lists programs to update (sample data)"></figure>
+<h2>What it checks</h2>
+<ul><li data-p="windows mac"><b>Widely used programs</b> such as Chrome, Edge, Firefox, WinRAR, 7-Zip, Acrobat Reader and TeamViewer. The installed version is compared with holes used in real attacks.</li><li data-p="android"><b>Apps with exploited holes</b>: the installed versions are compared with the list.</li>
+<li data-p="windows"><b>The system</b>: patches, firewall, Microsoft Defender, SmartScreen, UAC, SMBv1 and remote desktop.</li><li data-p="mac"><b>The system</b>: patches, firewall, Gatekeeper, SIP and disk encryption.</li><li data-p="android"><b>The system</b>: age of the patches, screen lock, USB debugging, and apps that can control the screen.</li></ul>
+<h2>How to fix them</h2>
+<ol class="steps"><li>Start with those that carry a warning sign.</li><li data-p="windows mac">Press {{Get the update}} for the maker’s page, or {{Open settings}} for the system.</li><li data-p="android">Update the app in the Play Store, or open the settings page the app leads you to.</li><li data-p="windows mac">Press {{Check again}} afterwards.</li></ol>
+<h2>Holes worldwide</h2><p>The app lists them under {{Exploited worldwide}}, and you can search the same source in the <a href="/library#holes">knowledge base on this site</a>, even without the app.</p>` } },
+
+    { id: "links", g: "use", mood: "wink",
+      th: { t: "ตรวจลิงก์ และใช้กับ IngUn Browser", s: "สงสัยลิงก์ในแชต ให้ตรวจก่อนเปิด", b: `
+<h2>ตรวจลิงก์</h2><ol class="steps"><li>คัดลอกลิงก์โดยไม่ต้องเปิด <span data-p="windows mac">คลิกขวาที่ลิงก์แล้วเลือกคัดลอก</span><span data-p="android">กดลิงก์ค้างไว้แล้วเลือกคัดลอก</span></li><li>วางในช่อง {{ตรวจลิงก์หรือเว็บไซต์}} ที่หน้าภาพรวม แล้วกด {{ตรวจ}}</li><li>ถ้าแอพบอกว่า {{อยู่ในรายชื่อเว็บอันตราย อย่าเปิด}} ให้ปิดและลบข้อความนั้น</li></ol>
+<p>การตรวจเทียบกับรายชื่อที่เก็บไว้ในเครื่อง ลิงก์ของคุณไม่ถูกส่งออกไปไหน</p>
+<div class="warn"><div><b>ไม่อยู่ในรายชื่อ ไม่ได้แปลว่าปลอดภัย</b>เว็บปลอมเกิดใหม่ทุกวัน ก่อนกรอกรหัสผ่านหรือเลขบัตร ให้อ่านชื่อเว็บในแถบที่อยู่ทีละตัวอักษร</div></div>
+<h2>ใช้คู่กับ IngUn Browser</h2><p>เมื่อเปิด {{ทำงานร่วมกับ IngUn Browser}} เบราว์เซอร์จะกั้นเว็บอันตรายก่อนเปิด และส่งไฟล์ที่ดาวน์โหลดเสร็จให้แอพตรวจในเครื่อง ต้องใช้ IngUn Browser รุ่นที่รองรับ ซึ่งยังอยู่ระหว่างพัฒนาเช่นกัน</p>` },
+      en: { t: "Check links, and IngUn Browser", s: "Not sure about a link in a chat? Check it before you open it.", b: `
+<h2>Check a link</h2><ol class="steps"><li>Copy the link without opening it: <span data-p="windows mac">right-click it and choose copy.</span><span data-p="android">hold it and choose copy.</span></li><li>Paste it under {{Check a link or website}} on the overview and press {{Check}}.</li><li>If the app says it {{is on the list of dangerous sites}}, close it and delete the message.</li></ol>
+<p>The link is compared with a list on your device. It is not sent anywhere.</p>
+<div class="warn"><div><b>Not on the list does not mean safe</b>New fake sites appear every day. Before you type a password or card number, read the site’s name in the address bar letter by letter.</div></div>
+<h2>Together with IngUn Browser</h2><p>With {{Work with IngUn Browser}} on, the browser stops dangerous sites before they open and has the app check finished downloads, all on your device. It needs a version of IngUn Browser that supports this, which is in development too.</p>` } },
+
+    { id: "news", g: "use", mood: "happy",
+      th: { t: "ข่าวไอที", s: "หัวข้อข่าวความปลอดภัยทั้งไทยและต่างประเทศ", b: `
+<h2>อ่านข่าว</h2><p>หน้า {{ข่าวไอที}} รวมหัวข้อจากแหล่งข่าวความปลอดภัย<span data-p="windows mac"> เลือกได้ระหว่าง {{ข่าวไทย}} และ {{ข่าวต่างประเทศ}}</span> กดหัวข้อที่สนใจ แล้วเว็บต้นทางจะเปิดในเบราว์เซอร์ของคุณ</p>
+<h2>ข่าวมาจากไหน</h2><p>หัวข้อข่าวมากับฐานข้อมูลของแอพ แอพจึงไม่ได้ติดต่อสำนักข่าวเองจนกว่าคุณจะกดเปิดข่าว ถ้ายังไม่มีข่าว ให้กด {{อัปเดตฐานข้อมูล}} ในหน้าอัปเดต</p>` },
+      en: { t: "Security news", s: "Security headlines in Thai and English.", b: `
+<h2>Read the news</h2><p><span data-p="windows mac">{{Security news}}</span><span data-p="android">{{News}}</span> gathers headlines from security sources.<span data-p="windows mac"> Switch between {{Thai}} and {{English}}.</span> Press one to open it at its source, in your browser.</p>
+<h2>Where the headlines come from</h2><p>They arrive with the definitions, so the app does not contact any news site until you open a story. If the page is empty, press {{Update definitions}} on the updates page.</p>` } },
+
+    { id: "update", g: "more", mood: "wink",
+      th: { t: "อัปเดต", s: "มีสองอย่างที่ต้องใหม่เสมอ คือฐานข้อมูลภัยและตัวแอพ", b: `
+<figure class="pic" data-p="windows mac" data-shot="update" data-alt="หน้าอัปเดต (ตัวเลขเปลี่ยนไปตามฐานข้อมูลแต่ละรุ่น)"></figure>
+<h2>ฐานข้อมูลภัย</h2><p>แอพตรวจหาฐานข้อมูลใหม่เองทุก 6 ชั่วโมง<span data-p="windows mac">ขณะเฝ้าระวัง</span> อยากได้ทันทีให้กด {{อัปเดตฐานข้อมูล}} แอพรับเฉพาะไฟล์ที่ขนาดและลายนิ้วมือ SHA-256 ตรงกับที่ประกาศไว้</p>
+<h2>ตัวแอพ</h2><ol class="steps"><li>เมื่อมีรุ่นใหม่ แอพจะแจ้ง ถ้าเป็นการปิดช่องโหว่จะขึ้นว่า {{แพตช์ความปลอดภัย ควรอัปเดตทันที}}</li><li data-p="windows mac">กด {{ดาวน์โหลดและอัปเดต}} แล้วกด {{ติดตั้งและเปิดใหม่}}</li><li data-p="android">กด {{ดาวน์โหลดและติดตั้ง}} แล้วยืนยันในหน้าของ Android</li></ol>
+<p>แอพไม่ติดตั้งรุ่นใหม่เองโดยที่คุณไม่ได้กด</p>` },
+      en: { t: "Updates", s: "Two things have to stay fresh: the definitions and the app.", b: `
+<figure class="pic" data-p="windows mac" data-shot="update" data-alt="The updates page (the numbers change with each set of definitions)"></figure>
+<h2>Definitions</h2><p>The app looks for new definitions every 6 hours<span data-p="windows mac"> while protection is on</span>. Press {{Update definitions}} to get them now. It accepts only files whose size and SHA-256 match what was announced.</p>
+<h2>The app</h2><ol class="steps"><li>The app tells you when there is a new version. If it closes a security hole, it says {{A security patch. Update now.}}</li><li data-p="windows mac">Press {{Download and update}}, then {{Install and restart}}.</li><li data-p="android">Press {{Download and install}} and confirm in Android.</li></ol>
+<p>The app never installs a new version without you pressing the button.</p>` } },
+
+    { id: "settings", g: "more", mood: "open",
+      th: { t: "ตั้งค่า", s: "ค่าเริ่มต้นเหมาะกับคนส่วนใหญ่แล้ว", b: `
+<figure class="pic" data-p="windows mac" data-shot="settings" data-alt="หน้าตั้งค่า"></figure>
+<div data-p="windows mac"><h2>แต่ละข้อทำอะไร</h2><ul><li>{{เฝ้าระวังไฟล์ใหม่}} เปิดไว้เพื่อให้แอพตรวจไฟล์ที่เพิ่งเข้ามา และเริ่มทำงานพร้อมเครื่อง</li><li>{{กักกันอัตโนมัติ}} ถ้าปิด แอพจะแจ้งแต่ไม่ย้ายไฟล์ให้</li><li>{{ทำงานร่วมกับ IngUn Browser}} ถ้าปิด เบราว์เซอร์จะไม่ถามแอพ</li><li>{{ภาษา}} และ {{ธีม}} เลือกไทยหรืออังกฤษ สว่าง มืด หรือตามระบบ</li><li>{{ไฟล์ที่คุณบอกว่าปลอดภัย}} กด {{ล้างรายการ}} ถ้าเคยกดผิด แล้วสแกนใหม่</li></ul></div>
+<div data-p="android"><h2>บน Android</h2><p>แอพใช้ภาษาและธีมตามเครื่อง มีสวิตช์เดียวคือ {{ทำงานร่วมกับ IngUn Browser}} อยู่ในหน้าอัปเดต ส่วนการแจ้งเตือนปรับได้ในการตั้งค่าของ Android</p></div>` },
+      en: { t: "Settings", s: "The defaults suit most people.", b: `
+<figure class="pic" data-p="windows mac" data-shot="settings" data-alt="The settings page"></figure>
+<div data-p="windows mac"><h2>What each one does</h2><ul><li>{{Watch for new files}}: keeps checking what arrives, and starts with the computer.</li><li>{{Quarantine automatically}}: when off, the app tells you but does not move the file.</li><li>{{Work with IngUn Browser}}: when off, the browser does not ask the app.</li><li>{{Language}} and {{Theme}}: Thai or English; light, dark or as the system.</li><li>{{Files you said are fine}}: press {{Clear the list}} if you marked one by mistake, then scan again.</li></ul></div>
+<div data-p="android"><h2>On Android</h2><p>The app follows the language and theme of the device. Its one switch, {{Work with IngUn Browser}}, is on the updates page. Notifications are set in the Android settings.</p></div>` } },
+
+    { id: "help", g: "more", mood: "look",
+      th: { t: "ปัญหาที่พบบ่อย", s: "คำตอบสั้น ๆ สำหรับเรื่องที่คนถามกันมาก", b: `
+<h2>การใช้งาน</h2>
+<details><summary>ใช้คู่กับโปรแกรมป้องกันตัวอื่นได้ไหม</summary><div><p>ได้ และเราแนะนำให้เปิดการป้องกันที่มากับระบบไว้เสมอ แอพนี้ไม่ได้ฝังตัวลึกในระบบ จึงไม่ปิดโปรแกรมป้องกันตัวอื่น</p></div></details>
+<details><summary>แอพบอกว่าไฟล์ของฉันอันตราย แต่ฉันมั่นใจว่าไม่ใช่</summary><div><p data-p="windows mac">กด {{ไฟล์นี้ปลอดภัย}} หรือ {{นำกลับ}} จากหน้ากักกัน</p><p data-p="android">กด {{แอปนี้ปลอดภัย}}</p><p>แล้วแจ้งชื่อที่แอพแสดงมาที่ <a href="https://github.com/erkawit/ingun-antivirus/issues">หน้าแจ้งปัญหาบน GitHub</a> เพื่อให้เราแก้กฎ อย่าแนบไฟล์ที่มีข้อมูลส่วนตัว เพราะหน้านั้นเป็นสาธารณะ</p></div></details>
+<details data-p="windows mac"><summary>กักกันไม่ได้</summary><div><p>ไฟล์อาจอยู่ในโฟลเดอร์ที่ต้องใช้สิทธิ์ผู้ดูแล กด {{เปิดโฟลเดอร์}} แล้วลบไฟล์เอง ระบบจะขอสิทธิ์จากคุณ</p></div></details>
+<details><summary>อัปเดตไม่ได้ หรือขึ้นว่าติดต่อเซิร์ฟเวอร์ไม่ได้</summary><div><p>แอพดาวน์โหลดจาก GitHub ให้ลองเปิด github.com ในเบราว์เซอร์ ถ้าเปิดไม่ได้ เน็ตที่ใช้อยู่อาจกั้นไว้ ถ้าเปิดได้ให้รอสักพักแล้วลองใหม่</p></div></details>
+<details data-p="windows"><summary>หน้าต่างไม่ขึ้น</summary><div><p>แอพใช้ WebView2 ของ Microsoft ในการแสดงหน้าต่าง ถ้าเครื่องไม่มี แอพจะเปิดหน้าดาวน์โหลดของ Microsoft ให้ ติดตั้งแล้วเปิดแอพใหม่</p></div></details>
+<h2>ความเป็นส่วนตัว</h2>
+<details><summary>แอพส่งไฟล์หรือประวัติของฉันไปที่ไหนไหม</summary><div><p>ในโค้ดรุ่นที่เราใช้เขียนคู่มือนี้ไม่มีส่วนที่อัปโหลดไฟล์ รายชื่อไฟล์ หรือลิงก์ที่ตรวจ แอพติดต่อเฉพาะ GitHub เพื่อดาวน์โหลดฐานข้อมูลและรุ่นใหม่ อ่านรายละเอียดและตรวจเองได้ที่<a href="/source">หน้าตรวจสอบซอร์สโค้ด</a></p></div></details>
+<h2>ทดสอบว่าแอพทำงาน</h2>
+<p>วงการแอนตี้ไวรัสมีไฟล์ทดสอบมาตรฐานชื่อ <a href="https://www.eicar.org/download-anti-malware-testfile/">EICAR</a> ซึ่งไม่เป็นอันตราย ดาวน์โหลดมาแล้วแอพควรบอกว่าเจอ <code>EICAR-Test-File</code> โปรแกรมป้องกันตัวอื่นในเครื่องอาจจับได้ก่อน</p>` },
+      en: { t: "Common questions", s: "Short answers to what people ask most.", b: `
+<h2>Using the app</h2>
+<details><summary>Can I use it next to another antivirus?</summary><div><p>Yes, and we recommend that you always keep the protection of your system on. This app does not hook deep into the system, so it does not switch other protection off.</p></div></details>
+<details><summary>It calls my file a threat, but I am sure it is not</summary><div><p data-p="windows mac">Press {{This file is fine}}, or {{Restore}} in quarantine.</p><p data-p="android">Press {{It is fine}}.</p><p>Then tell us the name the app showed on the <a href="https://github.com/erkawit/ingun-antivirus/issues">issues page on GitHub</a>, so we can fix the rule. That page is public, so do not attach anything private.</p></div></details>
+<details data-p="windows mac"><summary>It could not quarantine a file</summary><div><p>The file may be in a folder that needs administrator rights. Press {{Show in folder}} and delete it yourself; the system will ask for permission.</p></div></details>
+<details><summary>Updates fail, or the server cannot be reached</summary><div><p>The app downloads from GitHub. Try github.com in your browser. If it does not open, your network may block it. If it does, wait a while and try again.</p></div></details>
+<details data-p="windows"><summary>The window does not appear</summary><div><p>The app shows its window with Microsoft’s WebView2. If it is missing, the app opens Microsoft’s download page. Install it and start the app again.</p></div></details>
+<h2>Privacy</h2>
+<details><summary>Does the app send my files or history anywhere?</summary><div><p>The code this guide is based on has no part that uploads files, file names or the links you check. The app contacts only GitHub, to download definitions and new versions. See the details and check for yourself on the <a href="/source">source page</a>.</p></div></details>
+<h2>Test that it works</h2>
+<p>There is a harmless standard test file called <a href="https://www.eicar.org/download-anti-malware-testfile/">EICAR</a>. Download it and the app should report <code>EICAR-Test-File</code>. Another antivirus on the device may catch it first.</p>` } }
+  ]
+};
+
+const SPOTS = [
+  [97, 34.5, "การ์ดสรุป", "Summary cards", "สแกนล่าสุด อายุของฐานข้อมูล ช่องโหว่ในเครื่อง และไฟล์ในกักกัน กดเพื่อไปหน้านั้น", "Last scan, age of the definitions, holes and files in quarantine. Press one to open it."],
+  [68, 14.5, "สถานะเครื่อง", "State of the computer", "ประโยคเดียวบอกว่าเครื่องเป็นอย่างไรและต้องทำอะไรต่อ", "One sentence on how things are and what to do next."],
+  [66, 25, "ปุ่มสแกน", "Scan buttons", "สแกนด่วนสำหรับทุกวัน สแกนทั้งเครื่องสำหรับนาน ๆ ครั้ง", "Quick scan for every day, full scan once in a while."],
+  [57, 53, "ตรวจลิงก์", "Check a link", "วางลิงก์ที่สงสัย ตรวจในเครื่องโดยไม่ส่งไปที่ใด", "Paste a link. It is checked on the computer and sent nowhere."],
+  [16, 33, "เมนู", "Menu", "ตัวเลขข้างเมนูบอกว่ามีเรื่องรอให้ดู", "A number next to an entry means something is waiting."],
+  [14, 96, "ไฟสถานะ", "Status light", "สีเขียวแปลว่ากำลังเฝ้าระวังไฟล์ใหม่", "Green means new files are being watched."]
+].map((s, i, all) => all[[1, 2, 0, 3, 4, 5][i]]);
+
+window.BOOK.widgets = {
+  tour: (box, k) => k.pins(box, "home", k.L("แตะตัวเลขบนภาพ หรือแตะรายการด้านล่าง", "Tap a number on the picture, or an item below"), SPOTS),
+  spot(box, { el, button, L }, say) {
+    const files = [
+      ["ใบแจ้งหนี้.pdf.exe", "invoice.pdf.exe", 1, "นามสกุลจริงคือ .exe ซึ่งเป็นโปรแกรม คำว่า .pdf ใส่มาหลอกตา", "The real type is .exe, a program. The .pdf is there to fool you."],
+      ["ตารางเรียน.pdf", "timetable.pdf", 0, "เป็น PDF ธรรมดา ถ้าคุณกำลังรอไฟล์นี้อยู่ก็เปิดได้ แต่ถ้าคนไม่รู้จักส่งมายังควรตรวจก่อน", "An ordinary PDF. Fine if you expected it; check it first if a stranger sent it."],
+      ["รูปถ่าย.jpg.lnk", "photo.jpg.lnk", 1, ".lnk คือทางลัดที่สั่งเปิดโปรแกรมได้ รูปจริงจะลงท้ายด้วย .jpg", ".lnk is a shortcut that can start a program. A real photo ends in .jpg."],
+      ["คูปองเงินคืน.apk", "refund-coupon.apk", 1, ".apk คือแอพ Android หน่วยงานและธนาคารไม่ส่งแอพให้ติดตั้งทางแชต", ".apk is an Android app. Banks and agencies do not send apps in chats."]
+    ];
+    const list = el("div", "sort"); let right = 0, n = 0;
+    files.forEach(([th, en, bad, why, whyEn]) => {
+      const row = el("div"), acts = el("div", "acts");
+      const pick = v => { const ok = v === bad; n++; if (ok) right++; row.className = ok ? "ok" : "no"; acts.replaceChildren(el("span", "tag " + (bad ? "bad" : "good"), bad ? L("อย่าเปิด", "Do not open") : L("เปิดได้", "Fine"))); row.append(el("p", "", L(why, whyEn))); say(n < files.length ? (ok ? L("ถูกต้อง", "Right") : L("ข้อนี้พลาดได้ง่าย ลองอ่านเหตุผลดู", "Easy to miss. See why.")) : L(`ครบแล้ว ถูก ${right} จาก ${files.length} ข้อ`, `Done: ${right} of ${files.length} right`)) };
+      acts.append(button("btn", L("เปิดได้", "Fine"), () => pick(0)), button("btn", L("อย่าเปิด", "Do not open"), () => pick(1)));
+      row.append(el("span", "", L(th, en)), acts); list.append(row);
+    });
+    box.append(list); say(L("อ่านชื่อไฟล์ให้จบถึงตัวสุดท้าย", "Read each name to its very end"));
+  },
+  box(box, { el, button, L }, say) {
+    const duo = el("div", "duo"), acts = el("div", "acts"), name = L("ใบแจ้งหนี้.pdf.exe", "invoice.pdf.exe"); let at = 0, sure = false; // 0 downloads, 1 quarantine, 2 gone
+    const draw = () => {
+      duo.replaceChildren(...[L("ดาวน์โหลด", "Downloads"), L("กักกัน", "Quarantine")].map((t, i) => { const b = el("div", "box"); b.append(el("b", "", t)); if (!i) { const f = el("div", "f", L("ตารางเรียน.pdf", "timetable.pdf")); f.style.setProperty("--c", "var(--mint)"); b.append(f) } if (at === i) { const f = el("div", "f", name); f.style.setProperty("--c", i ? "var(--hair)" : "#ff1228"); b.append(f) } return b }));
+      acts.replaceChildren(...(at === 0 ? [button("btn go", L("ย้ายไปกักกัน", "Quarantine"), () => { at = 1; draw(); say(L("ย้ายแล้ว ไฟล์ยังอยู่แต่เปิดไม่ได้", "Moved. The file still exists but cannot run.")) })]
+        : at === 1 ? [button("btn", L("นำกลับ", "Restore"), () => { at = 0; sure = false; draw(); say(L("ไฟล์กลับที่เดิม ในแอพจริงจะจำว่าไฟล์นี้ปลอดภัยด้วย จึงควรทำเมื่อมั่นใจเท่านั้น", "It is back, and the real app now trusts it. Do this only when you are sure.")) }), button("btn", sure ? L("แน่ใจ?", "Sure?") : L("ลบถาวร", "Delete"), () => { if (!sure) { sure = true; draw(); return say(L("กดอีกครั้งเพื่อยืนยัน", "Press again to confirm")) } at = 2; draw(); say(L("ลบแล้ว เอาคืนไม่ได้", "Deleted for good")) })]
+        : [button("btn", L("เริ่มใหม่", "Start over"), () => { at = 0; sure = false; draw(); say(L("ลองใหม่ได้เลย", "Try again")) })]));
+    };
+    box.append(duo, acts); draw(); say(L("สแกนเจอไฟล์อันตรายในดาวน์โหลด ลองกดปุ่มดู", "A scan found a threat in Downloads. Press the button."));
+  }
+};
+}
