@@ -161,7 +161,9 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** Before Android 13. Later ones use what watchBack() asks for. */
     @Override
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (BELOW.contains(page)) go("more");
