@@ -1,2 +1,2 @@
 # For new versions. The private key is kept outside GitHub.
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE08qw/lIi1ccKALH7zS0KUfXk33iHKFTh591eyBN4xAgw9NQj0xnO0oX9xfLkZaV9gyEKZiqViunL8inl7zlC/g== # 2026-12-26
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZDcJzGWRHN/YEuuOgsqlIwCp5MU4DvhHu8SeOee3Mm4iuqG94BXrtN5ElpDGaNUpEzUS/39U7nieKXh4MSYjTQ== # 2026-12-26
