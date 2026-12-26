@@ -31,6 +31,7 @@ import re
 import struct
 import sys
 import tarfile
+import time
 import urllib.request
 import xml.etree.ElementTree
 
@@ -60,16 +61,18 @@ class Web:
         if kept and kept.exists():
             return kept.read_bytes()
         request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; IngUn-Antivirus-Intel/1.0)", **(headers or {})})
-        for attempt in range(3):
+        for attempt in range(4):
+            # A server that is busy needs a moment.
+            time.sleep((0, 3, 15, 45)[attempt])
             try:
                 with urllib.request.urlopen(request, timeout=90) as answer:
                     data = answer.read(most + 1)
                 break
             except urllib.error.HTTPError as e:
-                if e.code < 500 and e.code != 429 or attempt == 2:
+                if e.code < 500 and e.code != 429 or attempt == 3:
                     raise
             except OSError:
-                if attempt == 2:
+                if attempt >= 1:
                     raise
         if len(data) > most:
             raise ValueError("too large")
