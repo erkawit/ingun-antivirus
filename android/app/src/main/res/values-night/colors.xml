@@ -6,8 +6,10 @@
     <color name="ink">#F3F1F8</color>
     <color name="dim">#A8A9C2</color>
     <color name="line">#2A2F52</color>
-    <color name="accent">#D8264A</color>
+    <color name="accent">#FF6F80</color>
     <color name="good">#4FE59A</color>
     <color name="warn">#FFC168</color>
     <color name="bad">#FF8D97</color>
+    <color name="info">#9EABFF</color>
+    <color name="strong">#C41A41</color>
 </resources>

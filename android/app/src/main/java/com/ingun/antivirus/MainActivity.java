@@ -45,6 +45,10 @@ public final class MainActivity extends Activity {
     private Ui ui;
     private LinearLayout content;
     private LinearLayout tabs;
+    private LinearLayout head;
+    /** Where the next card goes. */
+    private LinearLayout into;
+    private boolean visible;
     private ScrollView scroll;
     private String page = "home";
     private boolean scanning;
@@ -73,20 +77,23 @@ public final class MainActivity extends Activity {
         ui = new Ui(this);
         LinearLayout root = ui.column();
         root.setBackgroundColor(ui.color(R.color.bar));
-        LinearLayout head = ui.row();
-        head.setPadding(ui.dp(18), ui.dp(12), ui.dp(18), ui.dp(12));
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.logo);
-        head.addView(logo, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
-        TextView title = ui.text(getString(R.string.app_name), 19, R.color.on_bar);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(ui.dp(12), 0, 0, 0);
-        head.addView(title);
+        head = ui.row();
+        head.setMinimumHeight(ui.dp(60));
         root.addView(head);
         scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        // Below the head, the page looks like a sheet with round corners.
+        scroll.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                int round = page.equals("home") ? 0 : ui.dp(24);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + round, round);
+            }
+        });
+        scroll.setClipToOutline(true);
         scroll.setBackgroundColor(ui.color(R.color.page));
         content = ui.column();
-        content.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24));
         scroll.addView(content);
         root.addView(scroll, Ui.rest());
         tabs = ui.row();
@@ -96,7 +103,7 @@ public final class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 root.setPadding(bars.left, bars.top, bars.right, 0);
-                tabs.setPadding(0, 0, 0, bars.bottom);
+                tabs.setPadding(ui.dp(6), 0, ui.dp(6), bars.bottom);
                 return WindowInsets.CONSUMED;
             }
             return view.onApplyWindowInsets(insets);
@@ -130,12 +137,14 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // An app may have been removed or a setting changed meanwhile.
+        visible = true;
         Work.await(this);
         draw();
     }
 
     @Override
     protected void onPause() {
+        visible = false;
         clock.removeCallbacks(tick);
         super.onPause();
     }
@@ -193,8 +202,14 @@ public final class MainActivity extends Activity {
 
     private void draw() {
         content.removeAllViews();
+        into = content;
         far = where = null;
         watchBack();
+        boolean home = page.equals("home");
+        int side = home ? 0 : ui.dp(16);
+        content.setPadding(side, home ? 0 : ui.dp(18), side, ui.dp(24));
+        scroll.invalidateOutline();
+        drawHead();
         switch (page) {
             case "scan" -> drawScan();
             case "more" -> drawMore();
@@ -208,20 +223,56 @@ public final class MainActivity extends Activity {
         }
         clock.removeCallbacks(tick);
         if (Scan.isRunning()) clock.postDelayed(tick, 500);
+        drawTabs();
+    }
+
+    private void drawHead() {
+        head.removeAllViews();
+        boolean below = BELOW.contains(page);
+        head.setPadding(ui.dp(below ? 6 : 20), 0, ui.dp(16), 0);
+        if (below) {
+            android.widget.ImageButton view = ui.button(R.drawable.ic_back, R.string.back, v -> go("more"));
+            view.setImageTintList(ColorStateList.valueOf(ui.color(R.color.on_bar)));
+            head.addView(view);
+        } else if (page.equals("home")) {
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.drawable.logo);
+            logo.setPadding(0, 0, ui.dp(10), 0);
+            head.addView(logo, new LinearLayout.LayoutParams(ui.dp(42), ui.dp(32)));
+        }
+        TextView title = bold(getString(switch (page) {
+            case "scan" -> R.string.to_files;
+            case "holes" -> R.string.holes;
+            case "news" -> R.string.news;
+            case "more" -> R.string.more;
+            case "history" -> R.string.history;
+            case "quarantine" -> R.string.quarantine;
+            case "update" -> R.string.update;
+            case "settings" -> R.string.settings;
+            default -> R.string.app_name;
+        }), page.equals("home") ? 18 : 22, R.color.on_bar);
+        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+        title.setPadding(ui.dp(below ? 4 : 0), 0, 0, 0);
+        head.addView(title, Ui.fill());
+    }
+
+    private void drawTabs() {
         tabs.removeAllViews();
         for (int i = 0; i < PAGES.size(); i++) {
             String to = PAGES.get(i);
             boolean here = to.equals(page) || to.equals("more") && BELOW.contains(page);
             LinearLayout tab = ui.column();
             tab.setGravity(Gravity.CENTER);
-            tab.setMinimumHeight(ui.dp(58));
-            tab.setBackground(ui.ripple(null));
+            tab.setMinimumHeight(ui.dp(66));
             ImageView icon = new ImageView(this);
             icon.setImageResource(ICONS[i]);
             icon.setImageTintList(ColorStateList.valueOf(ui.color(here ? R.color.accent : R.color.dim)));
-            tab.addView(icon, new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
+            icon.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(4));
+            if (here) icon.setBackground(ui.rounded(tint(R.color.accent), 16));
+            tab.addView(icon, new LinearLayout.LayoutParams(ui.dp(56), ui.dp(32)));
             TextView name = ui.line(getString(NAMES[i]), 12, here ? R.color.ink : R.color.dim);
             name.setGravity(Gravity.CENTER);
+            name.setPadding(0, ui.dp(3), 0, 0);
             if (here) name.setTypeface(Typeface.DEFAULT_BOLD);
             tab.addView(name);
             tab.setSelected(here);
@@ -230,16 +281,87 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** A light shade of a color, to put behind something in that color. */
+    private int tint(int color) {
+        return ui.color(color) & 0xffffff | 0x1f000000;
+    }
+
+    /** A white box with something in it. */
     private LinearLayout card() {
         LinearLayout card = ui.column();
-        GradientDrawable shape = ui.rounded(ui.color(R.color.card), 16);
-        shape.setStroke(ui.dp(1), ui.color(R.color.line));
-        card.setBackground(shape);
-        card.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(16));
+        card.setBackground(ui.rounded(ui.color(R.color.card), 20));
+        card.setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18));
         LinearLayout.LayoutParams params = Ui.wide(Ui.WRAP);
         params.bottomMargin = ui.dp(12);
-        content.addView(card, params);
+        into.addView(card, params);
         return card;
+    }
+
+    /** A white box for lines, which row() puts into it. */
+    private LinearLayout group() {
+        LinearLayout group = card();
+        group.setPadding(0, ui.dp(4), 0, ui.dp(4));
+        group.setClipToOutline(true);
+        return group;
+    }
+
+    private ImageView chip(int icon, int color, int size) {
+        ImageView view = new ImageView(this);
+        view.setImageResource(icon);
+        view.setImageTintList(ColorStateList.valueOf(ui.color(color)));
+        view.setBackground(ui.rounded(tint(color), size * 0.32f));
+        int space = ui.dp(size * 0.24f);
+        view.setPadding(space, space, space, space);
+        view.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(size), ui.dp(size)));
+        return view;
+    }
+
+    /** One line of a group: a sign, a title with a note, and something at the end. Without an end, one that can be tapped shows an arrow. */
+    private LinearLayout row(LinearLayout group, View sign, CharSequence title, CharSequence note, View end, Runnable run) {
+        int left = sign == null ? 18 : 18 + sign.getLayoutParams().width * 160 / getResources().getDisplayMetrics().densityDpi + 14;
+        if (group.getChildCount() > 0) {
+            View line = new View(this);
+            line.setBackgroundColor(ui.color(R.color.line));
+            LinearLayout.LayoutParams params = Ui.wide(Math.max(1, ui.dp(0.7f)));
+            params.setMarginStart(ui.dp(left));
+            group.addView(line, params);
+        }
+        LinearLayout row = ui.row();
+        row.setPadding(ui.dp(18), ui.dp(13), ui.dp(18), ui.dp(13));
+        row.setMinimumHeight(ui.dp(62));
+        if (sign != null) row.addView(sign);
+        LinearLayout text = ui.column();
+        text.setPadding(sign == null ? 0 : ui.dp(14), 0, ui.dp(8), 0);
+        text.addView(bold(title, 15.5f, R.color.ink));
+        if (note.length() > 0) text.addView(ui.text(note, 13.5f, R.color.dim));
+        row.addView(text, Ui.fill());
+        if (end != null) {
+            row.addView(end);
+        } else if (run != null) {
+            ImageView arrow = new ImageView(this);
+            arrow.setImageResource(R.drawable.ic_next);
+            arrow.setImageTintList(ColorStateList.valueOf(ui.color(R.color.dim)));
+            row.addView(arrow, new LinearLayout.LayoutParams(ui.dp(20), ui.dp(20)));
+        }
+        if (run != null) {
+            row.setBackground(ui.ripple(null));
+            row.setOnClickListener(v -> run.run());
+        }
+        group.addView(row);
+        return text;
+    }
+
+    /** What a page shows when there is nothing. */
+    private void empty(int icon, int color, int text) {
+        LinearLayout box = ui.column();
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(ui.dp(24), ui.dp(72), ui.dp(24), ui.dp(24));
+        box.addView(chip(icon, color, 84));
+        TextView view = ui.text(getString(text), 16, R.color.dim);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(0, ui.dp(18), 0, 0);
+        box.addView(view);
+        into.addView(box);
     }
 
     TextView bold(CharSequence text, float size, int color) {
@@ -248,19 +370,23 @@ public final class MainActivity extends Activity {
         return view;
     }
 
+    private void heading(CharSequence text) {
+        TextView view = bold(text, 14.5f, R.color.dim);
+        if (Build.VERSION.SDK_INT >= 28) view.setAccessibilityHeading(true);
+        view.setPadding(ui.dp(6), ui.dp(10), 0, ui.dp(8));
+        into.addView(view);
+    }
+
     private void heading(int text) {
-        TextView view = bold(getString(text), 16, R.color.ink);
-        view.setPadding(ui.dp(4), ui.dp(12), 0, ui.dp(8));
-        content.addView(view);
+        heading(getString(text));
     }
 
     TextView button(int text, boolean strong, Runnable run) {
-        TextView view = bold(getString(text), 15, strong ? R.color.on_bar : R.color.ink);
-        GradientDrawable shape = ui.rounded(ui.color(strong ? R.color.accent : R.color.page), 12);
-        if (!strong) shape.setStroke(ui.dp(1), ui.color(R.color.line));
+        TextView view = bold(getString(text), 15, strong ? R.color.on_bar : R.color.accent);
+        GradientDrawable shape = ui.rounded(strong ? ui.color(R.color.strong) : tint(R.color.accent), 25);
         view.setBackground(ui.ripple(shape));
         view.setGravity(Gravity.CENTER);
-        view.setMinHeight(ui.dp(48));
+        view.setMinHeight(ui.dp(50));
         view.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         view.setOnClickListener(v -> run.run());
         view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -270,6 +396,14 @@ public final class MainActivity extends Activity {
                 info.setClassName("android.widget.Button");
             }
         });
+        return view;
+    }
+
+    /** A button at the end of a line. */
+    private TextView small(int text, boolean strong, Runnable run) {
+        TextView view = button(text, strong, run);
+        view.setTextSize(14);
+        view.setMinHeight(ui.dp(42));
         return view;
     }
 
@@ -287,36 +421,47 @@ public final class MainActivity extends Activity {
         int files = Store.foundFiles(this).size();
         int all = found.size() + files;
         long time = store.getLong("scanned", 0);
+        boolean running = scanning || Scan.isRunning();
+        drawHero(running, all, files, time);
+
+        LinearLayout rest = ui.column();
+        rest.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), 0);
+        content.addView(rest);
+        into = rest;
         JSONObject release = Updates.known(this);
         if (release != null) drawRelease(release);
-
-        LinearLayout hero = card();
-        hero.setGravity(Gravity.CENTER_HORIZONTAL);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.logo);
-        hero.addView(logo, new LinearLayout.LayoutParams(ui.dp(116), ui.dp(116)));
-        String title = scanning ? getString(R.string.scanning) : all > 0 ? getString(R.string.found, all) : getString(time == 0 ? R.string.never : R.string.safe);
-        TextView big = bold(title, 22, scanning ? R.color.ink : all > 0 ? R.color.bad : time == 0 ? R.color.ink : R.color.good);
-        big.setGravity(Gravity.CENTER);
-        add(hero, big, 10);
-        TextView note = ui.text(!found.isEmpty() ? getString(R.string.found_note) : files > 0 ? getString(R.string.file_threats, files) : time == 0 ? getString(R.string.never_note) : getString(R.string.safe_note, store.getInt("count", 0)) + "\n" + ago(time), 14, R.color.dim);
-        note.setGravity(Gravity.CENTER);
-        add(hero, note, 4);
-        TextView scan = button(scanning ? R.string.scanning : R.string.scan_apps, true, this::scan);
-        scan.setEnabled(!scanning);
-        add(hero, scan, 16);
-        TextView more = button(R.string.to_files, false, () -> go("scan"));
-        if (files > 0) more.setText(getString(R.string.file_threats, files));
-        add(hero, more, 8);
-        drawSaid(hero);
-
         for (Scanner.Finding f : found) drawFinding(f);
+        if (!Drives.allowed(this)) row(group(), chip(R.drawable.ic_drive, R.color.warn, 42), getString(R.string.files_allow), getString(R.string.files_allow_short), null, this::askForFiles);
+
+        int holes = 0;
+        for (Health.Check check : Health.system(this)) if (check.state != Health.GOOD) holes++;
+        for (Health.Check check : Health.apps(this)) if (check.state != Health.GOOD) holes++;
+        int kept = Quarantine.list(this).size();
+        // Nothing yet, right after the installation.
+        long known = Defs.about(this).optLong("time");
+        LinearLayout first = ui.row();
+        first.setPadding(0, 0, 0, ui.dp(12));
+        tile(first, R.drawable.ic_drive, files > 0 ? R.color.bad : R.color.info, R.string.to_files, files > 0 ? getString(R.string.found, files) : getString(R.string.tile_files), "scan");
+        tile(first, R.drawable.ic_holes, holes > 0 ? R.color.warn : R.color.good, R.string.tile_holes, holes > 0 ? getString(R.string.tile_look, holes) : getString(R.string.tile_fine), "holes");
+        rest.addView(first);
+        LinearLayout second = ui.row();
+        second.setPadding(0, 0, 0, ui.dp(12));
+        tile(second, R.drawable.ic_lock, R.color.info, R.string.quarantine, kept > 0 ? getString(R.string.tile_kept, kept) : getString(R.string.tile_none), "quarantine");
+        tile(second, R.drawable.ic_update, R.color.good, R.string.definitions, known == 0 ? getString(R.string.tile_fine) : ago(known * 1000), "update");
+        rest.addView(second);
 
         LinearLayout site = card();
         site.addView(bold(getString(R.string.site_title), 16, R.color.ink));
         site.addView(ui.text(getString(R.string.site_note), 13.5f, R.color.dim));
+        LinearLayout line = ui.row();
+        line.setBackground(ui.rounded(ui.color(R.color.page), 26));
+        line.setPadding(ui.dp(18), ui.dp(5), ui.dp(5), ui.dp(5));
         EditText address = new EditText(this);
         address.setHint("https://");
+        address.setBackground(null);
+        address.setPadding(0, 0, ui.dp(8), 0);
+        address.setMinHeight(ui.dp(42));
+        address.setTextSize(15.5f);
         address.setContentDescription(getString(R.string.site_title));
         address.setSingleLine();
         address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
@@ -325,8 +470,90 @@ public final class MainActivity extends Activity {
             checkSite(address.getText().toString());
             return true;
         });
-        add(site, address, 6);
-        add(site, button(R.string.check, false, () -> checkSite(address.getText().toString())), 8);
+        line.addView(address, Ui.fill());
+        line.addView(small(R.string.check, true, () -> checkSite(address.getText().toString())));
+        add(site, line, 12);
+
+        heading(R.string.guarding);
+        LinearLayout guards = group();
+        boolean allowed = Drives.allowed(this);
+        guard(guards, R.drawable.ic_check, R.string.guard_apps, true, true);
+        guard(guards, R.drawable.ic_load, R.string.guard_downloads, store.getBoolean("downloads", true), allowed);
+        guard(guards, R.drawable.ic_drive, R.string.guard_drives, !store.getString("drives", "scan").equals("off"), allowed);
+        guard(guards, R.drawable.ic_holes, R.string.guard_sites, store.getBoolean("browser", true), true);
+    }
+
+    /** How the phone is, in one look, and the button that checks all of it. */
+    private void drawHero(boolean running, int all, int files, long time) {
+        LinearLayout hero = ui.column();
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        hero.setPadding(ui.dp(24), ui.dp(10), ui.dp(24), ui.dp(28));
+        int low = all > 0 && !running ? 0xff9b0f32 : 0xff27204f;
+        GradientDrawable sky = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {ui.color(R.color.bar), low});
+        float round = ui.dp(30);
+        sky.setCornerRadii(new float[] {0, 0, 0, 0, round, round, round, round});
+        hero.setBackground(sky);
+        int color = running ? 0xffff8d97 : all > 0 ? 0xffff6b78 : time == 0 ? 0xffffc168 : 0xff4fe59a;
+        Ring ring = new Ring(this, color, running, ui.dp(5));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        android.widget.FrameLayout.LayoutParams middle = new android.widget.FrameLayout.LayoutParams(ui.dp(92), ui.dp(92), Gravity.CENTER);
+        ring.addView(logo, middle);
+        hero.addView(ring, new LinearLayout.LayoutParams(ui.dp(164), ui.dp(164)));
+        TextView big = bold(running ? getString(R.string.scanning) : all > 0 ? getString(R.string.found, all) : getString(time == 0 ? R.string.never : R.string.safe), 25, R.color.on_bar);
+        big.setGravity(Gravity.CENTER);
+        add(hero, big, 14);
+        String text = scanning ? getString(R.string.scanning_apps) : running ? getString(R.string.scan_count, Scan.files, Scan.found) : all > files ? getString(R.string.found_note) : files > 0 ? getString(R.string.file_threats, files)
+            : time == 0 ? getString(R.string.never_note) : getString(R.string.safe_line, store().getInt("count", 0), ago(time));
+        TextView note = ui.text(text, 14.5f, R.color.on_bar);
+        note.setAlpha(0.8f);
+        note.setGravity(Gravity.CENTER);
+        add(hero, note, 4);
+        if (running && !scanning) far = note;
+        boolean look = files > 0 && all == files && !running;
+        TextView go = button(running ? R.string.stop : look ? R.string.look : R.string.scan_all, true, running ? () -> Scan.stop = true : look ? () -> go("scan") : this::scan);
+        go.setBackground(ui.ripple(ui.rounded(running ? 0x33ffffff : 0xffffffff, 28)));
+        if (!running) go.setTextColor(0xff9c0024);
+        go.setTextSize(17);
+        go.setMinHeight(ui.dp(56));
+        go.setVisibility(scanning ? View.INVISIBLE : View.VISIBLE);
+        add(hero, go, 20);
+        if (said != null || busy) {
+            LinearLayout box = ui.column();
+            box.setBackground(ui.rounded(ui.color(R.color.card), 16));
+            box.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(14));
+            drawSaid(box);
+            add(hero, box, 14);
+        }
+        content.addView(hero);
+    }
+
+    private SharedPreferences store() {
+        return Store.of(this);
+    }
+
+    private void tile(LinearLayout row, int icon, int color, int title, CharSequence note, String to) {
+        LinearLayout tile = ui.column();
+        tile.setBackground(ui.ripple(ui.rounded(ui.color(R.color.card), 20)));
+        tile.setPadding(ui.dp(16), ui.dp(16), ui.dp(12), ui.dp(14));
+        tile.addView(chip(icon, color, 42));
+        TextView name = bold(getString(title), 15, R.color.ink);
+        name.setPadding(0, ui.dp(12), 0, ui.dp(1));
+        tile.addView(name);
+        tile.addView(ui.text(note, 13, color == R.color.info ? R.color.dim : color));
+        tile.setOnClickListener(v -> go(to));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, Ui.MATCH, 1);
+        if (row.getChildCount() == 0) params.setMarginEnd(ui.dp(12));
+        row.setBaselineAligned(false);
+        row.addView(tile, params);
+    }
+
+    private void guard(LinearLayout group, int icon, int title, boolean on, boolean allowed) {
+        int color = !on ? R.color.dim : allowed ? R.color.good : R.color.warn;
+        TextView state = bold(getString(!on ? R.string.is_off : allowed ? R.string.is_on : R.string.is_waiting), 13, color);
+        state.setBackground(ui.rounded(tint(color), 14));
+        state.setPadding(ui.dp(11), ui.dp(4), ui.dp(11), ui.dp(4));
+        row(group, chip(icon, color, 36), getString(title), "", state, on && !allowed ? this::askForFiles : () -> go("settings"));
     }
 
     /** What came of the last file or site. */
@@ -337,24 +564,42 @@ public final class MainActivity extends Activity {
         add(card, answer, 14);
     }
 
-    private void drawFinding(Scanner.Finding f) {
+    /** The head of a card about something dangerous. */
+    private LinearLayout danger(Scanner.Finding f) {
         LinearLayout card = card();
-        card.addView(bold(f.title, 17, R.color.ink));
-        card.addView(bold(getString(f.isThreat() ? R.string.threat : R.string.suspicious) + " · " + f.shortName(), 14, f.isThreat() ? R.color.bad : R.color.warn));
-        int why = f.name.startsWith("spyware/") ? R.string.spyware_note : f.isThreat() ? R.string.malware_note : R.string.control_note;
-        add(card, ui.text(getString(why), 14, R.color.dim), 4);
-        add(card, button(R.string.uninstall, true, () -> open(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + f.id)))), 12);
-        LinearLayout more = ui.row();
-        more.addView(button(R.string.app_info, false, () -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + f.id)))), Ui.fill());
-        View space = new View(this);
-        more.addView(space, new LinearLayout.LayoutParams(ui.dp(8), 1));
-        more.addView(button(R.string.trust, false, () -> {
-            Store.trust(this, f.id);
-            draw();
-        }), Ui.fill());
-        add(card, more, 8);
+        LinearLayout row = ui.row();
+        int color = f.isThreat() ? R.color.bad : R.color.warn;
+        row.addView(chip(R.drawable.ic_warn, color, 46));
+        LinearLayout text = ui.column();
+        text.setPadding(ui.dp(14), 0, 0, 0);
+        text.addView(bold(f.title, 16.5f, R.color.ink));
+        text.addView(bold(getString(f.isThreat() ? R.string.threat : R.string.suspicious) + " · " + f.shortName(), 13.5f, color));
+        row.addView(text, Ui.fill());
+        card.addView(row);
+        return card;
     }
 
+    /** Two buttons next to each other. */
+    private void pair(LinearLayout card, View left, View right, int above) {
+        LinearLayout both = ui.row();
+        both.addView(left, Ui.fill());
+        both.addView(new View(this), new LinearLayout.LayoutParams(ui.dp(10), 1));
+        both.addView(right, Ui.fill());
+        add(card, both, above);
+    }
+
+    private void drawFinding(Scanner.Finding f) {
+        LinearLayout card = danger(f);
+        int why = f.name.startsWith("spyware/") ? R.string.spyware_note : f.isThreat() ? R.string.malware_note : R.string.control_note;
+        add(card, ui.text(getString(why), 14, R.color.dim), 12);
+        add(card, button(R.string.uninstall, true, () -> open(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + f.id)))), 14);
+        pair(card, button(R.string.app_info, false, () -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + f.id)))), button(R.string.trust, false, () -> {
+            Store.trust(this, f.id);
+            draw();
+        }), 8);
+    }
+
+    /** Checks the apps, and then the files. */
     private void scan() {
         if (scanning) return;
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 0);
@@ -376,7 +621,12 @@ public final class MainActivity extends Activity {
             }
             runOnUiThread(() -> {
                 scanning = false;
-                if (!isDestroyed()) draw();
+                if (isDestroyed()) return;
+                // The files come next, if the app may read them. Android only lets a visible app start this.
+                if (visible && Drives.allowed(this) && !Scan.isRunning()) {
+                    for (Drives.Drive drive : Drives.all(this)) if (!drive.visitor) begin(drive);
+                }
+                draw();
             });
         }).start();
     }
@@ -452,59 +702,91 @@ public final class MainActivity extends Activity {
 
     /** Keeps the numbers of a running scan moving. */
     private void follow() {
-        if (!Scan.isRunning() || page.equals("scan") && far == null) {
+        if (!Scan.isRunning() || far == null && (page.equals("scan") || page.equals("home"))) {
             draw();
             return;
         }
-        if (far != null) {
-            far.setText(getString(R.string.scan_count, Scan.files, Scan.found));
-            where.setText(Scan.current.substring(Scan.current.lastIndexOf('/') + 1));
-        }
+        if (far != null) far.setText(getString(R.string.scan_count, Scan.files, Scan.found));
+        if (where != null) where.setText(Scan.current.substring(Scan.current.lastIndexOf('/') + 1));
         clock.postDelayed(tick, 500);
+    }
+
+    private void begin(Drives.Drive drive) {
+        ScanService.start(this, drive.folder);
+        // It needs a moment to begin.
+        clock.removeCallbacks(tick);
+        clock.postDelayed(tick, 400);
     }
 
     private void drawScan() {
         if (Scan.isRunning()) {
             LinearLayout card = card();
-            card.addView(bold(getString(R.string.scanning_place, Scan.place), 18, R.color.ink));
-            ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-            bar.setIndeterminate(true);
-            bar.setIndeterminateTintList(ColorStateList.valueOf(ui.color(R.color.accent)));
-            add(card, bar, 8);
-            far = ui.text(getString(R.string.scan_count, Scan.files, Scan.found), 14, R.color.ink);
-            add(card, far, 4);
-            where = ui.line("", 13, R.color.dim);
-            add(card, where, 2);
-            add(card, button(R.string.stop, false, () -> Scan.stop = true), 12);
+            GradientDrawable sky = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xff27204f, ui.color(R.color.bar)});
+            sky.setCornerRadius(ui.dp(20));
+            card.setBackground(sky);
+            LinearLayout row = ui.row();
+            Ring ring = new Ring(this, 0xffff8d97, true, ui.dp(3));
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.drawable.logo);
+            ring.addView(logo, new android.widget.FrameLayout.LayoutParams(ui.dp(36), ui.dp(36), Gravity.CENTER));
+            row.addView(ring, new LinearLayout.LayoutParams(ui.dp(68), ui.dp(68)));
+            LinearLayout text = ui.column();
+            text.setPadding(ui.dp(14), 0, 0, 0);
+            text.addView(bold(getString(R.string.scanning_place, Scan.place), 17, R.color.on_bar));
+            far = ui.text(getString(R.string.scan_count, Scan.files, Scan.found), 14, R.color.on_bar);
+            text.addView(far);
+            where = ui.line("", 12.5f, R.color.on_bar);
+            where.setAlpha(0.7f);
+            text.addView(where);
+            row.addView(text, Ui.fill());
+            card.addView(row);
+            TextView stop = button(R.string.stop, true, () -> Scan.stop = true);
+            stop.setBackground(ui.ripple(ui.rounded(0x33ffffff, 25)));
+            add(card, stop, 14);
         }
 
         List<Scanner.Finding> found = Store.foundFiles(this);
-        if (found.size() > 1) {
+        if (found.stream().filter(Scanner.Finding::isThreat).count() > 1) {
             LinearLayout card = card();
             card.addView(bold(getString(R.string.file_threats, found.size()), 18, R.color.bad));
-            if (found.stream().anyMatch(Scanner.Finding::isThreat)) add(card, button(R.string.quarantine_all, true, () -> take(found.stream().filter(Scanner.Finding::isThreat).collect(java.util.stream.Collectors.toList()))), 12);
+            add(card, button(R.string.quarantine_all, true, () -> take(found.stream().filter(Scanner.Finding::isThreat).collect(java.util.stream.Collectors.toList()))), 12);
         }
         for (Scanner.Finding f : found) drawFile(f);
 
         if (!Drives.allowed(this)) {
             LinearLayout card = card();
-            card.addView(bold(getString(R.string.files_allow), 17, R.color.ink));
-            add(card, ui.text(getString(R.string.files_allow_note), 14, R.color.dim), 4);
-            add(card, button(R.string.allow, true, this::askForFiles), 14);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(ui.dp(22), ui.dp(26), ui.dp(22), ui.dp(20));
+            card.addView(chip(R.drawable.ic_drive, R.color.info, 64));
+            TextView title = bold(getString(R.string.files_allow), 18, R.color.ink);
+            title.setGravity(Gravity.CENTER);
+            add(card, title, 14);
+            TextView note = ui.text(getString(R.string.files_allow_note), 14, R.color.dim);
+            note.setGravity(Gravity.CENTER);
+            add(card, note, 4);
+            add(card, button(R.string.allow, true, this::askForFiles), 18);
         } else {
-            for (Drives.Drive drive : Drives.all(this)) drawDrive(drive);
+            LinearLayout group = group();
+            for (Drives.Drive drive : Drives.all(this)) drawDrive(group, drive);
             TextView hint = ui.text(getString(R.string.usb_hint), 13, R.color.dim);
-            hint.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
-            content.addView(hint);
+            hint.setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(14));
+            into.addView(hint);
         }
 
-        LinearLayout one = card();
-        one.addView(bold(getString(R.string.one_file), 16, R.color.ink));
-        one.addView(ui.text(getString(R.string.one_file_note), 13.5f, R.color.dim));
-        TextView file = button(busy ? R.string.scanning : R.string.scan_file, false, () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK));
-        file.setEnabled(!busy);
-        add(one, file, 12);
-        drawSaid(one);
+        LinearLayout one = group();
+        TextView pick = small(busy ? R.string.scanning : R.string.pick, false, this::pick);
+        pick.setEnabled(!busy);
+        row(one, chip(R.drawable.ic_file, R.color.info, 44), getString(R.string.one_file), getString(R.string.one_file_note), pick, null);
+        if (said != null || busy) {
+            LinearLayout box = ui.column();
+            box.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(14));
+            drawSaid(box);
+            one.addView(box);
+        }
+    }
+
+    private void pick() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
     }
 
     private void askForFiles() {
@@ -512,55 +794,47 @@ public final class MainActivity extends Activity {
         else requestPermissions(new String[] {android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 0);
     }
 
-    private void drawDrive(Drives.Drive drive) {
-        LinearLayout card = card();
-        LinearLayout row = ui.row();
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.ic_drive);
-        icon.setImageTintList(ColorStateList.valueOf(ui.color(R.color.accent)));
-        row.addView(icon, new LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)));
-        LinearLayout text = ui.column();
-        text.setPadding(ui.dp(14), 0, 0, 0);
-        text.addView(bold(drive.name, 17, R.color.ink));
+    private void drawDrive(LinearLayout group, Drives.Drive drive) {
         long total = drive.folder.getTotalSpace();
-        text.addView(ui.text(getString(R.string.free_of, size(drive.folder.getUsableSpace()), size(total)), 13.5f, R.color.dim));
-        row.addView(text, Ui.fill());
-        card.addView(row);
-        ProgressBar used = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        used.setMax(1000);
-        used.setProgress(total == 0 ? 0 : (int) (1000 * (total - drive.folder.getUsableSpace()) / total));
-        used.setProgressTintList(ColorStateList.valueOf(ui.color(R.color.accent)));
-        used.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        add(card, used, 6);
-        JSONObject visit = Drives.visit(this, drive);
-        add(card, ui.text(visit == null ? getString(R.string.visited_never) : getString(R.string.visited, ago(visit.optLong("time")), visit.optInt("files")), 13, R.color.dim), 2);
-        TextView go = button(R.string.scan_now, true, () -> {
+        long free = drive.folder.getUsableSpace();
+        TextView go = small(R.string.check, true, () -> {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 0);
-            ScanService.start(this, drive.folder);
-            // It needs a moment to begin.
-            clock.removeCallbacks(tick);
-            clock.postDelayed(tick, 400);
+            begin(drive);
             scroll.smoothScrollTo(0, 0);
         });
+        go.setContentDescription(getString(R.string.check) + " " + drive.name);
         go.setEnabled(!Scan.isRunning());
-        go.setAlpha(Scan.isRunning() ? 0.5f : 1);
-        add(card, go, 12);
+        go.setAlpha(Scan.isRunning() ? 0.4f : 1);
+        LinearLayout text = row(group, chip(drive.visitor ? R.drawable.ic_usb : R.drawable.ic_phone, drive.visitor ? R.color.accent : R.color.info, 44), drive.name, "", go, null);
+        ProgressBar used = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        used.setProgressDrawable(meter(R.color.info));
+        used.setMax(1000);
+        used.setProgress(total == 0 ? 0 : (int) (1000 * (total - free) / total));
+        used.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams params = Ui.wide(ui.dp(6));
+        params.setMargins(0, ui.dp(7), ui.dp(6), ui.dp(6));
+        text.addView(used, params);
+        text.addView(ui.text(getString(R.string.free_of, size(free), size(total)), 13, R.color.dim));
+        JSONObject visit = Drives.visit(this, drive);
+        text.addView(ui.text(visit == null ? getString(R.string.visited_never) : getString(R.string.visited, ago(visit.optLong("time")), visit.optInt("files")), 13, R.color.dim));
+    }
+
+    private android.graphics.drawable.Drawable meter(int color) {
+        android.graphics.drawable.LayerDrawable both = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {ui.rounded(tint(color), 3),
+            new android.graphics.drawable.ScaleDrawable(ui.rounded(ui.color(color), 3), Gravity.START, 1, -1)});
+        both.setId(0, android.R.id.background);
+        both.setId(1, android.R.id.progress);
+        return both;
     }
 
     private void drawFile(Scanner.Finding f) {
-        LinearLayout card = card();
-        card.addView(bold(f.title, 16, R.color.ink));
-        card.addView(bold(getString(f.isThreat() ? R.string.threat : R.string.suspicious) + " · " + f.shortName(), 14, f.isThreat() ? R.color.bad : R.color.warn));
-        add(card, ui.text(f.id, 12.5f, R.color.dim), 4);
+        LinearLayout card = danger(f);
+        add(card, ui.text(f.id, 12.5f, R.color.dim), 10);
         add(card, ui.text(getString(R.string.file_note), 13.5f, R.color.dim), 4);
-        LinearLayout more = ui.row();
-        more.addView(button(R.string.quarantine_it, true, () -> take(List.of(f))), Ui.fill());
-        more.addView(new View(this), new LinearLayout.LayoutParams(ui.dp(8), 1));
-        more.addView(button(R.string.trust_file, false, () -> {
+        pair(card, button(R.string.quarantine_it, true, () -> take(List.of(f))), button(R.string.trust_file, false, () -> {
             Store.trustFile(this, new java.io.File(f.id));
             draw();
-        }), Ui.fill());
-        add(card, more, 12);
+        }), 14);
     }
 
     private void take(List<Scanner.Finding> findings) {
@@ -580,50 +854,54 @@ public final class MainActivity extends Activity {
 
     // ---- More ----
 
-    private void entry(int icon, String title, String note, Runnable run) {
-        LinearLayout card = card();
-        LinearLayout row = ui.row();
-        if (icon != 0) {
-            ImageView view = new ImageView(this);
-            view.setImageResource(icon);
-            view.setImageTintList(ColorStateList.valueOf(ui.color(R.color.accent)));
-            row.addView(view, new LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)));
-        }
-        LinearLayout text = ui.column();
-        text.setPadding(icon == 0 ? 0 : ui.dp(14), 0, 0, 0);
-        text.addView(bold(title, 16, R.color.ink));
-        if (!note.isEmpty()) text.addView(ui.text(note, 13.5f, R.color.dim));
-        row.addView(text, Ui.fill());
-        card.addView(row);
-        if (run == null) return;
-        card.setBackground(ui.ripple((GradientDrawable) card.getBackground()));
-        card.setOnClickListener(v -> run.run());
-    }
-
     private void drawMore() {
         int kept = Quarantine.list(this).size();
-        entry(R.drawable.ic_history, getString(R.string.history), getString(R.string.history_note), () -> go("history"));
-        entry(R.drawable.ic_lock, getString(R.string.quarantine), kept == 0 ? getString(R.string.quarantine_none) : getString(R.string.quarantine_note, kept), () -> go("quarantine"));
-        entry(R.drawable.ic_update, getString(R.string.update), getString(R.string.update_note), () -> go("update"));
-        entry(R.drawable.ic_settings, getString(R.string.settings), getString(R.string.settings_note), () -> go("settings"));
-        content.addView(ui.text(getString(R.string.app_version, BuildConfig.VERSION_NAME) + "\n" + getString(R.string.about), 13, R.color.dim));
+        LinearLayout group = group();
+        row(group, chip(R.drawable.ic_history, R.color.info, 44), getString(R.string.history), getString(R.string.history_note), null, () -> go("history"));
+        row(group, chip(R.drawable.ic_lock, R.color.bad, 44), getString(R.string.quarantine), kept == 0 ? getString(R.string.quarantine_none) : getString(R.string.quarantine_note, kept), null, () -> go("quarantine"));
+        row(group, chip(R.drawable.ic_update, R.color.good, 44), getString(R.string.update), getString(R.string.update_note), null, () -> go("update"));
+        row(group, chip(R.drawable.ic_settings, R.color.warn, 44), getString(R.string.settings), getString(R.string.settings_note), null, () -> go("settings"));
+        LinearLayout about = ui.column();
+        about.setGravity(Gravity.CENTER_HORIZONTAL);
+        about.setPadding(ui.dp(24), ui.dp(24), ui.dp(24), 0);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        about.addView(logo, new LinearLayout.LayoutParams(ui.dp(64), ui.dp(64)));
+        TextView name = bold("IngUn Antivirus " + BuildConfig.VERSION_NAME, 15, R.color.ink);
+        name.setPadding(0, ui.dp(8), 0, ui.dp(2));
+        name.setGravity(Gravity.CENTER);
+        about.addView(name);
+        TextView note = ui.text(getString(R.string.about), 13, R.color.dim);
+        note.setGravity(Gravity.CENTER);
+        about.addView(note);
+        into.addView(about);
     }
 
     private void drawHistory() {
-        heading(R.string.history);
         JSONArray all = Store.history(this);
         if (all.length() == 0) {
-            entry(0, getString(R.string.history_none), "", null);
+            empty(R.drawable.ic_history, R.color.info, R.string.history_none);
             return;
         }
-        for (int i = all.length() - 1; i >= Math.max(0, all.length() - 100); i--) drawEvent(all.optJSONObject(i));
-        content.addView(button(R.string.history_clear, false, () -> {
+        String day = "";
+        LinearLayout group = null;
+        for (int i = all.length() - 1; i >= Math.max(0, all.length() - 100); i--) {
+            JSONObject event = all.optJSONObject(i);
+            String its = DateUtils.isToday(event.optLong("time")) ? getString(R.string.today) : DateUtils.formatDateTime(this, event.optLong("time"), DateUtils.FORMAT_SHOW_DATE);
+            if (group == null || !its.equals(day)) {
+                heading(its);
+                group = group();
+                day = its;
+            }
+            drawEvent(group, event);
+        }
+        into.addView(button(R.string.history_clear, false, () -> sure(R.string.history_ask, R.string.history_clear, () -> {
             Store.of(this).edit().remove("history").apply();
             draw();
-        }), Ui.wide(Ui.WRAP));
+        })), Ui.wide(Ui.WRAP));
     }
 
-    private void drawEvent(JSONObject event) {
+    private void drawEvent(LinearLayout group, JSONObject event) {
         String text = event.optString("text");
         String path = event.optString("path");
         String title;
@@ -644,31 +922,41 @@ public final class MainActivity extends Activity {
             case "definitions" -> title = getString(R.string.h_definitions);
             default -> title = getString(R.string.h_app, text);
         }
-        boolean bad = event.optString("what").equals("found") || event.optInt("found") > 0;
-        CharSequence time = DateUtils.formatDateTime(this, event.optLong("time"), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH);
-        entry(bad ? R.drawable.ic_warn : R.drawable.ic_check, title, (path.isEmpty() ? "" : path + "\n") + time, null);
+        String what = event.optString("what");
+        boolean bad = what.equals("found") || event.optInt("found") > 0;
+        int icon = switch (what) {
+            case "scan" -> bad ? R.drawable.ic_warn : R.drawable.ic_check;
+            case "found" -> R.drawable.ic_warn;
+            case "quarantined" -> R.drawable.ic_lock;
+            case "definitions", "app" -> R.drawable.ic_update;
+            default -> R.drawable.ic_file;
+        };
+        int color = bad ? R.color.bad : what.equals("scan") ? R.color.good : R.color.info;
+        CharSequence time = DateUtils.formatDateTime(this, event.optLong("time"), DateUtils.FORMAT_SHOW_TIME);
+        row(group, chip(icon, color, 40), title, path, ui.text(time, 12.5f, R.color.dim), null);
     }
 
     private void drawQuarantine() {
-        heading(R.string.quarantine);
         List<Quarantine.Item> all = Quarantine.list(this);
-        if (all.isEmpty()) entry(R.drawable.ic_check, getString(R.string.quarantine_none), "", null);
+        if (all.isEmpty()) empty(R.drawable.ic_lock, R.color.good, R.string.quarantine_none);
         for (Quarantine.Item item : all) {
             LinearLayout card = card();
-            card.addView(bold(new java.io.File(item.path).getName(), 16, R.color.ink));
-            card.addView(bold(item.name.substring(item.name.indexOf('/') + 1), 14, R.color.bad));
-            add(card, ui.text(item.path + "\n" + ago(item.time), 12.5f, R.color.dim), 4);
-            LinearLayout both = ui.row();
-            both.addView(button(R.string.delete, true, () -> sure(R.string.delete_ask, R.string.delete, () -> away(() -> {
+            LinearLayout row = ui.row();
+            row.addView(chip(R.drawable.ic_lock, R.color.bad, 46));
+            LinearLayout text = ui.column();
+            text.setPadding(ui.dp(14), 0, 0, 0);
+            text.addView(bold(new java.io.File(item.path).getName(), 16.5f, R.color.ink));
+            text.addView(bold(item.name.substring(item.name.indexOf('/') + 1) + " · " + ago(item.time), 13.5f, R.color.bad));
+            row.addView(text, Ui.fill());
+            card.addView(row);
+            add(card, ui.text(item.path, 12.5f, R.color.dim), 10);
+            pair(card, button(R.string.delete, true, () -> sure(R.string.delete_ask, R.string.delete, () -> away(() -> {
                 Quarantine.erase(this, item);
                 return 0;
-            }))), Ui.fill());
-            both.addView(new View(this), new LinearLayout.LayoutParams(ui.dp(8), 1));
-            both.addView(button(R.string.restore, false, () -> sure(R.string.restore_ask, R.string.restore, () -> away(() -> {
+            }))), button(R.string.restore, false, () -> sure(R.string.restore_ask, R.string.restore, () -> away(() -> {
                 Quarantine.restore(this, item);
                 return R.string.restored;
-            }, R.string.file_error))), Ui.fill());
-            add(card, both, 12);
+            }, R.string.file_error))), 14);
         }
     }
 
@@ -678,30 +966,47 @@ public final class MainActivity extends Activity {
 
     // ---- Settings ----
 
-    private void flip(int title, int note, String key, boolean usual, Runnable then) {
-        LinearLayout card = card();
-        LinearLayout row = ui.row();
-        LinearLayout text = ui.column();
-        text.addView(bold(getString(title), 16, R.color.ink));
-        text.addView(ui.text(getString(note), 14, R.color.dim));
-        row.addView(text, Ui.fill());
+    private void flip(LinearLayout group, int title, int note, String key, boolean usual, Runnable then) {
         Switch flip = new Switch(this);
         flip.setChecked(Store.of(this).getBoolean(key, usual));
         flip.setContentDescription(getString(title));
-        flip.setMinimumHeight(ui.dp(48));
+        flip.setMinimumHeight(ui.dp(40));
+        flip.setThumbTintList(null);
+        flip.setTrackTintList(null);
+        flip.setThumbTextPadding(0);
+        flip.setSwitchMinWidth(ui.dp(48));
+        flip.setTrackDrawable(track());
+        flip.setThumbDrawable(thumb());
         flip.setOnCheckedChangeListener((v, on) -> {
             Store.of(this).edit().putBoolean(key, on).apply();
             then.run();
         });
-        row.addView(flip);
-        card.addView(row);
+        row(group, null, getString(title), getString(note), flip, flip::toggle);
     }
 
-    private void choice(int title, String key, String usual, String[] values, int[] names, Runnable then) {
+    private android.graphics.drawable.Drawable track() {
+        android.graphics.drawable.StateListDrawable track = new android.graphics.drawable.StateListDrawable();
+        for (boolean on : new boolean[] {true, false}) {
+            GradientDrawable shape = ui.rounded(on ? 0xff12935a : 0xff8a8ca5, 14);
+            shape.setSize(ui.dp(48), ui.dp(28));
+            track.addState(on ? new int[] {android.R.attr.state_checked} : new int[0], shape);
+        }
+        return track;
+    }
+
+    private android.graphics.drawable.Drawable thumb() {
+        GradientDrawable shape = ui.rounded(0xffffffff, 14);
+        shape.setSize(ui.dp(28), ui.dp(28));
+        // Keeps the circle away from the edge.
+        shape.setStroke(ui.dp(6), 0);
+        return shape;
+    }
+
+    private void choice(LinearLayout group, int title, String key, String usual, String[] values, int[] names, Runnable then) {
         int now = Math.max(0, List.of(values).indexOf(Store.of(this).getString(key, usual)));
         CharSequence[] texts = new CharSequence[names.length];
         for (int i = 0; i < names.length; i++) texts[i] = getString(names[i]);
-        entry(0, getString(title), texts[now].toString(), () -> new android.app.AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(texts, now, (d, which) -> {
+        row(group, null, getString(title), texts[now], null, () -> new android.app.AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(texts, now, (d, which) -> {
             Store.of(this).edit().putString(key, values[which]).apply();
             d.dismiss();
             then.run();
@@ -710,34 +1015,35 @@ public final class MainActivity extends Activity {
 
     private void drawSettings() {
         heading(R.string.s_protection);
-        if (!Drives.allowed(this)) entry(R.drawable.ic_warn, getString(R.string.files_allow), getString(R.string.files_allow_note), this::askForFiles);
-        choice(R.string.s_drives, "drives", "scan", new String[] {"scan", "ask", "off"}, new int[] {R.string.drives_scan, R.string.drives_ask, R.string.drives_off}, this::draw);
-        flip(R.string.s_downloads, R.string.s_downloads_note, "downloads", true, () -> Work.await(this));
-        flip(R.string.s_auto, R.string.s_auto_note, "auto", true, () -> { });
-        choice(R.string.s_plan, "plan", "week", new String[] {"day", "week", "off"}, new int[] {R.string.plan_day, R.string.plan_week, R.string.plan_off}, this::draw);
-        flip(R.string.browser, R.string.browser_note, "browser", true, () -> { });
+        LinearLayout guard = group();
+        if (!Drives.allowed(this)) row(guard, null, getString(R.string.files_allow), getString(R.string.files_allow_short), null, this::askForFiles);
+        choice(guard, R.string.s_drives, "drives", "scan", new String[] {"scan", "ask", "off"}, new int[] {R.string.drives_scan, R.string.drives_ask, R.string.drives_off}, this::draw);
+        choice(guard, R.string.s_plan, "plan", "week", new String[] {"day", "week", "off"}, new int[] {R.string.plan_day, R.string.plan_week, R.string.plan_off}, this::draw);
+        flip(guard, R.string.s_downloads, R.string.s_downloads_note, "downloads", true, () -> Work.await(this));
+        flip(guard, R.string.s_auto, R.string.s_auto_note, "auto", true, () -> { });
+        flip(guard, R.string.browser, R.string.browser_note, "browser", true, () -> { });
         heading(R.string.s_app);
-        flip(R.string.s_quiet, R.string.s_quiet_note, "quiet", false, () -> { });
-        choice(R.string.s_theme, "theme", "system", new String[] {"system", "light", "dark"}, new int[] {R.string.theme_system, R.string.theme_light, R.string.theme_dark}, this::recreate);
+        LinearLayout app = group();
+        choice(app, R.string.s_theme, "theme", "system", new String[] {"system", "light", "dark"}, new int[] {R.string.theme_system, R.string.theme_light, R.string.theme_dark}, this::recreate);
+        flip(app, R.string.s_quiet, R.string.s_quiet_note, "quiet", false, () -> { });
         heading(R.string.s_trusted);
-        drawTrusted("trusted", 1);
-        drawTrusted("trustedFiles", 2);
-        if (Store.trusted(this).isEmpty() && Store.trustedFiles(this).isEmpty()) entry(0, getString(R.string.s_trusted_none), "", null);
+        LinearLayout fine = group();
+        drawTrusted(fine, "trusted", 1);
+        drawTrusted(fine, "trustedFiles", 2);
+        if (fine.getChildCount() == 0) row(fine, null, getString(R.string.s_trusted_none), "", null, null);
     }
 
     /** Behind each name stand numbers that say which version of it is meant. */
-    private void drawTrusted(String key, int numbers) {
+    private void drawTrusted(LinearLayout group, String key, int numbers) {
         for (String each : new java.util.TreeSet<>(Store.of(this).getStringSet(key, java.util.Set.of()))) {
             String name = each;
             for (int i = 0; i < numbers; i++) name = name.substring(0, name.lastIndexOf(' '));
-            LinearLayout card = card();
-            card.addView(ui.text(name, 14, R.color.ink));
-            add(card, button(R.string.remove, false, () -> {
+            row(group, null, name, "", small(R.string.remove, false, () -> {
                 java.util.Set<String> left = new java.util.HashSet<>(Store.of(this).getStringSet(key, java.util.Set.of()));
                 left.remove(each);
                 Store.of(this).edit().putStringSet(key, left).apply();
                 draw();
-            }), 8);
+            }), null);
         }
     }
 
@@ -745,34 +1051,27 @@ public final class MainActivity extends Activity {
 
     private void drawHoles() {
         heading(R.string.system);
-        for (Health.Check check : Health.system(this)) drawCheck(check);
+        LinearLayout system = group();
+        for (Health.Check check : Health.system(this)) drawCheck(system, check);
         heading(R.string.programs);
+        LinearLayout programs = group();
         List<Health.Check> apps = Health.apps(this);
-        for (Health.Check check : apps) drawCheck(check);
-        if (apps.isEmpty()) drawCheck(new Health.Check(Health.GOOD, getString(R.string.no_programs), "", ""));
+        for (Health.Check check : apps) drawCheck(programs, check);
+        if (apps.isEmpty()) drawCheck(programs, new Health.Check(Health.GOOD, getString(R.string.no_programs), "", ""));
         heading(R.string.recent);
+        LinearLayout world = group();
         JSONArray holes = list("holes.json");
         for (int i = 0; i < Math.min(40, holes.length()); i++) {
             JSONArray hole = holes.optJSONArray(i);
-            link(hole.optString(3), hole.optString(0) + " · " + hole.optString(4), "https://nvd.nist.gov/vuln/detail/" + hole.optString(0));
+            link(world, hole.optString(3), hole.optString(0) + " · " + hole.optString(4), "https://nvd.nist.gov/vuln/detail/" + hole.optString(0));
         }
     }
 
-    private void drawCheck(Health.Check check) {
-        LinearLayout card = card();
-        LinearLayout row = ui.row();
-        ImageView sign = new ImageView(this);
-        sign.setImageResource(check.state == Health.GOOD ? R.drawable.ic_check : R.drawable.ic_warn);
-        sign.setImageTintList(ColorStateList.valueOf(ui.color(check.state == Health.GOOD ? R.color.good : check.state == Health.WARN ? R.color.warn : R.color.bad)));
-        row.addView(sign, new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
-        LinearLayout text = ui.column();
-        text.setPadding(ui.dp(14), 0, 0, 0);
-        text.addView(bold(check.title, 15, R.color.ink));
-        if (!check.note.isEmpty()) text.addView(ui.text(check.note, 13.5f, R.color.dim));
-        row.addView(text, Ui.fill());
-        card.addView(row);
-        if (check.state == Health.GOOD || check.fix.isEmpty()) return;
-        add(card, button(R.string.open, false, () -> open(check.fix.startsWith("https:") ? new Intent(Intent.ACTION_VIEW, Uri.parse(check.fix)) : new Intent(check.fix))), 12);
+    private void drawCheck(LinearLayout group, Health.Check check) {
+        boolean good = check.state == Health.GOOD;
+        int color = good ? R.color.good : check.state == Health.WARN ? R.color.warn : R.color.bad;
+        Runnable fix = good || check.fix.isEmpty() ? null : () -> open(check.fix.startsWith("https:") ? new Intent(Intent.ACTION_VIEW, Uri.parse(check.fix)) : new Intent(check.fix));
+        row(group, chip(good ? R.drawable.ic_check : R.drawable.ic_warn, color, 40), check.title, check.note, null, fix);
     }
 
     // ---- News ----
@@ -787,23 +1086,23 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void link(String title, String note, String url) {
-        LinearLayout card = card();
-        card.setBackground(ui.ripple((GradientDrawable) card.getBackground()));
-        card.addView(bold(title, 15, R.color.ink));
-        add(card, ui.text(note, 13, R.color.dim), 3);
-        card.setOnClickListener(v -> {
+    private void link(LinearLayout group, String title, String note, String url) {
+        row(group, null, title, note, null, () -> {
             if (url.startsWith("https://")) open(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         });
     }
 
     private void drawNews() {
         JSONArray news = list("news.json");
+        if (news.length() == 0) {
+            empty(R.drawable.ic_news, R.color.info, R.string.no_news);
+            return;
+        }
+        LinearLayout group = group();
         for (int i = 0; i < news.length(); i++) {
             JSONObject item = news.optJSONObject(i);
-            link(item.optString("title"), item.optString("source") + " · " + ago(item.optLong("time") * 1000), item.optString("url"));
+            link(group, item.optString("title"), item.optString("source") + " · " + ago(item.optLong("time") * 1000), item.optString("url"));
         }
-        if (news.length() == 0) card().addView(ui.text(getString(R.string.no_news), 15, R.color.dim));
     }
 
     // ---- Updates ----
@@ -811,19 +1110,22 @@ public final class MainActivity extends Activity {
     private void drawRelease(JSONObject release) {
         LinearLayout card = card();
         GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xffd8233f, 0xff8d0f33, 0xff0b1033});
-        shape.setCornerRadius(ui.dp(16));
+        shape.setCornerRadius(ui.dp(20));
         card.setBackground(shape);
         card.addView(bold(getString(R.string.new_version, release.optString("version")), 19, R.color.on_bar));
         if (Updates.isUrgent(release)) card.addView(ui.text(getString(R.string.urgent), 14, R.color.on_bar));
         JSONArray parts = Updates.notes(this, release);
         StringBuilder text = new StringBuilder();
-        for (int i = 0; i < parts.length(); i++) {
+        // The first page only needs a taste of it. The window and the page about updates have all.
+        for (int i = 0; i < Math.min(parts.length(), page.equals("home") ? 1 : 100); i++) {
             JSONObject part = parts.optJSONObject(i);
             JSONArray items = part == null ? null : part.optJSONArray("items");
             for (int j = 0; items != null && j < items.length(); j++) text.append("• ").append(items.optString(j)).append('\n');
         }
         if (text.length() > 0) add(card, ui.text(text.toString().trim(), 14, R.color.on_bar), 8);
         TextView go = button(Updates.isLoaded(this, release) ? R.string.o_install : R.string.install, false, () -> offer(release));
+        go.setBackground(ui.ripple(ui.rounded(0xffffffff, 25)));
+        go.setTextColor(0xff9c0024);
         if (Offer.percent >= 0) go.setText(getString(R.string.loading, Offer.percent));
         add(card, go, 14);
     }
@@ -884,20 +1186,48 @@ public final class MainActivity extends Activity {
         JSONObject release = Updates.known(this);
         if (release != null) drawRelease(release);
         LinearLayout app = card();
-        app.addView(bold(getString(R.string.app_version, BuildConfig.VERSION_NAME), 16, R.color.ink));
+        LinearLayout row = ui.row();
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        row.addView(logo, new LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)));
+        LinearLayout text = ui.column();
+        text.setPadding(ui.dp(14), 0, 0, 0);
+        text.addView(bold(getString(R.string.app_version, BuildConfig.VERSION_NAME), 16.5f, R.color.ink));
+        text.addView(ui.text(getString(release == null ? R.string.updates_itself : R.string.update_waits), 13.5f, R.color.dim));
+        row.addView(text, Ui.fill());
+        app.addView(row);
         add(app, button(busy ? R.string.scanning : R.string.check_updates, false, () -> away(() -> {
             JSONObject found = Updates.look(this);
             if (found != null) runOnUiThread(() -> offer(found));
             return found == null ? R.string.up_to_date : 0;
-        })), 12);
+        })), 16);
 
         LinearLayout defs = card();
         JSONObject about = Defs.about(this);
         JSONObject counts = about.optJSONObject("counts");
         if (counts == null) counts = new JSONObject();
-        defs.addView(bold(getString(R.string.definitions), 16, R.color.ink));
-        defs.addView(ui.text(getString(R.string.definitions_note, ago(about.optLong("time") * 1000), counts.optInt("sha256") + counts.optInt("sha1") + counts.optInt("md5"), counts.optInt("sites"), counts.optInt("holes")), 14, R.color.dim));
-        add(defs, button(busy ? R.string.scanning : R.string.update_definitions, false, () -> away(() -> Defs.update(this) ? R.string.new_definitions : R.string.up_to_date)), 12);
+        defs.addView(bold(getString(R.string.definitions), 16.5f, R.color.ink));
+        defs.addView(ui.text(getString(R.string.definitions_age, ago(about.optLong("time") * 1000)), 13.5f, R.color.dim));
+        LinearLayout numbers = ui.row();
+        number(numbers, counts.optInt("sha256") + counts.optInt("sha1") + counts.optInt("md5"), R.string.n_files, R.color.bad);
+        number(numbers, counts.optInt("sites"), R.string.n_sites, R.color.info);
+        number(numbers, counts.optInt("holes"), R.string.n_holes, R.color.warn);
+        add(defs, numbers, 14);
+        add(defs, button(busy ? R.string.scanning : R.string.update_definitions, false, () -> away(() -> Defs.update(this) ? R.string.new_definitions : R.string.up_to_date)), 16);
+    }
+
+    private void number(LinearLayout row, int count, int name, int color) {
+        LinearLayout box = ui.column();
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(ui.rounded(tint(color), 14));
+        box.setPadding(ui.dp(4), ui.dp(11), ui.dp(4), ui.dp(10));
+        for (TextView view : new TextView[] {bold(java.text.NumberFormat.getIntegerInstance().format(count), 16.5f, color), ui.text(getString(name), 12, R.color.dim)}) {
+            view.setGravity(Gravity.CENTER);
+            box.addView(view);
+        }
+        LinearLayout.LayoutParams params = Ui.fill();
+        if (row.getChildCount() > 0) params.setMarginStart(ui.dp(8));
+        row.addView(box, params);
     }
 
     private interface Task {
