@@ -109,7 +109,7 @@ def main():
     # ---- Sites, for IngUn Browser ----
     run("--update-definitions")
     web = load("web.json")
-    check("the browser gets the rules for sites that pretend", web["strict"] is False and any("kasikornbank.com" in b["sites"] for b in web["brands"]))
+    check("the browser gets the rules for sites that pretend", web["strict"] is False and web["brands"][0]["sites"][0] == "kasikornbank.com")
     (downloads / "ใบเสร็จ.pdf.exe").write_bytes(b"MZ" + bytes(200))
     code, lines = run("--check", "--take", downloads / "ใบเสร็จ.pdf.exe")
     check("a suspicious download stays", lines[0]["result"] == "suspicious" and not lines[0]["taken"])
