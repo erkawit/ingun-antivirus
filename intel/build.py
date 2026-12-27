@@ -6,7 +6,7 @@
 OUT gets:
     malware.bin    hashes of malicious files, vulnerable drivers, and spying Android apps
     sites.bin      dangerous sites, in the format that IngUn Browser searches too
-    catalog.json   scan rules, and which versions of programs and systems have holes that are being used
+    catalog.json   scan rules, names that fake sites use (from web.json), and which versions of programs and systems have holes that are being used
     holes.json     every vulnerability known to be exploited (CISA KEV), for the list in the app
     news.json      headlines about security, with links to their sources
     definitions.json   names, sizes and SHA-256 of the above
@@ -480,6 +480,18 @@ def rules():
     return base64.b64encode("\n".join(lines).encode()).decode()
 
 
+def web_rules():
+    rules = json.loads((HERE / "web.json").read_text())
+    names = [*rules["lures"], *rules["hosts"], *rules["endings"], *rules["fine"]]
+    for brand in rules["brands"]:
+        assert set(brand) == {"name", "words", "titles", "sites"} and all(brand.values()), brand["name"]
+        assert all(re.fullmatch(r"[a-z0-9-]{3,}", word) for word in brand["words"]), brand["name"]
+        assert all(title == title.lower() and len(title) > 3 for title in brand["titles"]), brand["name"]
+        names += brand["sites"]
+    assert all(re.fullmatch(r"[a-z0-9.-]+(\.\*)?", name) for name in names)
+    return rules
+
+
 def main():
     options = argparse.ArgumentParser()
     options.add_argument("out", type=pathlib.Path)
@@ -494,7 +506,7 @@ def main():
     marks = options.sites.read_bytes() if options.sites and options.sites.exists() else sites(web)
     holes, catalog = vulnerabilities(web)
     counts |= {"sites": len(marks) // 5, "holes": len(holes), "rules": len(base64.b64decode(rules()).splitlines())}
-    catalog |= {"rules": rules(), "ends": json.loads((HERE / "ends.json").read_text())}
+    catalog |= {"web": web_rules(), "rules": rules(), "ends": json.loads((HERE / "ends.json").read_text())}
     write = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
     files = {"malware.bin": hashes, "sites.bin": marks, "catalog.json": write(catalog), "holes.json": write(holes), "news.json": write(news(web))}
     listed = []

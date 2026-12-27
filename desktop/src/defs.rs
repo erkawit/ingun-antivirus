@@ -5,11 +5,13 @@
 //! signature (`signed.rs`), and never go back to older ones.
 
 use crate::{
-    fetch, files,
+    fetch, files, lookalike,
     rules::Rules,
+    settings::Settings,
     signed::{self, By},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -23,6 +25,7 @@ macro_rules! packed {
 const PACKED: &[(&str, &[u8])] = packed!["malware.bin", "sites.bin", "catalog.json", "holes.json", "news.json", "definitions.json"];
 const LIST: &str = "definitions.json";
 const SIGNED: &str = "definitions.signed";
+const WEB: &str = "web.json";
 /// Definitions from later than this are a mistake or a trick: nothing could ever replace them.
 const AHEAD: u64 = 2 * 24 * 3600;
 /// The layout of the files that this program can read.
@@ -65,8 +68,40 @@ pub fn read(name: &str) -> Vec<u8> {
     fs::read(folder().join(name)).unwrap_or_else(|_| packed(name).to_vec())
 }
 
+/// The rules for sites that pretend to be others, with how strict the user wants them.
+fn web() -> Value {
+    let part = |catalog: &[u8]| serde_json::from_slice::<Value>(catalog).ok().map(|mut c| c["web"].take()).filter(Value::is_object);
+    // Definitions from before there were such rules have none.
+    let mut rules = part(&read("catalog.json")).or_else(|| part(packed("catalog.json"))).unwrap_or_else(|| json!({}));
+    rules["strict"] = Settings::load().strict.into();
+    rules
+}
+
+/// Whether a site pretends to be another: whose name it uses, and the real address.
+pub fn imitates(host: &str) -> Option<(String, String)> {
+    let rules: lookalike::Rules = serde_json::from_value(web()).ok()?;
+    match rules.name(host)? {
+        lookalike::Reason::Fake(name, real) => Some((name, real)),
+        _ => None,
+    }
+}
+
+/// Leaves the rules where IngUn Browser reads them.
+pub fn share() {
+    let rules = web();
+    if files::load::<Value>(WEB) != rules {
+        files::save(WEB, &rules);
+    }
+}
+
 /// Puts the files of the program in the folder, unless newer ones are there already.
 pub fn unpack() -> io::Result<()> {
+    let done = unpack_files();
+    share();
+    done
+}
+
+fn unpack_files() -> io::Result<()> {
     let mine: About = serde_json::from_slice(packed(LIST)).unwrap_or_default();
     let there = about();
     let whole = there.format == FORMAT && there.files.iter().all(|f| folder().join(&f.name).metadata().is_ok_and(|m| m.len() == f.size));
@@ -134,6 +169,7 @@ fn update_from(base: &str, work: &Path) -> io::Result<bool> {
     // With its signature too, for the helper, which trusts no file of the user.
     files::write(&folder().join(SIGNED), &whole)?;
     files::write(&folder().join(LIST), text)?;
+    share();
     Ok(true)
 }
 
@@ -244,7 +280,7 @@ impl Knowledge {
 
     fn from(known: Vec<u8>, rules: &[u8]) -> Self {
         let known = Known::new(known).or_else(|| Known::new(packed("malware.bin").to_vec()));
-        let catalog = |text: &[u8]| serde_json::from_slice::<serde_json::Value>(text).ok().and_then(|c| Rules::new(c["rules"].as_str()?));
+        let catalog = |text: &[u8]| serde_json::from_slice::<Value>(text).ok().and_then(|c| Rules::new(c["rules"].as_str()?));
         let rules = catalog(rules).or_else(|| catalog(packed("catalog.json")));
         Self { known: known.expect("the program carries a list"), rules: rules.expect("the program carries rules") }
     }
@@ -300,8 +336,10 @@ mod tests {
     #[test]
     fn sites() {
         assert!(is_bad_site("threat.ingun.example") && is_bad_site("www.Threat.ingun.example."));
+        assert_eq!(imitates("kasikornbank-login.com").unwrap().1, "kasikornbank.com");
         for fine in ["ingun.example", "notthreat.ingun.example", "www.google.com", "github.com", "www.kasikornbank.com", "localhost"] {
             assert!(!is_bad_site(fine), "{fine}");
+            assert_eq!(imitates(fine), None);
         }
     }
 }

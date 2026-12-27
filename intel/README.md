@@ -21,6 +21,9 @@ release `definitions`, where the apps get them. `sign.py` signs their list, and 
 MalwareBazaar of abuse.ch can be added with the secret `ABUSE_CH_KEY`. Its terms ask for a paid subscription for commercial use,
 so it is off without a key.
 
+`web.json` holds the names that fake sites imitate, with the real sites. In the million most visited sites of CrUX it stops about
+120 with normal protection, nearly all of them real imitations. Check that again after a change.
+
 `rules.txt` holds the project's own rules for scripts, web shells, documents and shortcuts. `apps.json` says how programs are
 recognised on each system, and `ends.json` when each Windows build stops getting patches.
 

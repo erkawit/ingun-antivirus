@@ -78,6 +78,19 @@ final class Defs {
         }
     }
 
+    /** The rules for sites that pretend to be others, with how strict the user wants them. */
+    static JSONObject web(Context context) throws IOException {
+        JSONObject rules = about(read(context, "catalog.json")).optJSONObject("web");
+        // Definitions from before there were such rules have none.
+        if (rules == null) rules = about(asset(context, "catalog.json")).optJSONObject("web");
+        if (rules == null) throw new IOException("no rules for sites");
+        try {
+            return rules.put("strict", Store.of(context).getBoolean("strict", false));
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
     /** Fetches what changed since the last time. Returns whether anything was new. */
     static synchronized boolean update(Context context) throws IOException {
         // The first work after the installation can come before anything was looked at.

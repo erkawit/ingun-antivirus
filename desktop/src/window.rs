@@ -519,7 +519,7 @@ impl App {
             }
             "site" => {
                 let host = text("host");
-                self.say(&json!({"type": "site", "host": host, "bad": defs::is_bad_site(&host)}));
+                self.say(&json!({"type": "site", "host": host, "bad": defs::is_bad_site(&host), "like": defs::imitates(&host)}));
             }
             "open" => {
                 let url = text("url");
@@ -605,6 +605,9 @@ impl App {
         let Ok(new) = serde_json::from_value(all) else { return };
         let before = std::mem::replace(&mut settings, new);
         settings.save();
+        if before.strict != settings.strict {
+            defs::share();
+        }
         if before.guard != settings.guard {
             let on = settings.guard;
             if let Err(e) = platform::starts_with_system(on) {

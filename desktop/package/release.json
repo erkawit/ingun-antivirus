@@ -1,8 +1,23 @@
 {
- "version": "0.2.2",
+ "version": "0.3.0",
  "safe": "0.1.1",
  "notes": {
   "th": [
+   {
+    "title": "สแกนเว็บทุกครั้งที่เปิด",
+    "items": [
+     "ทำงานกับ IngUn Browser 0.7 ขึ้นไป กั้นเว็บที่แอบอ้างเป็นธนาคาร ขนส่ง หน่วยงานรัฐ และบริการดัง แม้ยังไม่มีในรายชื่อ พร้อมบอกที่อยู่ของเว็บจริง",
+     "กั้นหน้าเว็บที่หลอกให้รันคำสั่ง และหน้าที่ขอรหัสผ่านโดยไม่เข้ารหัส",
+     "ตรวจในเครื่องทั้งหมด ไม่ส่งที่อยู่เว็บไปที่ใด"
+    ]
+   },
+   {
+    "title": "โหมดเข้มงวด",
+    "items": [
+     "เปิดได้ในการตั้งค่า กั้นเว็บที่น่าสงสัยเล็กน้อย เว็บที่ไม่เข้ารหัส และไม่ให้ข้ามคำเตือนของเว็บในรายชื่ออันตราย",
+     "บนคอมพิวเตอร์กักกันไฟล์ดาวน์โหลดที่น่าสงสัยด้วย"
+    ]
+   },
    {
     "title": "จัดการไฟล์อันตรายได้จริง",
     "items": [
@@ -10,87 +25,30 @@
      "ลบไฟล์อันตรายและไฟล์น่าสงสัยได้ทันที ทั้งบนคอมพิวเตอร์และ Android",
      "บอกว่าไฟล์ใดยังรอจัดการ และแต่ละไฟล์ในประวัติถูกจัดการอย่างไร"
     ]
-   },
-   {
-    "title": "หน้าตาใหม่ทั้งแอป",
-    "items": [
-     "ออกแบบใหม่ทั้งบนมือถือและคอมพิวเตอร์ บอกสถานะเครื่องได้ในแวบเดียว",
-     "บนมือถือปุ่มเดียวตรวจทั้งแอปและไฟล์ในเครื่อง",
-     "ใช้พื้นที่เต็มหน้าต่างบนจอกว้างทุกหน้า"
-    ]
-   },
-   {
-    "title": "อุปกรณ์ภายนอก",
-    "items": [
-     "ตรวจ Thumbdrive, External Drive และแผ่นดิสก์ทันทีที่เสียบ เลือกให้ถามก่อนหรือปิดได้",
-     "หน้าสแกนแสดงทุกไดรฟ์ พื้นที่ว่าง และผลสแกนล่าสุด"
-    ]
-   },
-   {
-    "title": "สั่งสแกนได้เร็วขึ้น",
-    "items": [
-     "คลิกขวาที่ไดรฟ์หรือหน้าจอหลักของ Windows แล้วสแกนได้เลย",
-     "สแกนเองทุกวันหรือทุกสัปดาห์"
-    ]
-   },
-   {
-    "title": "ประวัติและการตั้งค่า",
-    "items": [
-     "หน้าประวัติบอกว่าตรวจอะไร พบอะไร และจัดการอย่างไร",
-     "เพิ่มโฟลเดอร์ที่เฝ้า โฟลเดอร์ที่ไม่ต้องตรวจ และแจ้งเฉพาะเรื่องสำคัญ"
-    ]
-   },
-   {
-    "title": "มือถือและ Linux",
-    "items": [
-     "Android ตรวจไฟล์ทั้งเครื่อง การ์ดหน่วยความจำ และไฟล์ที่ดาวน์โหลดใหม่ พร้อมกักกันและประวัติ",
-     "มีรุ่นสำหรับ Linux ทั้ง Intel/AMD และ ARM"
-    ]
    }
   ],
   "en": [
+   {
+    "title": "Every site is scanned",
+    "items": [
+     "With IngUn Browser 0.7 or later it stops sites that pretend to be banks, parcel services, authorities and well-known services, even before a list knows them, and names the real address",
+     "It stops pages that want you to run a command, and those that ask for a password without encryption",
+     "All of that happens on your device. No address is sent anywhere"
+    ]
+   },
+   {
+    "title": "Strict protection",
+    "items": [
+     "In the settings: also stops slightly doubtful sites and those without encryption, and allows no way past the list of dangerous sites",
+     "On computers it also quarantines suspicious downloads"
+    ]
+   },
    {
     "title": "Threats can really be removed",
     "items": [
      "It asks for administrator rights once, at the installation. Then threats in every folder can be quarantined and deleted",
      "Threats and suspicious files can be deleted at once, on computers and on Android",
      "It shows which files still wait for you, and the history says what became of each"
-    ]
-   },
-   {
-    "title": "A new look",
-    "items": [
-     "Redesigned on phones and computers, with the state of the device at a glance",
-     "On the phone, one button checks the apps and the files",
-     "Every page uses the whole window on wide screens"
-    ]
-   },
-   {
-    "title": "External devices",
-    "items": [
-     "Thumb drives, external drives and discs are checked when they are plugged in. It can also ask first or leave them alone",
-     "The scan page shows every drive, its free space and its last scan"
-    ]
-   },
-   {
-    "title": "Scans are closer at hand",
-    "items": [
-     "Right-click a drive or the Windows desktop to scan now",
-     "Scans by itself every day or every week"
-    ]
-   },
-   {
-    "title": "History and settings",
-    "items": [
-     "The history says what was checked, what was found and what was done",
-     "More folders to watch, folders to leave out, and only important messages"
-    ]
-   },
-   {
-    "title": "Phones and Linux",
-    "items": [
-     "On Android it checks all files, memory cards and new downloads, with quarantine and history",
-     "There is a version for Linux on Intel, AMD and ARM"
     ]
    }
   ]
