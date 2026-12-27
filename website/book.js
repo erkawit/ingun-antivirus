@@ -5,10 +5,10 @@ const $ = id => document.getElementById(id), root = document.documentElement, B 
 const store = (k, v) => { try { if (v === undefined) return localStorage[k]; localStorage[k] = v } catch {} };
 const { GROUPS, PAGES } = B;
 const BOOKS = [["manual", "คู่มือ", "Guide"], ["library", "คลังความรู้", "Knowledge"], ["source", "ซอร์สโค้ด", "Source"]];
-const DEVICES = [["windows", "Windows"], ["mac", "Mac"], ["android", "Android"]];
+const DEVICES = [["windows", "Windows"], ["mac", "Mac"], ["linux", "Linux"], ["android", "Android"]];
 const REPO = "https://github.com/erkawit/ingun-antivirus";
 let lang = store("lang") || (/^th/i.test(navigator.language) ? "th" : "en");
-let device = store("manualDevice"); if (!DEVICES.some(d => d[0] === device)) device = /Android/i.test(navigator.userAgent) ? "android" : /Mac/i.test(navigator.userAgent) ? "mac" : "windows";
+let device = store("manualDevice"); if (!DEVICES.some(d => d[0] === device)) device = /Android/i.test(navigator.userAgent) ? "android" : /Mac/i.test(navigator.userAgent) ? "mac" : /Linux/i.test(navigator.userAgent) ? "linux" : "windows";
 const read = new Set((store("manualRead") || "").split(",").filter(id => B.ticks && PAGES.slice(1).some(p => p.id === id)));
 let page = PAGES[0];
 const total = () => PAGES.length - 1; // the welcome page is not a chapter
