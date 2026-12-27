@@ -152,7 +152,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
     { id: "results", g: "use", mood: "wow",
       th: { t: "อ่านผลที่เจอ", s: "ดูป้ายก่อนว่าอันตรายหรือน่าสงสัย แล้วค่อยเลือกปุ่ม", b: `
 <figure class="pic" data-p="windows mac linux" data-shot="found" data-alt="ผลสแกนที่เจอสองรายการ (ข้อมูลตัวอย่าง)"></figure>
-<figure class="pic" data-p="android" data-shot="found" data-alt="ไฟล์ที่เจอในแท็บตรวจไฟล์ (ข้อมูลตัวอย่าง)"></figure>
+<figure class="pic" data-p="android" data-shot="found" data-alt="หน้าภาพรวมเมื่อเจอไฟล์สองรายการ กดดูรายการเพื่อจัดการ (ข้อมูลตัวอย่าง)"></figure>
 <h2>อันตราย กับ น่าสงสัย</h2>
 <div class="wide"><table><tr><th>ป้าย</th><th class="l">หมายความว่า</th><th class="l">ควรทำ</th></tr><tr><td><span class="tag bad">อันตราย</span></td><td class="l">ตรงกับไฟล์อันตรายที่มีคนรายงานไว้ หรือมีรูปแบบที่ไฟล์ปกติไม่มี</td><td class="l"><span data-p="windows mac linux">ย้ายไปกักกันหรือลบ</span><span data-p="android">ไฟล์ให้กักกันหรือลบ แอพให้ถอนการติดตั้ง</span></td></tr><tr><td><span class="tag ask">น่าสงสัย</span></td><td class="l">มีบางอย่างที่มัลแวร์ชอบใช้ แต่ไฟล์ดีก็อาจมี เช่น สคริปต์ของผู้ดูแลระบบ</td><td class="l">นึกก่อนว่าไฟล์นี้มาจากไหน ถ้าไม่รู้<span data-p="windows mac linux">ให้กักกันไว้ก่อน</span><span data-p="android">ให้กักกันไฟล์ หรือถอนแอพออก</span></td></tr></table></div>
 <h2>ปุ่มในแต่ละรายการ</h2>
@@ -165,7 +165,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <div class="warn"><div><b>ถ้าเคยเปิดไฟล์อันตรายไปแล้ว</b>ให้ตัดเน็ต กักกันไฟล์ สแกนทั้งเครื่อง แล้วเปลี่ยนรหัสผ่านสำคัญจากอุปกรณ์อื่น วิธีรับมือแต่ละชนิดอยู่ใน<a href="/library">คลังความรู้</a></div></div>` },
       en: { t: "Read the results", s: "Look at the label first: threat or suspicious. Then choose a button.", b: `
 <figure class="pic" data-p="windows mac linux" data-shot="found" data-alt="A scan that found two things (sample data)"></figure>
-<figure class="pic" data-p="android" data-shot="found" data-alt="Files that were found, on the files tab (sample data)"></figure>
+<figure class="pic" data-p="android" data-shot="found" data-alt="The overview after two files were found. Press Take a look to deal with them (sample data)"></figure>
 <h2>Threat or suspicious</h2>
 <div class="wide"><table><tr><th>Label</th><th class="l">What it means</th><th class="l">What to do</th></tr><tr><td><span class="tag bad">Threat</span></td><td class="l">It matches a malicious file that was reported, or has a pattern that harmless files do not have.</td><td class="l"><span data-p="windows mac linux">Quarantine or delete it</span><span data-p="android">Quarantine or delete a file, uninstall an app</span></td></tr><tr><td><span class="tag ask">Suspicious</span></td><td class="l">It does something malware likes to do, but a good file may do it too, such as an administrator’s script.</td><td class="l">Think about where it came from. If you do not know, <span data-p="windows mac linux">quarantine it</span><span data-p="android">quarantine the file or remove the app</span>.</td></tr></table></div>
 <h2>The buttons</h2>
@@ -211,6 +211,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <figure class="pic" data-p="android" data-shot="quarantine" data-alt="หน้าที่กักกัน (ข้อมูลตัวอย่าง)"></figure>
 <ul><li>{{คืนไฟล์}} คืนไปที่เดิม และแอพจะจำว่าไฟล์นี้ปลอดภัย ใช้เฉพาะเมื่อมั่นใจจริง ๆ</li><li>{{ลบถาวร}} เอาคืนไม่ได้แล้ว</li></ul><div class="warn"><div><b>ก่อนถอน IngUn Antivirus</b>ไฟล์ในที่กักกันจะหายไปพร้อมแอพ ถ้าอยากได้ไฟล์ไหนคืนให้กดคืนก่อน</div></div>
 <h2>ดูย้อนหลังในประวัติ</h2><p>{{เพิ่มเติม}} แล้ว {{ประวัติ}} บอกว่าตรวจอะไรเมื่อไร และพบอะไร</p>
+<figure class="pic" data-p="android" data-shot="history" data-alt="หน้าประวัติ (ข้อมูลตัวอย่าง)"></figure>
 <h2>แอพอันตรายต้องถอนการติดตั้ง</h2><p>Android ไม่ให้แอพหนึ่งย้ายหรือล็อกอีกแอพหนึ่งที่ติดตั้งแล้ว ให้กด {{ถอนการติดตั้ง}} ในรายการที่เจอ</p>
 <h2>ถ้าถอนไม่ออก</h2><ol class="steps"><li>เปิดการตั้งค่าของเครื่อง ไปที่การช่วยเหลือพิเศษ แล้วปิดสิทธิ์ของแอพนั้น</li><li>ค้นหาคำว่า <b>ผู้ดูแลอุปกรณ์</b> ในการตั้งค่า แล้วปิดแอพนั้นออก</li><li>กลับมากดถอนการติดตั้งอีกครั้ง ถ้ายังไม่ได้ ให้เปิดเครื่องในเซฟโหมดแล้วลองใหม่</li></ol>
 <div class="warn"><div><b>ถ้าเป็นแอพดูดเงิน</b>เปิดโหมดเครื่องบินทันที โทรหาธนาคารจากเครื่องอื่น แล้วค่อยถอนแอพ</div></div></div>` },
@@ -225,6 +226,7 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
 <figure class="pic" data-p="android" data-shot="quarantine" data-alt="The quarantine page (sample data)"></figure>
 <ul><li>{{Restore}} puts the file back where it was, and the app remembers it as fine. Use it only when you are sure.</li><li>{{Delete}} cannot be undone.</li></ul><div class="warn"><div><b>Before you remove IngUn Antivirus</b>Files in quarantine go with the app. Restore those you want to keep first.</div></div>
 <h2>Look back in the history</h2><p>{{More}}, then {{History}}, says what was checked and when, and what was found.</p>
+<figure class="pic" data-p="android" data-shot="history" data-alt="The history page (sample data)"></figure>
 <h2>Dangerous apps have to be uninstalled</h2><p>Android does not let one app move or lock another that is installed. Press {{Uninstall}} on what was found.</p>
 <h2>If it will not uninstall</h2><ol class="steps"><li>Open the device settings, go to Accessibility and turn that app off.</li><li>Search the settings for <b>device admin</b> and turn that app off there too.</li><li>Uninstall again. If it still refuses, start the device in safe mode and retry.</li></ol>
 <div class="warn"><div><b>If it is a banking scam app</b>Turn on airplane mode at once, call your bank from another phone, and then remove the app.</div></div></div>` } },
@@ -264,11 +266,9 @@ ${READY ? "" : `<div class="warn"><div><b>The app is still being tested</b>This 
     { id: "news", g: "use", mood: "happy",
       th: { t: "ข่าวไอที", s: "หัวข้อข่าวความปลอดภัยทั้งไทยและต่างประเทศ", b: `
 <h2>อ่านข่าว</h2><p>หน้า {{ข่าวไอที}} รวมหัวข้อจากแหล่งข่าวความปลอดภัย<span data-p="windows mac linux"> เลือกได้ระหว่าง {{ข่าวไทย}} และ {{ข่าวต่างประเทศ}}</span> กดหัวข้อที่สนใจ แล้วเว็บต้นทางจะเปิดในเบราว์เซอร์ของคุณ</p>
-<figure class="pic" data-p="android" data-shot="news" data-alt="หน้าข่าวไอที หัวข้อเปลี่ยนไปทุกวัน"></figure>
 <h2>ข่าวมาจากไหน</h2><p>หัวข้อข่าวมากับฐานข้อมูลของแอพ แอพจึงไม่ได้ติดต่อสำนักข่าวเองจนกว่าคุณจะกดเปิดข่าว ถ้ายังไม่มีข่าว ให้กด {{อัปเดตฐานข้อมูล}} ในหน้าอัปเดต</p>` },
       en: { t: "Security news", s: "Security headlines in Thai and English.", b: `
 <h2>Read the news</h2><p><span data-p="windows mac linux">{{Security news}}</span><span data-p="android">{{News}}</span> gathers headlines from security sources.<span data-p="windows mac linux"> Switch between {{Thai}} and {{English}}.</span> Press one to open it at its source, in your browser.</p>
-<figure class="pic" data-p="android" data-shot="news" data-alt="The news page. Headlines change every day"></figure>
 <h2>Where the headlines come from</h2><p>They arrive with the definitions, so the app does not contact any news site until you open a story. If the page is empty, press {{Update definitions}} on the updates page.</p>` } },
 
     { id: "update", g: "more", mood: "wink",
