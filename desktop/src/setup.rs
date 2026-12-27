@@ -4,7 +4,10 @@
 //! window to do the actual work (`package/windows.iss`). On macOS the app shows these screens when it is opened
 //! from the disk image, and copies itself to Applications.
 
-use crate::window::{HOME, page};
+use crate::{
+    helper,
+    window::{HOME, page},
+};
 use serde_json::{Value, json};
 use std::{io, path::PathBuf, time::Duration};
 use tao::{
@@ -118,7 +121,7 @@ pub fn run(arguments: &[String]) {
                 match command["c"].as_str().unwrap_or_default() {
                     "ready" => {
                         say(&json!({
-                            "type": "start", "version": env!("CARGO_PKG_VERSION"), "system": std::env::consts::OS, "updating": plan.old, "auto": auto,
+                            "type": "start", "version": env!("CARGO_PKG_VERSION"), "system": std::env::consts::OS, "updating": plan.old, "auto": auto, "rights": helper::is_ready(),
                             "options": !cfg!(target_os = "macos"), "folder": plan.folder, "everyone": plan.everyone,
                         }));
                         window.set_visible(true);
@@ -145,6 +148,16 @@ pub fn run(arguments: &[String]) {
                                 std::thread::sleep(Duration::from_millis(800));
                             }
                             let done = system::install(&plan, &|percent| drop(proxy.send_event(Msg::Say(json!({"type": "progress", "percent": percent})))));
+                            if let Ok(program) = &done
+                                && !cfg!(target_os = "linux")
+                                && !helper::is_ready()
+                            {
+                                // Now, once, and not when the first threat is found. The app works without it too.
+                                let _ = proxy.send_event(Msg::Say(json!({"type": "asking"})));
+                                if let Err(e) = helper::ask(program) {
+                                    eprintln!("no rights: {e}");
+                                }
+                            }
                             let _ = proxy.send_event(Msg::Say(match done {
                                 Ok(program) => json!({"type": "done", "program": program}),
                                 Err(e) => json!({"type": "failed", "why": e.to_string(), "blocked": e.kind() == io::ErrorKind::PermissionDenied}),

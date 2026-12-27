@@ -2,7 +2,7 @@
 //! of the system. They are processes of their own, so nothing of them stays in memory once they are closed.
 
 use crate::{
-    alerts, defs, files, guard, health, platform, quarantine,
+    alerts, defs, files, guard, health, helper, platform, quarantine,
     scan::{self, Finding, Progress, Scanner},
     settings::{self, Settings},
     targets,
@@ -458,28 +458,45 @@ impl App {
                 settings::forget();
                 self.say(&json!({"type": "state", "state": state()}));
             }
-            "take" => {
+            what @ ("take" | "delete") => {
                 let Ok(finding) = serde_json::from_value::<Finding>(command["finding"].clone()) else { return };
+                let delete = what == "delete";
                 self.away(move || {
-                    let done = quarantine::take(&finding);
+                    let done = if delete { quarantine::delete(&finding) } else { quarantine::take(&finding).map(drop) };
                     if let Err(e) = &done {
-                        eprintln!("could not move {}: {e}", finding.path.display());
+                        eprintln!("could not {} {}: {e}", if delete { "delete" } else { "move" }, finding.path.display());
                     }
-                    json!({"type": "taken", "path": finding.path, "ok": done.is_ok()})
+                    if done.as_ref().is_err_and(|e| matches!(quarantine::reason(e), "gone" | "changed")) {
+                        settings::note("gone", &finding.name, &finding.path.to_string_lossy());
+                    }
+                    json!({"type": "handled", "path": finding.path, "delete": delete, "why": done.err().map(|e| quarantine::reason(&e))})
                 });
             }
+            // The system asks for the password in a window of its own.
+            "allow" => self.away(|| {
+                let done = platform::own().and_then(|own| helper::ask(&own));
+                if let Err(e) = &done {
+                    eprintln!("no rights: {e}");
+                }
+                json!({"type": "allowed", "ok": done.is_ok(), "state": state()})
+            }),
+            "disallow" => self.away(|| {
+                let done = helper::ask_to_remove();
+                json!({"type": "allowed", "ok": done.is_ok(), "state": state()})
+            }),
             "trust" => {
                 let mut settings = Settings::load();
                 let hash = text("sha256");
                 if hash.len() == 64 && !settings.trusted.contains(&hash) {
                     settings.trusted.push(hash);
                     settings.save();
+                    settings::note("trusted", &text("name"), &text("path"));
                 }
             }
             "restore" | "erase" => {
                 let (id, back) = (text("id"), command["c"] == "restore");
-                let done = if back { quarantine::restore(&id).map(drop) } else { quarantine::erase(&id) };
-                self.say(&json!({"type": "done", "what": command["c"], "ok": done.is_ok()}));
+                let done = if back { quarantine::restore(&id) } else { quarantine::erase(&id).map(|()| PathBuf::new()) };
+                self.say(&json!({"type": "done", "what": command["c"], "ok": done.is_ok(), "path": done.unwrap_or_default()}));
                 self.say(&json!({"type": "state", "state": state()}));
             }
             "set" => self.set(&text("key"), &command["value"]),
@@ -619,6 +636,26 @@ fn pick(window: &Window, folder: bool) -> Option<PathBuf> {
     if folder { dialog.pick_folder() } else { dialog.pick_file() }
 }
 
+/// Findings that nobody has dealt with, if their files are still there.
+fn waiting() -> Vec<Finding> {
+    let mut all: Vec<Finding> = Vec::new();
+    for event in settings::history() {
+        match event.what.as_str() {
+            "scan" | "found" => {
+                let new: Vec<Finding> = event.more["findings"].as_array().into_iter().flatten().filter_map(|f| serde_json::from_value(f.clone()).ok()).collect();
+                all.retain(|f| new.iter().all(|n| n.path != f.path));
+                // Without the hash nobody knows whether it is still the same file.
+                all.extend(new.into_iter().filter(|f| !f.sha256.is_empty()));
+            }
+            "quarantined" | "deleted" | "restored" | "trusted" | "gone" => all.retain(|f| f.path != std::path::Path::new(&event.path)),
+            _ => {}
+        }
+    }
+    let settings = Settings::load();
+    all.retain(|f| !settings.trusted.contains(&f.sha256) && !settings.is_excluded(&f.path) && f.path.is_file());
+    all
+}
+
 /// All that the page shows.
 fn state() -> Value {
     let release: Release = files::load(update::FILE);
@@ -629,12 +666,14 @@ fn state() -> Value {
         "system": std::env::consts::OS,
         "settings": Settings::load(),
         "guard": guard::is_running(),
+        "rights": {"ready": helper::is_ready(), "ours": helper::is_ours()},
         "definitions": {"version": about.version, "time": about.time, "counts": about.counts},
         "checked": files::load::<guard::Diary>(guard::DIARY).definitions,
         "last": files::load::<Value>("last.json"),
         "health": files::load::<Value>(health::FILE),
         "quarantine": quarantine::list(),
         "history": settings::history(),
+        "waiting": waiting(),
         "release": if release.is_new() && release.asset().is_some() {
             json!({"version": release.version, "date": release.date, "notes": release.notes, "urgent": release.is_urgent(), "size": release.asset().map_or(0, |a| a.size), "ready": ready, "seen": files::load::<String>(SEEN) == release.version})
         } else {

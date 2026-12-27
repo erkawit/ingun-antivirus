@@ -1,6 +1,6 @@
 //! Keeps threats where they can do no harm, until the user deletes them or takes them back.
 
-use crate::{files, platform, scan::Finding, settings};
+use crate::{files, helper, platform, scan::Finding, settings};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
@@ -55,17 +55,7 @@ pub fn take(finding: &Finding) -> io::Result<Item> {
     let id = (0..).map(|n| format!("{:x}-{n}", files::now())).find(|id| !place(id).exists()).unwrap_or_default();
     let kept = place(&id);
     let size = copy(&finding.path, &kept).inspect_err(|_| drop(fs::remove_file(&kept)))?;
-    let ended = platform::end_programs(&finding.path);
-    let mut removed = remove(&finding.path);
-    // Windows lets go of the file of an ended program after a moment.
-    for _ in 0..if ended > 0 { 10 } else { 3 } {
-        if removed.is_ok() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(200));
-        removed = remove(&finding.path);
-    }
-    if let Err(e) = removed {
+    if let Err(e) = remove(&finding.path) {
         let _ = fs::remove_file(kept);
         return Err(e);
     }
@@ -76,14 +66,55 @@ pub fn take(finding: &Finding) -> io::Result<Item> {
     Ok(item)
 }
 
+/// Deletes a file that was found, without keeping a copy. A program that runs from it is ended first.
+pub fn delete(finding: &Finding) -> io::Result<()> {
+    // Another file may have taken its place since the scan.
+    if !finding.sha256.is_empty() && files::sha256(&finding.path)? != finding.sha256 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "this is no longer the file that was found"));
+    }
+    remove(&finding.path)?;
+    settings::note("deleted", &finding.name, &finding.path.to_string_lossy());
+    Ok(())
+}
+
+/// Why something did not work, in a word that the window has a text for.
+pub fn reason(e: &io::Error) -> &'static str {
+    match e.kind() {
+        io::ErrorKind::PermissionDenied if !helper::is_ready() => "rights",
+        io::ErrorKind::NotFound => "gone",
+        io::ErrorKind::InvalidData => "changed",
+        io::ErrorKind::ReadOnlyFilesystem => "readonly",
+        _ => "failed",
+    }
+}
+
+/// Ends the programs that run from a file and deletes it, with the rights of the administrator if it needs them.
 fn remove(path: &Path) -> io::Result<()> {
+    let ended = platform::end_programs(path);
+    let mut removed = unlink(path);
+    // Windows lets go of the file of an ended program after a moment.
+    for _ in 0..if ended > 0 { 10 } else { 3 } {
+        match &removed {
+            Err(e) if ended > 0 || e.kind() != io::ErrorKind::PermissionDenied => {}
+            _ => break,
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        removed = unlink(path);
+    }
+    match removed {
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied && helper::is_ready() => helper::delete(path).inspect_err(|e| eprintln!("the helper could not delete {}: {e}", path.display())),
+        other => other,
+    }
+}
+
+fn unlink(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
-        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
+        Err(e) if cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied => {
             // Files that are marked as read-only cannot be deleted on Windows.
             let mut rights = path.metadata()?.permissions();
             #[allow(clippy::permissions_set_readonly_false)]
             rights.set_readonly(false);
-            fs::set_permissions(path, rights)?;
+            fs::set_permissions(path, rights).map_err(|_| e)?;
             fs::remove_file(path)
         }
         other => other,
@@ -97,16 +128,24 @@ pub fn restore(id: &str) -> io::Result<PathBuf> {
     let at = items.iter().position(|i| i.id == id).ok_or(io::ErrorKind::NotFound)?;
     let item = &items[at];
     let wanted = &item.finding.path;
-    let folder = wanted.parent().filter(|p| p.is_dir()).map_or_else(files::user, Path::to_path_buf);
     let name = wanted.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let target = (0..).map(|n| folder.join(if n == 0 { name.clone() } else { format!("{n}-{name}") })).find(|p| !p.exists()).unwrap_or_default();
+    let free = |folder: &Path| (0..).map(|n| folder.join(if n == 0 { name.clone() } else { format!("{n}-{name}") })).find(|p| !p.exists()).unwrap_or_default();
+    let mut target = free(wanted.parent().filter(|p| p.is_dir()).unwrap_or(&files::user()));
     // Before the file is there, so that the guard does not take it again.
     let mut settings = settings::Settings::load();
     if !settings.trusted.contains(&item.finding.sha256) {
         settings.trusted.push(item.finding.sha256.clone());
         settings.save();
     }
-    copy(&place(id), &target)?;
+    if let Err(e) = copy(&place(id), &target) {
+        let _ = fs::remove_file(&target);
+        // The helper only deletes. What came from a folder of the administrator goes to the folder of the user.
+        if e.kind() != io::ErrorKind::PermissionDenied {
+            return Err(e);
+        }
+        target = free(&files::user());
+        copy(&place(id), &target).inspect_err(|_| drop(fs::remove_file(&target)))?;
+    }
     settings::note("restored", &item.finding.name, &target.to_string_lossy());
     let _ = fs::remove_file(place(id));
     items.remove(at);

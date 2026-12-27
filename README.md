@@ -69,6 +69,14 @@ of a download starts `IngUnAntivirus.exe --scan FILE`, and on macOS it opens the
 `MainActivity` and asks the content provider
 `com.ingun.antivirus.guard`.
 
+### Rights of the administrator
+
+The app runs with the rights of the user. Only `desktop/src/helper.rs` has more: a copy of the program where only the administrator
+can write, which the user allows once, at the installation. It deletes one file and ends: as a service that the app starts
+(Windows), through launchd (macOS) or polkit (Linux, where the packages bring it). Any program of the user can ask it, so it scans the
+file itself, with signed definitions, follows no links, and deletes nothing that is not a threat or suspicious. The copy stays the
+same when the app is updated. Raise `VERSION` there when it has to change too, and the app asks for the rights again.
+
 ### Releases and updates
 
 Set the version in `desktop/Cargo.toml` and `android/app/build.gradle`, and describe it in `desktop/package/release.json` in Thai

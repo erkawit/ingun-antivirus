@@ -23,6 +23,7 @@ let site = null;
 let drives = null;          // the drives of the computer, once they are known
 let sort = '';              // which events of the history are shown
 let events = 40;
+let waited = new Map();     // findings that wait for the user, by their path
 
 const thai = () => state?.settings.lang !== 'en';
 const t = key => TEXT[key]?.[thai() ? 0 : 1] ?? key;
@@ -54,11 +55,11 @@ function toast(text) {
   toast.timer = setTimeout(() => $('toast').classList.remove('on'), 4000);
 }
 // Asks once more before something that cannot be undone.
-const sure = (text, run) => button(text, e => {
+const sure = (text, run, props = {}, look = 'small') => button(text, e => {
   if (e.target.dataset.armed) return run();
   e.target.dataset.armed = '1';
   e.target.textContent = t('sure');
-}, 'small');
+}, look, props);
 
 function ago(time) {
   if (!time) return t('never');
@@ -101,6 +102,7 @@ function draw() {
 function go(to) {
   if (!PAGES.includes(to)) return;
   page = to;
+  if (!scan || scan.ended) for (const f of [...waited.values()].filter(f => !open(f))) waited.delete(f.path);
   site = null;
   draw();
   $('page').scrollTop = 0;
@@ -114,6 +116,7 @@ function go(to) {
 function look() { checking = true; draw(); post('health'); }
 
 // ---- Pages ----
+const group = (title, ...rows) => el('section', { className: 'group' }, el('h2', {}, title), el('div', { className: 'card rows' }, rows.flat()));
 // The logo with a ring that says how things are. It goes around during a scan.
 const ring = busy => el('div', { className: 'ring' + (busy ? ' busy' : '') }, el('img', { src: 'logo.png', alt: '' }));
 
@@ -121,75 +124,80 @@ const DRAW = {
   home() {
     const wrong = problems();
     const last = state.last?.time;
-    const [tone, sign, title, note] = !state.guard ? ['warn', 'warn', 'off', 'offNote'] : wrong ? ['warn', 'warn', 'attention', 'attentionNote'] : !last ? ['warn', 'scan', 'neverScanned', 'neverNote'] : ['good', 'check', 'safe', 'safeNote'];
+    const left = state.waiting.filter(open).length;
+    const [tone, sign, title, note] = !state.guard ? ['warn', 'warn', 'off', 'offNote'] : left ? ['bad', 'warn', 'waitingState', 'waitingNote'] : wrong ? ['warn', 'warn', 'attention', 'attentionNote'] : !last ? ['warn', 'scan', 'neverScanned', 'neverNote'] : ['good', 'check', 'safe', 'safeNote'];
     const fact = (name, value, to, sign, tint) => el('button', { className: 'card', onclick: () => go(to) }, icon(sign, 'chip ' + tint), el('span', {}, t(name)), el('b', {}, value));
     const s = state.settings;
     const guard = (name, sign, on) => el('button', { className: 'row', onclick: () => go('settings') }, icon(sign, on ? 'good' : 'unknown'), el('div', { className: 'body' }, el('b', {}, t(name))), el('span', { className: 'tag' + (on ? ' good' : '') }, t(on ? 'isOn' : 'plan_off')));
     const address = el('input', { type: 'text', id: 'site', spellcheck: false, placeholder: 'https://', ariaLabel: t('checkSite'), value: site?.text || '' });
     const answer = site && (site.bad === undefined ? ['warn', t('siteWrong')] : site.bad ? ['bad', `${site.host} ${t('siteBad')}`] : ['good', `${site.host} ${t('siteFine')}`]);
-    return [
+    const lately = [...state.history].reverse().slice(0, 5);
+    return [el('div', { className: 'split' }, el('div', { className: 'main' },
       el('section', { className: 'card hero ' + tone }, ring(), el('div', {},
         el('span', { className: 'mark ' + tone }, icon(sign), t(state.guard ? 'watching' : 'notWatching')),
         el('h1', {}, t(title)), el('p', { className: 'note' }, t(note)),
         el('div', { className: 'acts' },
           !state.guard && button(t('turnOn'), () => post('set', { key: 'guard', value: true }), 'go'),
-          state.guard && wrong > 0 && button(t('look'), () => go('holes'), 'go'),
-          button(t('quick'), () => post('scan', { kind: 'quick' }), state.guard && !wrong ? 'go' : ''),
+          state.guard && !left && wrong > 0 && button(t('look'), () => go('holes'), 'go'),
+          button(t('quick'), () => post('scan', { kind: 'quick' }), state.guard && !wrong && !left ? 'go' : ''),
           button(t('full'), () => post('scan', { kind: 'full' }))))),
       state.release && card(),
+      waiting(), rights(),
       el('div', { className: 'facts' },
         fact('lastScan', ago(last), 'scan', 'scan', 'info'), fact('definitions', ago(state.definitions.time), 'update', 'update', 'good'),
         fact('openHoles', state.health?.checks ? wrong ? `${wrong} ${t('items')}` : t('none') : t('never'), 'holes', 'holes', wrong ? 'warn' : 'good'), fact('inQuarantine', state.quarantine.length || t('none'), 'quarantine', 'quarantine', 'info')),
+      lately.length > 0 && el('section', { className: 'group' }, el('div', { className: 'head' }, el('h2', {}, t('recent')), button(t('allHistory'), () => go('history'), 'small')), el('div', { className: 'card rows' }, lately.map(e => historyRow(e, true))))),
+      el('div', { className: 'side' },
       el('section', { className: 'card site' }, el('b', {}, t('checkSite')), el('p', { className: 'note' }, t('checkSiteNote')),
         el('form', { className: 'line', onsubmit: e => { e.preventDefault(); askSite(address.value); } }, address, button(t('check'), () => {})),
         answer && el('p', { className: 'answer ' + answer[0], role: 'status' }, answer[1])),
-      el('h2', {}, t('byItself')),
-      el('section', { className: 'card rows' }, guard('b_files', 'load', state.guard), guard('b_drives', 'external', state.guard && s.drives !== 'off'), guard('b_plan', 'scan', state.guard && s.plan !== 'off'), guard('b_sites', 'holes', s.browser)),
+      group(t('byItself'), guard('b_files', 'load', state.guard), guard('b_drives', 'external', state.guard && s.drives !== 'off'), guard('b_plan', 'scan', state.guard && s.plan !== 'off'), guard('b_sites', 'holes', s.browser)))),
     ];
   },
 
   scan() {
     if (scan && !scan.ended) {
-      return [el('h1', { style: 'margin-bottom:16px' }, `${t('scanning')}: ${what(scan)}`), el('section', { className: 'card work' }, ring(true), el('div', { className: 'body' },
+      return [el('h1', {}, `${t('scanning')}: ${what(scan)}`), el('section', { className: 'card work' }, ring(true), el('div', { className: 'body' },
         el('span', { className: 'note' }, t('checkedFiles')), el('div', { className: 'big' }, `${number(scan.files)} ${t('files')}`),
         el('div', { className: 'bar' }, el('i')), el('p', { className: 'where' }, '\u200e' + scan.current),
         el('div', { style: 'margin-top:16px' }, button(t('stop'), () => post('stop'))))), results()];
     }
     const pick = el('section', { className: 'card pick' }, button(t('file'), () => post('scan', { kind: 'file' })), button(t('folder'), () => post('scan', { kind: 'folder' })), el('span', { className: 'note' }, t('drop')));
     const choose = (name, sign) => el('button', { className: 'card', onclick: () => post('scan', { kind: name }) }, icon(sign), el('span', {}, el('b', {}, t(name)), el('span', { className: 'note' }, t(name + 'Note'))));
-    const kinds = [el('div', { className: 'kinds' }, choose('quick', 'scan'), choose('full', 'full')), drivesList(), pick];
-    if (!scan) return [el('h1', { style: 'margin-bottom:16px' }, t('scan')), ...kinds, state.last?.time && el('p', { className: 'note', style: 'margin-top:14px' }, `${t('lastScan')}: ${t(state.last.kind)}, ${ago(state.last.time)}, ${number(state.last.files)} ${t('files')}`)];
+    const kinds = [el('div', { className: 'kinds' }, choose('quick', 'scan'), choose('full', 'full')), pick, drivesList()];
+    if (!scan) return [el('h1', {}, t('scan')), waiting(), ...kinds, state.last?.time && el('p', { className: 'note' }, `${t('lastScan')}: ${t(state.last.kind)}, ${ago(state.last.time)}, ${number(state.last.files)} ${t('files')}`)];
     const found = scan.findings.length;
     return [
-      el('section', { className: 'card hero ' + (found ? 'bad' : scan.stopped ? 'warn' : 'good'), style: 'margin-bottom:14px' }, ring(), el('div', {},
+      el('section', { className: 'card hero ' + (found ? 'bad' : scan.stopped ? 'warn' : 'good') }, ring(), el('div', {},
         el('span', { className: 'mark ' + (found ? 'bad' : scan.stopped ? 'warn' : 'good') }, icon(found || scan.stopped ? 'warn' : 'check'), what(scan)),
         el('h1', {}, found ? `${t('foundCount')} ${found} ${t('items')}` : t(scan.stopped ? 'stopped' : 'clean')),
         el('p', { className: 'note' }, `${t('checkedFiles')} ${number(scan.files)} ${t('files')} · ${scan.seconds} ${t('seconds')}`, scan.skipped ? ` · ${number(scan.skipped)} ${t('files')} ${t('skipped')}` : ''),
-        scan.findings.filter(open).length > 1 && el('div', { className: 'acts' }, button(t('takeAll'), () => scan.findings.filter(open).forEach(finding => take(finding)), 'go')))),
+        scan.findings.filter(open).length > 1 && el('div', { className: 'acts' }, forAll(scan.findings.filter(open))))),
       results(), el('h2', {}, t('again')), ...kinds,
     ];
   },
 
   quarantine() {
     return [
-      el('div', { className: 'head' }, el('div', {}, el('h1', {}, t('quarantine')), el('p', { className: 'note' }, t('quarantineNote')))),
-      el('section', { className: 'card rows' }, state.quarantine.length ? [...state.quarantine].reverse().map(q => el('div', { className: 'row' }, icon('quarantine', 'bad'),
+      el('div', { className: 'head' }, el('div', {}, el('h1', {}, t('quarantine')), el('p', { className: 'note' }, t('quarantineNote'))), state.quarantine.length > 1 && sure(t('eraseAll'), () => state.quarantine.forEach(q => post('erase', { id: q.id })))),
+      el('section', { className: 'card rows' + (state.quarantine.length > 1 ? ' tiles' : '') }, state.quarantine.length ? [...state.quarantine].reverse().map(q => el('div', { className: 'row' }, icon('quarantine', 'bad'),
         el('div', { className: 'body' }, el('b', {}, base(q.path)), el('p', { className: 'note' }, `${q.name} · ${ago(q.time)}`), el('p', { className: 'note' }, q.path)),
         el('div', { className: 'acts' }, sure(t('restore'), () => post('restore', { id: q.id })), sure(t('erase'), () => post('erase', { id: q.id }))))) : el('p', { className: 'empty' }, t('emptyQuarantine'))),
     ];
   },
 
   history() {
-    const sorts = { '': () => true, found: e => ['found', 'quarantined', 'restored', 'deleted'].includes(e.what), scans: e => e.what === 'scan', news: e => ['definitions', 'app'].includes(e.what) };
+    const sorts = { '': () => true, found: e => ['found', 'quarantined', 'restored', 'deleted', 'trusted', 'gone'].includes(e.what) || e.what === 'scan' && e.path !== '0', scans: e => e.what === 'scan', news: e => ['definitions', 'app'].includes(e.what) };
     const all = [...state.history].reverse(), shownEvents = all.filter(sorts[sort]);
     const choose = name => el('button', { ariaPressed: sort === name, onclick: () => { sort = name; events = 40; draw(); } }, `${t(name ? 'f_' + name : 'all')} ${number(all.filter(sorts[name]).length)}`);
     const count = what => all.filter(e => e.what === what).length;
     return [
       el('div', { className: 'head' }, el('div', {}, el('h1', {}, t('history')), el('p', { className: 'note' }, t('historyNote'))), all.length ? sure(t('forget'), () => post('forget')) : null),
-      el('div', { className: 'counts', style: 'margin:0 auto 14px' }, [['scan', 'n_scans'], ['found', 'n_found'], ['quarantined', 'n_taken'], ['deleted', 'n_deleted']].map(([what, name]) => el('div', { className: 'card' }, el('b', {}, number(count(what))), el('span', {}, t(name))))),
+      waiting(),
+      el('div', { className: 'counts' }, [['scan', 'n_scans'], ['found', 'n_found'], ['quarantined', 'n_taken'], ['deleted', 'n_deleted']].map(([what, name]) => el('div', { className: 'card' }, el('b', {}, number(what === 'found' ? state.waiting.filter(open).length : count(what))), el('span', {}, t(name))))),
       el('div', { className: 'tabs' }, Object.keys(sorts).map(choose)),
-      el('section', { className: 'card rows' }, shownEvents.length ? shownEvents.slice(0, events).map(historyRow) : el('p', { className: 'empty' }, t('noHistory'))),
-      shownEvents.length > events && el('p', { style: 'margin-top:14px;text-align:center' }, button(t('more'), () => { events += 100; draw(); })),
+      el('section', { className: 'card rows' }, shownEvents.length ? shownEvents.slice(0, events).map(e => historyRow(e)) : el('p', { className: 'empty' }, t('noHistory'))),
+      shownEvents.length > events && el('p', { style: 'text-align:center' }, button(t('more'), () => { events += 100; draw(); })),
     ];
   },
 
@@ -205,7 +213,7 @@ const DRAW = {
     return [
       el('div', { className: 'head' }, el('div', {}, el('h1', {}, t('news')), el('p', { className: 'note' }, t('newsNote')))),
       el('div', { className: 'tabs' }, choose('', t('all')), choose('th', t('thaiNews')), choose('en', t('worldNews'))),
-      el('section', { className: 'card rows' }, list.length ? list.map(n => el('button', { className: 'row', title: n.url, onclick: () => post('open', { url: n.url }) }, el('div', { className: 'body' }, el('b', { lang: n.lang }, n.title), el('span', { className: 'note' }, `${n.source} · ${ago(n.time)}`)), icon('link', 'unknown'))) : el('p', { className: 'empty' }, t('noNews'))),
+      el('section', { className: 'card rows' + (list.length > 1 ? ' tiles' : '') }, list.length ? list.map(n => el('button', { className: 'row', title: n.url, onclick: () => post('open', { url: n.url }) }, el('div', { className: 'body' }, el('b', { lang: n.lang }, n.title), el('span', { className: 'note' }, `${n.source} · ${ago(n.time)}`)), icon('link', 'unknown'))) : el('p', { className: 'empty' }, t('noNews'))),
     ];
   },
 
@@ -213,11 +221,11 @@ const DRAW = {
     const c = state.definitions.counts;
     const count = (name, value) => el('div', {}, el('b', {}, number(value)), el('span', {}, t(name)));
     return [
-      el('h1', { style: 'margin-bottom:16px' }, t('update')),
+      el('h1', {}, t('update')), el('div', { className: 'halves' },
       state.release ? card(true) : el('section', { className: 'card pad' }, el('div', { className: 'head', style: 'margin:0' }, el('div', {}, el('b', {}, `${t('appVersion')} ${state.version}`), el('p', { className: 'note' }, t('upToDate'))), button(t(busy === 'app' ? 'checking' : 'checkNow'), () => { busy = 'app'; draw(); post('checkUpdate'); }, '', { disabled: busy === 'app' }))),
-      el('section', { className: 'card pad', style: 'margin-top:14px' },
+      el('section', { className: 'card pad' },
         el('div', { className: 'head', style: 'margin:0' }, el('div', {}, el('b', {}, `${t('definitions')} ${state.definitions.version}`), el('p', { className: 'note' }, `${ago(state.definitions.time)} · ${t('defsNote')}`)), button(t(busy === 'defs' ? 'checking' : 'updateDefs'), () => { busy = 'defs'; draw(); post('definitions'); }, '', { disabled: busy === 'defs' })),
-        el('div', { className: 'counts' }, count('n_hashes', (c.sha256 || 0) + (c.sha1 || 0) + (c.md5 || 0)), count('n_sites', c.sites), count('n_holes', c.holes), count('n_rules', c.rules))),
+        el('div', { className: 'counts' }, count('n_hashes', (c.sha256 || 0) + (c.sha1 || 0) + (c.md5 || 0)), count('n_sites', c.sites), count('n_holes', c.holes), count('n_rules', c.rules)))),
     ];
   },
 
@@ -229,19 +237,16 @@ const DRAW = {
     const places = key => el('div', { className: 'row', style: 'align-items:flex-start' }, el('div', { className: 'body' }, el('b', {}, t('s_' + key)), el('p', { className: 'note' }, t(`s_${key}_n`)),
       s[key].map(path => el('p', { className: 'place' }, el('span', {}, path), el('button', { ariaLabel: `${t('remove')} ${path}`, title: t('remove'), onclick: () => post('set', { key, value: s[key].filter(p => p !== path) }) }, icon('x'))))), button(t('addFolder'), () => post('add', { key }), 'small'));
     return [
-      el('h1', { style: 'margin-bottom:16px' }, t('settings')),
-      el('h2', { style: 'margin-top:0' }, t('g_protect')),
-      el('section', { className: 'card rows' }, row('s_guard', flip('guard')), row('s_auto', flip('auto')), row('s_browser', flip('browser'))),
-      el('h2', {}, t('g_drives')),
-      el('section', { className: 'card rows' }, row('s_drives', choose('drives', ['scan', 'ask', 'off'].map(v => [v, t('drives_' + v)])))),
-      el('h2', {}, t('g_plan')),
-      el('section', { className: 'card rows' }, row('s_plan', choose('plan', ['off', 'day', 'week'].map(v => [v, t('plan_' + v)]))), s.plan !== 'off' && row('s_plan_kind', choose('plan_kind', [['quick', t('quick')], ['full', t('full')]]))),
-      el('h2', {}, t('g_places')),
-      el('section', { className: 'card rows' }, places('watched'), places('excluded'),
+      el('h1', {}, t('settings')), el('div', { className: 'columns' },
+      group(t('g_protect'), row('s_guard', flip('guard')), row('s_auto', flip('auto')), row('s_browser', flip('browser')),
+        el('div', { className: 'row' }, el('div', { className: 'body' }, el('b', {}, t('r_title')), el('p', { className: 'note' }, t('r_note'))),
+          !state.rights.ready ? button(t('r_allow'), allow, 'small go', { disabled: busy === 'rights' }) : state.rights.ours ? sure(t('r_remove'), () => post('disallow')) : el('span', { className: 'tag good' }, t('r_on')))),
+      group(t('g_drives'), row('s_drives', choose('drives', ['scan', 'ask', 'off'].map(v => [v, t('drives_' + v)])))),
+      group(t('g_plan'), row('s_plan', choose('plan', ['off', 'day', 'week'].map(v => [v, t('plan_' + v)]))), s.plan !== 'off' && row('s_plan_kind', choose('plan_kind', [['quick', t('quick')], ['full', t('full')]]))),
+      group(t('g_places'), places('watched'), places('excluded'),
         s.trusted.length > 0 && el('div', { className: 'row' }, el('div', { className: 'body' }, el('b', {}, t('s_trusted')), el('p', { className: 'note' }, `${s.trusted.length} ${t('items')}`)), sure(t('forget'), () => post('set', { key: 'trusted', value: [] })))),
-      el('h2', {}, t('g_app')),
-      el('section', { className: 'card rows' }, row('s_quiet', flip('quiet')), row('s_updates', flip('updates')), row('s_lang', choose('lang', [['th', 'ไทย'], ['en', 'English']])), row('s_theme', choose('theme', [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]]))),
-      el('p', { className: 'note', style: 'margin-top:18px' }, t('about')), el('p', { className: 'note', style: 'margin-top:6px' }, `IngUn Antivirus ${state.version}`),
+      group(t('g_app'), row('s_quiet', flip('quiet')), row('s_updates', flip('updates')), row('s_lang', choose('lang', [['th', 'ไทย'], ['en', 'English']])), row('s_theme', choose('theme', [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]])))),
+      el('p', { className: 'note' }, t('about')), el('p', { className: 'note' }, `IngUn Antivirus ${state.version}`),
     ];
   },
 };
@@ -250,41 +255,63 @@ const DRAW = {
 const what = s => s.kind === 'drive' ? `${t('drive')} ${s.place}` : t(s.kind);
 const space = bytes => bytes >= 1e12 ? `${(bytes / 1099511627776).toFixed(1)} TB` : bytes >= 1e9 ? `${Math.round(bytes / 1073741824)} GB` : `${Math.round(bytes / 1048576)} MB`;
 function drivesList() {
-  if (!drives) return null;
+  if (!drives?.length) return null;
   const signs = { disk: 'disk', external: 'external', disc: 'disc', image: 'disc', network: 'network' };
-  return [el('h2', {}, t('drives')), el('section', { className: 'card rows' }, drives.map(({ drive: d, visit: v }) => el('div', { className: 'row' }, icon(signs[d.kind], d.kind === 'external' ? 'visitor' : 'unknown'),
+  return el('section', { className: 'group' }, el('h2', {}, t('drives')), el('div', { className: 'card rows' + (drives.length > 1 ? ' tiles' : '') }, drives.map(({ drive: d, visit: v }) => el('div', { className: 'row' }, icon(signs[d.kind], d.kind === 'external' ? 'visitor' : 'unknown'),
     el('div', { className: 'body' }, el('b', {}, d.name, ' ', d.kind !== 'disk' && el('span', { className: 'tag' }, t('d_' + d.kind))),
       d.size > 0 && el('div', { className: 'full', style: `--p:${Math.round((d.size - d.free) / d.size * 100)}%` }, el('i')),
       el('p', { className: 'note' }, d.size > 0 && `${t('free')} ${space(d.free)} / ${space(d.size)} · `, v ? `${t('lastScan')} ${ago(v.time)} · ${v.found ? `${t('foundCount')} ${v.found} ${t('items')}` : t('clean')}` : t('driveNever'))),
-    button(t('scanDrive'), () => post('scanDrive', { path: d.path }), 'small', { ariaLabel: `${t('scanDrive')} ${d.name}` }))))];
+    button(t('scanDrive'), () => post('scanDrive', { path: d.path }), 'small', { ariaLabel: `${t('scanDrive')} ${d.name}` })))));
 }
 
 // ---- History ----
-function historyRow(e) {
+// What became of a file after it was found.
+function fate(path, time) {
+  const later = state.history.filter(e => e.path === path && e.time >= time && FATES.includes(e.what)).at(-1);
+  return later ? el('span', { className: 'tag ' + (['quarantined', 'deleted'].includes(later.what) ? 'good' : '') }, `${t('h_' + later.what)} ${ago(later.time)}`)
+    : state.waiting.some(f => f.path === path) ? el('span', { className: 'tag bad' }, t('notHandled')) : null;
+}
+const FATES = ['quarantined', 'deleted', 'restored', 'trusted', 'gone'];
+function historyRow(e, short) {
   const more = e.more, bad = e.what === 'found' || e.what === 'scan' && e.path !== '0';
-  const sign = { scan: 'scan', found: 'warn', quarantined: 'quarantine', restored: 'folder', deleted: 'x', definitions: 'update', app: 'load' }[e.what] || 'file';
+  const sign = { scan: 'scan', found: 'warn', quarantined: 'quarantine', restored: 'folder', deleted: 'x', trusted: 'check', gone: 'file', definitions: 'update', app: 'load' }[e.what] || 'file';
   const say = e.what === 'scan' ? [t(more?.stopped ? 'stopped' : e.path === '0' ? 'clean' : 'foundCount') + (e.path === '0' ? '' : ` ${e.path} ${t('items')}`), more && `${t('checkedFiles')} ${number(more.files)} ${t('files')}`, more && `${number(more.seconds)} ${t('seconds')}`] : [e.text, base(e.path)];
   return el('div', { className: 'row' }, icon(sign, bad ? 'bad' : 'unknown'), el('div', { className: 'body' },
     el('b', {}, e.what === 'scan' ? what({ kind: e.text, place: more?.place }) : t('h_' + e.what)), el('p', { className: 'note' }, say.filter(Boolean).join(' · ')), e.what !== 'scan' && e.path && base(e.path) !== e.path && el('p', { className: 'note' }, e.path),
-    more?.findings?.length ? el('details', {}, el('summary', {}, t('look')), el('ul', {}, more.findings.map(f => el('li', {}, `${f.name} · ${f.path}`)))) : null),
-  e.what === 'found' && e.path && button(t('recheckFile'), () => post('scanDrive', { path: e.path }), 'small'),
+    e.what === 'scan' && more?.findings?.length ? el('ul', { className: 'files' }, more.findings.slice(0, short ? 2 : 50).map(f => el('li', {}, el('b', {}, base(f.path)), el('span', { className: 'note' }, `${f.name} · ${f.path}`), fate(f.path, e.time)))) : null),
+  e.what === 'found' && (fate(e.path, e.time) || !short && button(t('recheckFile'), () => post('scanDrive', { path: e.path }), 'small')),
   el('span', { className: 'note', title: new Date(e.time * 1000).toLocaleString(thai() ? 'th' : 'en') }, ago(e.time)));
 }
 
-// ---- Scan results ----
-const open = finding => finding.level === 'threat' && !handled.has(finding.path);
-function take(finding) { handled.set(finding.path, 'busy'); draw(); post('take', { finding }); }
+// ---- What was found, and what to do with it ----
+const DONE = ['taken', 'deleted', 'trusted', 'gone'];
+const open = finding => !DONE.includes(handled.get(finding.path)?.now) && handled.get(finding.path)?.now !== 'busy';
+function deal(c, finding) { handled.set(finding.path, { now: 'busy', c, finding }); draw(); post(c, { finding }); }
+function allow() { busy = 'rights'; draw(); post('allow'); }
+// One file with everything that can be done about it.
+function findingRow(finding) {
+  const { now, why } = handled.get(finding.path) || {}, bad = finding.level === 'threat', off = now === 'busy';
+  return el('div', { className: 'row found' }, icon('warn', bad ? 'bad' : 'warn'),
+    el('div', { className: 'body' }, el('b', {}, base(finding.path), ' ', el('span', { className: 'tag ' + (bad ? 'bad' : 'warn') }, t(finding.level))), el('p', { className: 'note' }, finding.name, finding.inside ? ` · ${t('inside')} ${finding.inside}` : ''), el('p', { className: 'note' }, finding.path), now === 'failed' && el('p', { className: 'answer bad' }, t('w_' + why))),
+    el('div', { className: 'acts' }, DONE.includes(now) ? el('span', { className: 'tag ' + (now === 'trusted' ? '' : 'good') }, t(now)) : [
+      why === 'rights' && button(t('r_allow'), allow, 'small go', { disabled: busy === 'rights' }),
+      button(t('take'), () => deal('take', finding), 'small ' + (bad && why !== 'rights' ? 'go' : ''), { disabled: off }),
+      sure(t('deleteFile'), () => deal('delete', finding), { disabled: off }),
+      button(t('trust'), () => { handled.set(finding.path, { now: 'trusted' }); post('trust', { sha256: finding.sha256, name: finding.name, path: finding.path }); draw(); }, 'small', { disabled: off }),
+      button(t('show'), () => post('reveal', { path: finding.path }), 'small')].filter(Boolean)));
+}
+const forAll = list => [button(t('takeAll'), () => list.filter(f => f.level === 'threat').forEach(f => deal('take', f)), 'go', { disabled: !list.some(f => f.level === 'threat') }), sure(t('deleteAll'), () => list.forEach(f => deal('delete', f)), {}, '')];
+// Findings of before that nobody has dealt with. One that was just dealt with stays until the page is left.
+function waiting() {
+  const list = [...waited.values()];
+  if (!list.length) return null;
+  const left = list.filter(open);
+  return el('section', { className: 'group' }, el('div', { className: 'head' }, el('h2', {}, t('waitingTitle')), left.length > 1 && el('div', { className: 'acts' }, forAll(left))), el('div', { className: 'card rows' }, list.map(findingRow)));
+}
+const rights = () => !state.rights.ready && el('section', { className: 'card row rights' }, icon('key', 'info'), el('div', { className: 'body' }, el('b', {}, t('r_title')), el('p', { className: 'note' }, t('r_note'))), button(t('r_allow'), allow, 'go', { disabled: busy === 'rights' }));
 function results() {
   if (!scan.findings.length) return null;
-  return el('section', { className: 'card rows', style: 'margin-top:14px' }, scan.findings.map(finding => {
-    const now = handled.get(finding.path), bad = finding.level === 'threat';
-    return el('div', { className: 'row' }, icon('warn', bad ? 'bad' : 'warn'),
-      el('div', { className: 'body' }, el('b', {}, base(finding.path), ' ', el('span', { className: 'tag ' + (bad ? 'bad' : 'warn') }, t(finding.level))), el('p', { className: 'note' }, finding.name, finding.inside ? ` · ${t('inside')} ${finding.inside}` : ''), el('p', { className: 'note' }, finding.path), now === 'failed' && el('p', { className: 'answer bad' }, t('takeFailed'))),
-      el('div', { className: 'acts' }, now === 'taken' ? el('span', { className: 'tag good' }, t('taken')) : now === 'trusted' ? el('span', { className: 'tag' }, t('trust')) : [
-        button(t('take'), () => take(finding), 'small ' + (bad ? 'go' : ''), { disabled: now === 'busy' }),
-        button(t('trust'), () => { handled.set(finding.path, 'trusted'); post('trust', { sha256: finding.sha256 }); draw(); }, 'small'),
-        button(t('show'), () => post('reveal', { path: finding.path }), 'small')]));
-  }));
+  return el('section', { className: 'card rows' }, scan.findings.map(findingRow));
 }
 
 function askSite(text) {
@@ -301,16 +328,14 @@ function mine() {
   if (!h?.checks) return [el('section', { className: 'card' }, el('p', { className: 'empty' }, t(checking ? 'checking' : 'notChecked')))];
   const signs = { ok: ['check', 'good'], warn: ['warn', 'warn'], bad: ['warn', 'bad'], unknown: ['holes', 'unknown'] };
   const checks = [...h.checks].sort((a, b) => ['bad', 'warn', 'unknown', 'ok'].indexOf(a.state) - ['bad', 'warn', 'unknown', 'ok'].indexOf(b.state));
-  return [
-    el('h2', { style: 'margin-top:0' }, t('programs')),
-    el('section', { className: 'card rows' }, h.programs.length ? h.programs.map(p => el('div', { className: 'row' }, icon(p.holes.length ? 'warn' : 'check', p.holes.length ? 'bad' : 'good'),
+  return [el('div', { className: 'halves' },
+    group(t('programs'), h.programs.length ? h.programs.map(p => el('div', { className: 'row' }, icon(p.holes.length ? 'warn' : 'check', p.holes.length ? 'bad' : 'good'),
       el('div', { className: 'body' }, el('b', {}, `${p.name} ${p.version}`), el('p', { className: 'note' }, p.holes.length ? `${t('updateTo')} ${p.fixed} ${t('orLater')}` : t('noHoles')), p.holes.length ? cves(p.holes) : null),
       p.holes.length ? button(t('getUpdate'), () => post('open', { url: p.url }), 'small go') : null)) : el('p', { className: 'empty' }, t('noPrograms'))),
-    el('h2', {}, `${t('system')} · ${h.system.name} ${h.system.version}`),
-    el('section', { className: 'card rows' }, checks.map(c => el('div', { className: 'row' }, icon(...signs[c.state]),
+    group(`${t('system')} · ${h.system.name} ${h.system.version}`, checks.map(c => el('div', { className: 'row' }, icon(...signs[c.state]),
       el('div', { className: 'body' }, el('b', {}, t('c_' + c.id)), ['bad', 'warn'].includes(c.state) ? el('p', { className: 'note' }, t(`c_${c.id}_bad`)) : c.state === 'unknown' ? el('p', { className: 'note' }, t('unknown')) : null, c.id === 'system' && h.system.holes.length ? cves(h.system.holes) : null),
-      c.fix && ['bad', 'warn'].includes(c.state) ? button(t('open'), () => post('open', { url: c.fix }), 'small') : null))),
-    el('p', { className: 'note', style: 'margin-top:12px' }, ago(h.time)),
+      c.fix && ['bad', 'warn'].includes(c.state) ? button(t('open'), () => post('open', { url: c.fix }), 'small') : null)))),
+    el('p', { className: 'note' }, ago(h.time)),
   ];
 }
 const KINDS = ['command', 'sql', 'access', 'path', 'memory', 'web', 'data', 'other'];
@@ -321,11 +346,11 @@ function world() {
   const choose = (name, text) => el('button', { ariaPressed: kind === name, onclick: () => { kind = name; shown = 60; draw(); } }, text);
   return [
     el('div', { className: 'tabs' }, choose('', `${t('all')} ${number(all.length)}`), KINDS.map(k => choose(k, t('k_' + k)))),
-    el('form', { className: 'line', style: 'margin:0 auto 14px', onsubmit: e => e.preventDefault() }, el('input', { type: 'text', id: 'words', value: words, placeholder: t('find'), ariaLabel: t('find'), spellcheck: false, oninput: e => { words = e.target.value; shown = 60; draw(); } })),
-    el('section', { className: 'card rows' }, found.length ? found.slice(0, shown).map(([cve, vendor, product, title, date, k, ransom]) => el('button', { className: 'row', onclick: () => post('open', { url: 'https://nvd.nist.gov/vuln/detail/' + cve }) },
+    el('form', { className: 'line', onsubmit: e => e.preventDefault() }, el('input', { type: 'text', id: 'words', value: words, placeholder: t('find'), ariaLabel: t('find'), spellcheck: false, oninput: e => { words = e.target.value; shown = 60; draw(); } })),
+    el('section', { className: 'card rows' + (found.length > 1 ? ' tiles' : '') }, found.length ? found.slice(0, shown).map(([cve, vendor, product, title, date, k, ransom]) => el('button', { className: 'row', onclick: () => post('open', { url: 'https://nvd.nist.gov/vuln/detail/' + cve }) },
       el('div', { className: 'body' }, el('b', { lang: 'en' }, title), el('span', { className: 'note' }, `${cve} · ${vendor} ${product} · ${day(Date.parse(date) / 1000)}`)), ransom ? el('span', { className: 'tag bad' }, t('ransomware')) : null, el('span', { className: 'tag' }, t('k_' + k)))) : el('p', { className: 'empty' }, t('nothing'))),
-    found.length > shown && el('p', { style: 'margin-top:14px;text-align:center' }, button(t('more'), () => { shown += 100; draw(); })),
-    el('p', { className: 'note', style: 'margin-top:12px' }, t('source')),
+    found.length > shown && el('p', { style: 'text-align:center' }, button(t('more'), () => { shown += 100; draw(); })),
+    el('p', { className: 'note' }, t('source')),
   ];
 }
 
@@ -333,7 +358,7 @@ function world() {
 function card(whole) {
   const r = state.release, notes = r.notes?.[thai() ? 'th' : 'en'] || [];
   const act = updating === 'loading' ? [el('div', { className: 'bar sure', style: `--p:${percent}%` }, el('i')), el('p', { role: 'status' }, `${t('loading')} ${percent}%`)] : [];
-  return el('section', { className: 'card release', style: whole ? '' : 'margin-top:14px' },
+  return el('section', { className: 'card release' },
     el('div', { className: 'top' }, el('img', { src: 'logo.png', alt: '' }), el('div', {}, el('p', {}, r.urgent ? t('urgent') : t('newVersion')), el('h1', {}, `IngUn Antivirus ${r.version}`), el('p', {}, `${t('appVersion')} ${state.version} → ${r.version}`))),
     whole && notes.length ? el('div', { className: 'notes' }, notes.map(n => [el('b', {}, n.title), el('ul', {}, n.items.map(i => el('li', {}, i)))]).flat()) : null, ...act,
     el('div', { className: 'acts', style: 'display:flex;gap:10px;margin-top:14px' }, button(updating === 'loading' ? t('view') : r.ready ? t('installNow') : `${t('update_now')} (${size(r.size)})`, () => { if (!r.ready && !updating) startLoading(); openOffer(); }), !whole && button(t('changes'), openOffer)));
@@ -413,17 +438,26 @@ function drawAlert() {
     ? [!!a.id, a.id ? 'a_taken' : f.level === 'threat' ? 'a_threat' : 'a_suspicious', `${base(f.path)}${a.id ? ' ' + t('a_takenNote') : ''}\n${f.name}`, a.id ? 'quarantine' : 'scan', 'review']
     : a.what === 'update' ? [true, a.urgent ? 'a_urgent' : 'a_update', `${t('newVersion')} ${a.version} · ${(a.notes?.[thai() ? 'th' : 'en'] || []).flatMap(n => n.items).slice(0, 2).join(' · ')}`, 'update', 'updateNow']
     : [false, 'a_holes', `${t('a_holesNote')} ${a.programs.join(', ')}`, 'holes', 'review'];
-  const review = () => {
-    if (a.what === 'found' && !a.id) post('take', { finding: f }); else post('main', { page: to });
-    if (a.what === 'found' && !a.id) next();
-  };
+  const review = () => post('main', { page: to });
   $('alert').hidden = false;
   $('alert').className = good ? 'good' : '';
   $('alert').replaceChildren(el('div', { className: 'top' }, el('img', { src: 'logo.png', alt: '' }), el('div', { style: 'min-width:0' }, el('h1', {}, t(title)), el('p', { className: 'note' }, text), alerts.length > 1 && el('p', { className: 'note' }, `+${alerts.length - 1}`))),
-    el('div', { className: 'acts' }, a.what === 'found' && !a.id ? [button(t('trust'), () => { post('trust', { sha256: f.sha256 }); next(); }), button(t('take'), review, 'go')] : [button(t(a.what === 'update' ? 'later' : 'close'), next), button(t(act), review, 'go')]));
+    el('div', { className: 'acts' }, a.what === 'found' && !a.id ? [button(t('trust'), () => { post('trust', { sha256: f.sha256, name: f.name, path: f.path }); next(); }), sure(t('deleteFile'), () => post('delete', { finding: f }), {}, ''), button(t('take'), () => post('take', { finding: f }), 'go')] : [button(t(a.what === 'update' ? 'later' : 'close'), next), button(t(act), review, 'go')]));
   // Good news goes away by itself. A question stays.
   clearTimeout(leaving);
   if (good) leaving = setTimeout(next, 15000);
+}
+
+// The answer to a button of the small window.
+function alertDone(now, why) {
+  if (now !== 'failed') {
+    alerts.shift();
+    if (alerts.length) drawAlert(); else post('close');
+    return;
+  }
+  $('alert').querySelector('p').textContent = t('w_' + why);
+  // The main window has the button for the rights.
+  $('alert').querySelector('.acts').replaceChildren(button(t('review'), () => post('main', { page: 'home' }), 'go'));
 }
 
 // A drive that was plugged in, or a scan of the guard by its plan.
@@ -446,10 +480,19 @@ function drawDrive(a, next) {
 }
 
 // ---- Messages from the app ----
+function keep(news) {
+  state = news;
+  for (const f of state.waiting) {
+    // Found again after it was dealt with.
+    if (waited.has(f.path) === false && !open(f)) handled.delete(f.path);
+    waited.set(f.path, f);
+  }
+  for (const path of [...waited.keys()]) if (!handled.has(path) && !state.waiting.some(f => f.path === path)) waited.delete(path);
+}
 function receive(m) {
   switch (m.type) {
     case 'state':
-      state = m.state;
+      keep(m.state);
       if (m.small) document.body.classList.add('small');
       break;
     case 'alerts':
@@ -466,14 +509,25 @@ function receive(m) {
       if (m.page === 'update' && state.release) openOffer();
       return;
     case 'scan':
-      if (!scan || scan.ended) handled = new Map();
+      if (!scan || scan.ended && !m.ended) handled = new Map();
       scan = m;
       if (page !== 'scan') return;
       break;
-    case 'taken':
-      handled.set(m.path, m.ok ? 'taken' : 'failed');
+    case 'handled': {
+      const { finding } = handled.get(m.path) || {};
+      const now = !m.why ? m.delete ? 'deleted' : 'taken' : ['gone', 'changed'].includes(m.why) ? 'gone' : 'failed';
+      handled.set(m.path, { now, why: m.why, c: m.delete ? 'delete' : 'take', finding });
+      if (document.body.classList.contains('small')) return alertDone(now, m.why);
       break;
-    case 'done': if (!m.ok) toast(t('failed')); return;
+    }
+    case 'allowed':
+      busy = '';
+      keep(m.state);
+      if (!m.ok) toast(t('r_failed'));
+      // What failed for the lack of rights goes on by itself.
+      else if (state.rights.ready) for (const h of [...handled.values()]) if (h.why === 'rights' && h.finding) deal(h.c, h.finding);
+      break;
+    case 'done': toast(!m.ok ? t('failed') : m.what === 'restore' ? `${t('restoredTo')} ${m.path}` : t('deleted')); return;
     case 'drag': $('drop').textContent = t('dropHere'); $('drop').hidden = !m.on; return;
     case 'data': data[m.name] = m.data; break;
     case 'health': checking = false; state.health = m.health; break;
@@ -481,11 +535,11 @@ function receive(m) {
     case 'definitions': busy = ''; data = {}; if (page === 'news' || page === 'holes') go(page); toast(t({ new: 'defsNew', same: 'defsSame', failed: 'checkFailed' }[m.result])); break;
     case 'updateChecked':
       busy = '';
-      if (m.result === 'new') { if (m.state) state = m.state; return openOffer(); }
+      if (m.result === 'new') { if (m.state) keep(m.state); return openOffer(); }
       toast(t(m.result === 'same' ? 'upToDate' : 'checkFailed'));
       break;
     case 'offer':
-      state = m.state;
+      keep(m.state);
       // By itself the window opens once for each version, and again while a loaded one waits.
       if (!m.quiet && state.release && !updating && (!state.release.seen || state.release.ready)) return openOffer();
       break;

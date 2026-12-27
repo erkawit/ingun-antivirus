@@ -86,7 +86,7 @@ fn look(scanner: &Scanner, path: &Path, settings: &Settings) {
     let taken = settings.auto && finding.level == defs::Level::Threat;
     let item = taken.then(|| quarantine::take(&finding));
     if !matches!(item, Some(Ok(_))) {
-        settings::note("found", &finding.name, &finding.path.to_string_lossy());
+        settings::found(&finding);
     }
     let id = item.and_then(Result::ok).map(|i| i.id);
     alerts::add(json!({"what": "found", "finding": finding, "id": id, "time": files::now()}));
@@ -137,7 +137,7 @@ fn labour(jobs: &Receiver<Job>, current: &Mutex<Arc<Progress>>) {
             if settings.auto && finding.level == defs::Level::Threat && quarantine::take(finding).is_ok() {
                 taken += 1;
             } else {
-                settings::note("found", &finding.name, &finding.path.to_string_lossy());
+                settings::found(finding);
             }
         }
         // One message for all of it. A drive can have hundreds of infected files.

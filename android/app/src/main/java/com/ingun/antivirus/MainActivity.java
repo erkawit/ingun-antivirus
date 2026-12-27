@@ -1,6 +1,7 @@
 package com.ingun.antivirus;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -750,6 +751,7 @@ public final class MainActivity extends Activity {
             LinearLayout card = card();
             card.addView(bold(getString(R.string.file_threats, found.size()), 18, R.color.bad));
             add(card, button(R.string.quarantine_all, true, () -> take(found.stream().filter(Scanner.Finding::isThreat).collect(java.util.stream.Collectors.toList()))), 12);
+            add(card, button(R.string.delete_all, false, () -> delete(found)), 8);
         }
         for (Scanner.Finding f : found) drawFile(f);
 
@@ -831,24 +833,38 @@ public final class MainActivity extends Activity {
         LinearLayout card = danger(f);
         add(card, ui.text(f.id, 12.5f, R.color.dim), 10);
         add(card, ui.text(getString(R.string.file_note), 13.5f, R.color.dim), 4);
-        pair(card, button(R.string.quarantine_it, true, () -> take(List.of(f))), button(R.string.trust_file, false, () -> {
+        pair(card, button(R.string.quarantine_it, true, () -> take(List.of(f))), button(R.string.delete_file, false, () -> delete(List.of(f))), 14);
+        add(card, button(R.string.trust_file, false, () -> {
             Store.trustFile(this, new java.io.File(f.id));
             draw();
-        }), 14);
+        }), 8);
+    }
+
+    private void delete(List<Scanner.Finding> findings) {
+        String question = findings.size() == 1 ? getString(R.string.delete_ask) : getString(R.string.delete_all_ask, findings.size());
+        sure(question, R.string.delete, () -> deal(findings, Quarantine::delete, R.string.delete_failed));
     }
 
     private void take(List<Scanner.Finding> findings) {
+        deal(findings, Quarantine::take, R.string.quarantine_failed);
+    }
+
+    private interface Deal {
+        void with(Context context, Scanner.Finding finding) throws IOException;
+    }
+
+    private void deal(List<Scanner.Finding> findings, Deal deal, int problem) {
         away(() -> {
             boolean failed = false;
             for (Scanner.Finding f : findings) {
                 try {
-                    Quarantine.take(this, f);
+                    deal.with(this, f);
                 } catch (IOException e) {
                     android.util.Log.w("IngUn", "it stays where it is", e);
                     failed = true;
                 }
             }
-            return failed ? R.string.quarantine_failed : 0;
+            return failed ? problem : 0;
         });
     }
 
@@ -961,6 +977,10 @@ public final class MainActivity extends Activity {
     }
 
     private void sure(int question, int yes, Runnable run) {
+        sure(getString(question), yes, run);
+    }
+
+    private void sure(String question, int yes, Runnable run) {
         new android.app.AlertDialog.Builder(this).setMessage(question).setPositiveButton(yes, (d, w) -> run.run()).setNegativeButton(R.string.o_cancel, null).show();
     }
 

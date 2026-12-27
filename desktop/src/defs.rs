@@ -97,8 +97,8 @@ pub fn update() -> io::Result<bool> {
 }
 
 fn update_from(base: &str, work: &Path) -> io::Result<bool> {
-    let text = fetch::small(&format!("{base}/{SIGNED}"), &work.join(SIGNED), 1 << 20)?;
-    let text = signed::open(&text, By::Definitions)?;
+    let whole = fetch::small(&format!("{base}/{SIGNED}"), &work.join(SIGNED), 1 << 20)?;
+    let text = signed::open(&whole, By::Definitions)?;
     let new: About = serde_json::from_slice(text)?;
     let old = about();
     if new.format != FORMAT {
@@ -131,6 +131,8 @@ fn update_from(base: &str, work: &Path) -> io::Result<bool> {
     for name in changed {
         fs::rename(work.join(name), folder().join(name))?;
     }
+    // With its signature too, for the helper, which trusts no file of the user.
+    files::write(&folder().join(SIGNED), &whole)?;
     files::write(&folder().join(LIST), text)?;
     Ok(true)
 }
@@ -217,9 +219,33 @@ pub struct Knowledge {
 
 impl Knowledge {
     pub fn load() -> Self {
-        let known = Known::new(read("malware.bin")).or_else(|| Known::new(packed("malware.bin").to_vec()));
+        Self::from(read("malware.bin"), &read("catalog.json"))
+    }
+
+    /// Only with files that have the project's signature, or else those of the program. `read` gives a file and at most
+    /// so many bytes of it.
+    pub fn signed(read: &dyn Fn(&str, u64) -> Option<Vec<u8>>) -> Self {
+        let files = || {
+            let text = read(SIGNED, 1 << 20)?;
+            let list: About = serde_json::from_slice(signed::open(&text, By::Definitions).ok()?).ok()?;
+            let mine: About = serde_json::from_slice(packed(LIST)).unwrap_or_default();
+            if list.format != FORMAT || list.time < mine.time {
+                return None;
+            }
+            let file = |name: &str| {
+                let entry = list.files.iter().find(|f| f.name == name && f.size <= LARGEST)?;
+                read(name, entry.size).filter(|data| hash(data) == entry.sha256)
+            };
+            Some((file("malware.bin")?, file("catalog.json")?))
+        };
+        let (known, catalog) = files().unwrap_or_default();
+        Self::from(known, &catalog)
+    }
+
+    fn from(known: Vec<u8>, rules: &[u8]) -> Self {
+        let known = Known::new(known).or_else(|| Known::new(packed("malware.bin").to_vec()));
         let catalog = |text: &[u8]| serde_json::from_slice::<serde_json::Value>(text).ok().and_then(|c| Rules::new(c["rules"].as_str()?));
-        let rules = catalog(&read("catalog.json")).or_else(|| catalog(packed("catalog.json")));
+        let rules = catalog(rules).or_else(|| catalog(packed("catalog.json")));
         Self { known: known.expect("the program carries a list"), rules: rules.expect("the program carries rules") }
     }
 }

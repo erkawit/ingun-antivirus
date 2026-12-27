@@ -149,6 +149,15 @@ public class AppTest {
             items = Quarantine.list(context);
             Quarantine.erase(context, items.get(items.size() - 1));
             assertEquals(kept, Quarantine.list(context).size());
+
+            write(bad, sample);
+            assertTrue(bad.setLastModified(1_100_000_000_000L));
+            Scan.Result again = Scan.run(context, folder, "test", 0, false, () -> false);
+            assertEquals(1, again.left.size());
+            Quarantine.delete(context, again.left.get(0));
+            assertFalse(bad.exists());
+            assertEquals("nothing is kept of it", kept, Quarantine.list(context).size());
+            Quarantine.delete(context, again.left.get(0));
             for (String what : new String[] {"scan", "found", "quarantined", "restored", "deleted"}) assertTrue(what, noted(context, what));
         } finally {
             bad.delete();

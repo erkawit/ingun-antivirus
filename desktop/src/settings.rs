@@ -1,8 +1,8 @@
 //! What the user chose, and what the app did.
 
-use crate::files;
+use crate::{files, scan::Finding};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -88,11 +88,12 @@ fn is_within(path: &Path, folder: &Path) -> bool {
 #[serde(default)]
 pub struct Event {
     pub time: u64,
-    /// "scan", "drive", "found", "quarantined", "restored", "deleted", "definitions" or "app".
+    /// "scan", "drive", "found", "quarantined", "restored", "deleted", "trusted", "gone",
+    /// "definitions" or "app".
     pub what: String,
     pub text: String,
     pub path: String,
-    /// For a scan: what it looked at and what it found.
+    /// For a scan: what it looked at. For all that found something: what that was.
     #[serde(skip_serializing_if = "Value::is_null")]
     pub more: Value,
 }
@@ -105,6 +106,11 @@ pub fn history() -> Vec<Event> {
 
 pub fn note(what: &str, text: &str, path: &str) {
     record(what, text, path, Value::Null);
+}
+
+/// Something was found and stays where it is.
+pub fn found(finding: &Finding) {
+    record("found", &finding.name, &finding.path.to_string_lossy(), json!({"findings": [finding]}));
 }
 
 pub fn forget() {

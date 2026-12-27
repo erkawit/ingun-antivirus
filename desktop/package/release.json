@@ -1,13 +1,22 @@
 {
- "version": "0.2.1",
+ "version": "0.2.2",
  "safe": "0.1.1",
  "notes": {
   "th": [
    {
+    "title": "จัดการไฟล์อันตรายได้จริง",
+    "items": [
+     "ขอสิทธิ์ผู้ดูแลระบบครั้งเดียวตอนติดตั้ง จากนั้นกักกันและลบไฟล์อันตรายได้ทุกโฟลเดอร์",
+     "ลบไฟล์อันตรายและไฟล์น่าสงสัยได้ทันที ทั้งบนคอมพิวเตอร์และ Android",
+     "บอกว่าไฟล์ใดยังรอจัดการ และแต่ละไฟล์ในประวัติถูกจัดการอย่างไร"
+    ]
+   },
+   {
     "title": "หน้าตาใหม่ทั้งแอป",
     "items": [
      "ออกแบบใหม่ทั้งบนมือถือและคอมพิวเตอร์ บอกสถานะเครื่องได้ในแวบเดียว",
-     "บนมือถือปุ่มเดียวตรวจทั้งแอปและไฟล์ในเครื่อง"
+     "บนมือถือปุ่มเดียวตรวจทั้งแอปและไฟล์ในเครื่อง",
+     "ใช้พื้นที่เต็มหน้าต่างบนจอกว้างทุกหน้า"
     ]
    },
    {
@@ -41,10 +50,19 @@
   ],
   "en": [
    {
+    "title": "Threats can really be removed",
+    "items": [
+     "It asks for administrator rights once, at the installation. Then threats in every folder can be quarantined and deleted",
+     "Threats and suspicious files can be deleted at once, on computers and on Android",
+     "It shows which files still wait for you, and the history says what became of each"
+    ]
+   },
+   {
     "title": "A new look",
     "items": [
      "Redesigned on phones and computers, with the state of the device at a glance",
-     "On the phone, one button checks the apps and the files"
+     "On the phone, one button checks the apps and the files",
+     "Every page uses the whole window on wide screens"
     ]
    },
    {

@@ -8,6 +8,8 @@ app=$HOME/.local/lib/ingun-antivirus
 bin=$HOME/.local/bin
 if [ -x "$app/ingun-antivirus" ]; then "$app/ingun-antivirus" --quit || true; fi
 if [ "${1:-}" = --remove ]; then
+  # Only asks for the password when the rights were given.
+  if [ -x "$app/ingun-antivirus" ]; then "$app/ingun-antivirus" --remove-helper || true; fi
   rm -f "$app/ingun-antivirus" "$bin/ingun-antivirus" "$data/applications/com.ingun.antivirus.desktop" "$data/icons/hicolor/256x256/apps/com.ingun.antivirus.png" \
     "$data/kio/servicemenus/com.ingun.antivirus.desktop" "$data/nemo/actions/ingun-antivirus.nemo_action"
   rmdir "$app" 2>/dev/null || true
