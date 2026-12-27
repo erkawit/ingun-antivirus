@@ -1,8 +1,15 @@
 {
- "version": "0.2.0",
+ "version": "0.2.1",
  "safe": "0.1.1",
  "notes": {
   "th": [
+   {
+    "title": "หน้าตาใหม่ทั้งแอป",
+    "items": [
+     "ออกแบบใหม่ทั้งบนมือถือและคอมพิวเตอร์ บอกสถานะเครื่องได้ในแวบเดียว",
+     "บนมือถือปุ่มเดียวตรวจทั้งแอปและไฟล์ในเครื่อง"
+    ]
+   },
    {
     "title": "อุปกรณ์ภายนอก",
     "items": [
@@ -33,6 +40,13 @@
    }
   ],
   "en": [
+   {
+    "title": "A new look",
+    "items": [
+     "Redesigned on phones and computers, with the state of the device at a glance",
+     "On the phone, one button checks the apps and the files"
+    ]
+   },
    {
     "title": "External devices",
     "items": [

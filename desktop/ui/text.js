@@ -3,6 +3,7 @@
 const TEXT = {
   home: ['ภาพรวม', 'Overview'], scan: ['สแกน', 'Scan'], quarantine: ['กักกัน', 'Quarantine'], holes: ['ช่องโหว่', 'Vulnerabilities'], news: ['ข่าวไอที', 'Security news'], update: ['อัปเดต', 'Updates'], settings: ['ตั้งค่า', 'Settings'],
   // Overview
+  byItself: ['ป้องกันให้อัตโนมัติ', 'Protects by itself'], b_files: ['ไฟล์ใหม่และไฟล์ที่ดาวน์โหลด', 'New files and downloads'], b_drives: ['ไดรฟ์ที่เสียบเข้ามา', 'Drives that are plugged in'], b_plan: ['สแกนตามเวลา', 'Regular scans'], b_sites: ['เว็บอันตรายใน IngUn Browser', 'Dangerous sites in IngUn Browser'], isOn: ['เปิดอยู่', 'On'],
   safe: ['เครื่องของคุณปลอดภัย', 'Your computer is protected'], safeNote: ['ไม่พบภัยคุกคาม และกำลังเฝ้าระวังไฟล์ใหม่', 'No threats found. New files are being watched.'],
   off: ['การเฝ้าระวังปิดอยู่', 'Protection is off'], offNote: ['ไฟล์ใหม่จะไม่ถูกตรวจจนกว่าจะเปิด', 'New files are not checked until you turn it on.'], turnOn: ['เปิดการเฝ้าระวัง', 'Turn on protection'],
   attention: ['มีเรื่องที่ควรแก้ไข', 'Some things need attention'], attentionNote: ['พบช่องโหว่ที่ผู้โจมตีใช้จริงในเครื่องนี้', 'This computer has holes that attackers are using.'], look: ['ดูรายละเอียด', 'See details'],

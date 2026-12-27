@@ -114,16 +114,21 @@ function go(to) {
 function look() { checking = true; draw(); post('health'); }
 
 // ---- Pages ----
+// The logo with a ring that says how things are. It goes around during a scan.
+const ring = busy => el('div', { className: 'ring' + (busy ? ' busy' : '') }, el('img', { src: 'logo.png', alt: '' }));
+
 const DRAW = {
   home() {
     const wrong = problems();
     const last = state.last?.time;
     const [tone, sign, title, note] = !state.guard ? ['warn', 'warn', 'off', 'offNote'] : wrong ? ['warn', 'warn', 'attention', 'attentionNote'] : !last ? ['warn', 'scan', 'neverScanned', 'neverNote'] : ['good', 'check', 'safe', 'safeNote'];
-    const fact = (name, value, to) => el('button', { className: 'card', onclick: () => go(to) }, el('span', {}, t(name)), el('b', {}, value));
+    const fact = (name, value, to, sign, tint) => el('button', { className: 'card', onclick: () => go(to) }, icon(sign, 'chip ' + tint), el('span', {}, t(name)), el('b', {}, value));
+    const s = state.settings;
+    const guard = (name, sign, on) => el('button', { className: 'row', onclick: () => go('settings') }, icon(sign, on ? 'good' : 'unknown'), el('div', { className: 'body' }, el('b', {}, t(name))), el('span', { className: 'tag' + (on ? ' good' : '') }, t(on ? 'isOn' : 'plan_off')));
     const address = el('input', { type: 'text', id: 'site', spellcheck: false, placeholder: 'https://', ariaLabel: t('checkSite'), value: site?.text || '' });
     const answer = site && (site.bad === undefined ? ['warn', t('siteWrong')] : site.bad ? ['bad', `${site.host} ${t('siteBad')}`] : ['good', `${site.host} ${t('siteFine')}`]);
     return [
-      el('section', { className: 'card hero' }, el('img', { src: 'logo.png', alt: '' }), el('div', {},
+      el('section', { className: 'card hero ' + tone }, ring(), el('div', {},
         el('span', { className: 'mark ' + tone }, icon(sign), t(state.guard ? 'watching' : 'notWatching')),
         el('h1', {}, t(title)), el('p', { className: 'note' }, t(note)),
         el('div', { className: 'acts' },
@@ -133,20 +138,22 @@ const DRAW = {
           button(t('full'), () => post('scan', { kind: 'full' }))))),
       state.release && card(),
       el('div', { className: 'facts' },
-        fact('lastScan', ago(last), 'scan'), fact('definitions', ago(state.definitions.time), 'update'),
-        fact('openHoles', state.health?.checks ? wrong ? `${wrong} ${t('items')}` : t('none') : t('never'), 'holes'), fact('inQuarantine', state.quarantine.length || t('none'), 'quarantine')),
+        fact('lastScan', ago(last), 'scan', 'scan', 'info'), fact('definitions', ago(state.definitions.time), 'update', 'update', 'good'),
+        fact('openHoles', state.health?.checks ? wrong ? `${wrong} ${t('items')}` : t('none') : t('never'), 'holes', 'holes', wrong ? 'warn' : 'good'), fact('inQuarantine', state.quarantine.length || t('none'), 'quarantine', 'quarantine', 'info')),
       el('section', { className: 'card site' }, el('b', {}, t('checkSite')), el('p', { className: 'note' }, t('checkSiteNote')),
         el('form', { className: 'line', onsubmit: e => { e.preventDefault(); askSite(address.value); } }, address, button(t('check'), () => {})),
         answer && el('p', { className: 'answer ' + answer[0], role: 'status' }, answer[1])),
+      el('h2', {}, t('byItself')),
+      el('section', { className: 'card rows' }, guard('b_files', 'load', state.guard), guard('b_drives', 'external', state.guard && s.drives !== 'off'), guard('b_plan', 'scan', state.guard && s.plan !== 'off'), guard('b_sites', 'holes', s.browser)),
     ];
   },
 
   scan() {
     if (scan && !scan.ended) {
-      return [el('h1', { style: 'margin-bottom:16px' }, `${t('scanning')}: ${what(scan)}`), el('section', { className: 'card work' },
+      return [el('h1', { style: 'margin-bottom:16px' }, `${t('scanning')}: ${what(scan)}`), el('section', { className: 'card work' }, ring(true), el('div', { className: 'body' },
         el('span', { className: 'note' }, t('checkedFiles')), el('div', { className: 'big' }, `${number(scan.files)} ${t('files')}`),
         el('div', { className: 'bar' }, el('i')), el('p', { className: 'where' }, '\u200e' + scan.current),
-        el('div', { style: 'margin-top:16px' }, button(t('stop'), () => post('stop')))), results()];
+        el('div', { style: 'margin-top:16px' }, button(t('stop'), () => post('stop'))))), results()];
     }
     const pick = el('section', { className: 'card pick' }, button(t('file'), () => post('scan', { kind: 'file' })), button(t('folder'), () => post('scan', { kind: 'folder' })), el('span', { className: 'note' }, t('drop')));
     const choose = (name, sign) => el('button', { className: 'card', onclick: () => post('scan', { kind: name }) }, icon(sign), el('span', {}, el('b', {}, t(name)), el('span', { className: 'note' }, t(name + 'Note'))));
@@ -154,7 +161,7 @@ const DRAW = {
     if (!scan) return [el('h1', { style: 'margin-bottom:16px' }, t('scan')), ...kinds, state.last?.time && el('p', { className: 'note', style: 'margin-top:14px' }, `${t('lastScan')}: ${t(state.last.kind)}, ${ago(state.last.time)}, ${number(state.last.files)} ${t('files')}`)];
     const found = scan.findings.length;
     return [
-      el('section', { className: 'card hero', style: 'margin-bottom:14px' }, el('img', { src: 'logo.png', alt: '' }), el('div', {},
+      el('section', { className: 'card hero ' + (found ? 'bad' : scan.stopped ? 'warn' : 'good'), style: 'margin-bottom:14px' }, ring(), el('div', {},
         el('span', { className: 'mark ' + (found ? 'bad' : scan.stopped ? 'warn' : 'good') }, icon(found || scan.stopped ? 'warn' : 'check'), what(scan)),
         el('h1', {}, found ? `${t('foundCount')} ${found} ${t('items')}` : t(scan.stopped ? 'stopped' : 'clean')),
         el('p', { className: 'note' }, `${t('checkedFiles')} ${number(scan.files)} ${t('files')} · ${scan.seconds} ${t('seconds')}`, scan.skipped ? ` · ${number(scan.skipped)} ${t('files')} ${t('skipped')}` : ''),

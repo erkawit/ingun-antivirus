@@ -1210,7 +1210,7 @@ dependencies = [
 
 [[package]]
 name = "ingun-antivirus"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aho-corasick",
  "base64 0.22.1",
