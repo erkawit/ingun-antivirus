@@ -6,17 +6,24 @@ const SYSTEMS = {
   mac: ["macos", "IngUn-Antivirus-macOS-universal.dmg", "macOS 12+"],
   android: ["android", "IngUn-Antivirus-Android.apk", "Android 8+"]
 };
+const LINUX = { deb: "deb", rpm: "rpm", tar: "tar.gz" };
 
 /** What the page needs. `about` is update.json, null when nothing is published, or undefined when GitHub did not answer. */
 export function release(about) {
   const version = /^\d+\.\d+\.\d+$/.test(about?.version) ? about.version : "";
   const out = { version };
-  for (const [key, [kind, name, requires]] of Object.entries(SYSTEMS)) {
+  const find = (kind, name) => {
     const file = version && about.files?.[kind]?.name === name ? about.files[kind] : null;
-    out[key] = file ? { url: `${OURS}download/v${version}/${name}`, size: file.size > 0 ? `${(file.size / 1048576).toFixed(1)} MB` : "", requires }
-      // These addresses always lead to the newest version, so they do when its details are missing.
-      : about === undefined ? { url: `${OURS}latest/download/${name}`, size: "", requires } : { url: "", size: "", requires: "" };
+    if (file) return { url: `${OURS}download/v${version}/${name}`, size: file.size > 0 ? `${(file.size / 1048576).toFixed(1)} MB` : "" };
+    // These addresses always lead to the newest version, so they do when its details are missing.
+    return about === undefined ? { url: `${OURS}latest/download/${name}`, size: "" } : { url: "", size: "" };
+  };
+  for (const [key, [kind, name, requires]] of Object.entries(SYSTEMS)) {
+    const file = find(kind, name);
+    out[key] = { ...file, requires: file.url && requires };
   }
+  // Linux has a file for each kind of package and processor.
+  out.linux = Object.entries(LINUX).flatMap(([kind, end]) => ["x64", "arm64"].map(arch => ({ kind, arch, ...find(`linux-${kind}-${arch}`, `IngUn-Antivirus-Linux-${arch}.${end}`) }))).filter(f => f.url);
   return out;
 }
 

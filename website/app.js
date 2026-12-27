@@ -3,18 +3,19 @@ const $ = id => document.getElementById(id), root = document.documentElement, R 
 const EN = {
   skip: "Skip to content", n3: "Latest exploits", n4: "Download", n5: "Guide", n6: "Knowledge base", n7: "Source",
   h1: "Guards your device without weighing it down",
-  sub: "IngUn Antivirus is protection against viruses and malware that we are making light and easy to use, for Windows, Mac and Android.",
+  sub: "IngUn Antivirus is protection against viruses and malware that we are making light and easy to use, for Windows, Mac, Linux and Android.",
   cap: "Concept illustration, not the app itself",
   p0: "What the app does for you", p0b: "All of this is in the app. The user guide shows each part with pictures, step by step.",
   p1: "Light enough to leave on all day", p1b: "The guard works quietly without a window, and waits until a new file arrives before it checks.",
   p2: "Quick checks, plain answers", p2b: "It tells you what was found, how serious it is and which button to press next, with no technical terms to learn.",
+  p6: "Thumb drives are checked when you plug them in", p6b: "External drives and memory cards too. It can also ask first, and scan by itself every day or every week.",
   p3: "Works together with IngUn Browser", p3b: "An add-on for our own browser, to warn you while you are still on the web page or downloading the file.",
   p4: "Updates without leaving the app", p4b: "When a fix is ready, the app tells you and updates right there. No trip back to this website.",
   p5: "Keeps up with new threats", p5b: "The app gets new data on viruses, security holes and dangerous sites every 6 hours, with headlines from IT security news.",
   t0: "Know the threat before it knows you", t0b: "Choose a kind to see how it gets in, what to look for and what you can do today.",
   k1: "How it gets in", k2: "What to look for", k3: "Do this today",
   a0: "Security holes being used in real attacks", a0b: "This list comes from CISA, the US cybersecurity agency, and refreshes by itself. If you see something you use, update it now.", a1: "Loading the latest entries", a2: "See it at CISA", a3: "Search all entries in the knowledge base",
-  b0: "Understand it, and check it", b1: "User guide", b1b: "Step by step, with pictures and exercises, for Windows, Mac and Android", b2: "Threat knowledge base", b2b: "Search viruses, malware and recently found security holes, updated from public sources", b3: "Check the source", b3b: "Where the app connects, what it keeps, and how to check it yourself on GitHub",
+  b0: "Understand it, and check it", b1: "User guide", b1b: "Step by step, with pictures and exercises, for Windows, Mac, Linux and Android", b2: "Threat knowledge base", b2b: "Search viruses, malware and recently found security holes, updated from public sources", b3: "Check the source", b3b: "Where the app connects, what it keeps, and how to check it yourself on GitHub",
   d0: "Download IngUn Antivirus", d0b: "This page will be the only place for the installer. If you find a file called IngUn Antivirus anywhere else right now, do not open it: we have not released any version yet.",
   f0: "Try the other IngUn apps", f1: "Two folders side by side on one screen", f2: "Browse without the weight", f3: "Compress and lock files", f4: "Plays music and video. First version in development",
   dn: "One coffee buys this project a little more time...", db: "Donate with Buy Me a Coffee", top: "Back to top"
@@ -86,15 +87,28 @@ const button = (key, name) => {
     : make("p", { className: "wait" }, icon("clock"), L("กำลังพัฒนา", "In development"));
 };
 const SYSTEMS = [["windows", "Windows"], ["mac", "Mac"], ["android", "Android"]];
+const PACKAGES = [["deb", "Ubuntu 22.04+, Debian 12+, Mint 21+", ".deb"], ["rpm", "Fedora 36+", ".rpm"], ["tar", ["Arch และอื่น ๆ", "Arch and others"], ".tar.gz"]];
+const linux = () => {
+  if (!R.linux.length) return [make("p", { className: "wait" }, icon("clock"), L("กำลังพัฒนา", "In development"))];
+  const rows = PACKAGES.map(([kind, name, end]) => {
+    const files = R.linux.filter(f => f.kind === kind);
+    if (!files.length) return "";
+    if (Array.isArray(name)) name = L(...name);
+    return make("li", {}, make("span", {}, make("b", { textContent: end }), " " + name), make("span", { className: "arch" }, ...files.map(f => {
+      const a = make("a", { href: f.url, title: f.size, textContent: f.arch }); a.setAttribute("aria-label", `${L("ดาวน์โหลด", "Download")} ${end} ${f.arch}, ${name}`); return a;
+    })));
+  });
+  return [make("ul", { className: "packs" }, ...rows), make("p", { className: "meta", textContent: L("x64 คือชิป Intel และ AMD ส่วน arm64 คือชิป ARM", "x64 is for Intel and AMD processors, arm64 for ARM") })];
+};
 const downloads = () => {
   const ready = SYSTEMS.filter(([k]) => R[k].url);
-  $("herodl").replaceChildren(...(ready.length ? ready.map(s => button(...s)) : [make("p", { className: "wait" }, icon("clock"), L("กำลังพัฒนา ยังไม่เปิดให้ดาวน์โหลด", "In development, not available to download yet"))]),
+  $("herodl").replaceChildren(...(ready.length ? [...ready.map(s => button(...s)), ...(R.linux.length ? [make("a", { href: "#linux", className: "btn" }, icon("down"), L("ดาวน์โหลดสำหรับ ", "Download for ") + "Linux")] : [])] : [make("p", { className: "wait" }, icon("clock"), L("กำลังพัฒนา ยังไม่เปิดให้ดาวน์โหลด", "In development, not available to download yet"))]),
     make("a", { href: "#alerts", className: "ghost", textContent: L("ดูช่องโหว่ล่าสุด", "See the latest exploits") }));
   $("dnote").hidden = !!ready.length;
   $("get").replaceChildren(...SYSTEMS.map(([k, name]) => {
     const p = R[k], meta = [p.url && R.version && L("รุ่น ", "Version ") + R.version, p.size, p.requires].filter(Boolean).join(", ");
     return make("div", { className: "card" }, make("h3", { textContent: name }), ...(meta ? [make("p", { className: "meta", textContent: meta })] : []), button(k, name));
-  }));
+  }), Object.assign(make("div", { className: "card" }, make("h3", { textContent: "Linux" }), ...(R.linux.length && R.version ? [make("p", { className: "meta", textContent: L("รุ่น ", "Version ") + R.version })] : []), ...linux()), { id: "linux" }));
 };
 
 const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
