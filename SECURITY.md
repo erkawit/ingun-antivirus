@@ -18,6 +18,7 @@
 - **ฐานข้อมูลไวรัส** ต้องมีลายเซ็นจากกุญแจอีกดอกที่ GitHub Actions ใช้ กุญแจนี้ลงลายเซ็นแอปรุ่นใหม่ไม่ได้
 - **ไม่ถอยหลัง** แอปไม่รับรุ่นหรือฐานข้อมูลที่เก่ากว่าที่เคยเห็น
 - **ตรวจที่มาได้** ตัวติดตั้งมีหลักฐานจาก GitHub ว่าสร้างจากโค้ดนี้จริง
+- **สิทธิ์ผู้ดูแลระบบ** แอปทำงานด้วยสิทธิ์ของผู้ใช้ มีเพียงตัวช่วยเล็ก ๆ ที่ลบไฟล์ด้วยสิทธิ์ผู้ดูแลได้ ตัวช่วยสแกนไฟล์นั้นเองก่อนลบทุกครั้ง ไม่ตามลิงก์ และไม่ทำอย่างอื่น
 - **ไฟล์ที่ตั้งใจทำให้แอปล่ม** ทำให้ข้ามได้แค่ไฟล์นั้น ตัวเฝ้าระวังยังทำงานต่อ และเราสุ่มสร้างไฟล์แบบนี้มาทดสอบทุกสัปดาห์
 - **ตรวจอัตโนมัติ** หาช่องโหว่ในโค้ดและไลบรารีทุกครั้งที่แก้ และทุกสัปดาห์
 
@@ -27,6 +28,7 @@
 - คนที่ยึดบัญชี GitHub ได้อาจใช้กุญแจฐานข้อมูลส่งฐานข้อมูลผิด ๆ ทำให้แอปพลาดไวรัสหรือเตือนผิด แต่รันโค้ดในเครื่องคุณไม่ได้
 - หน้าลงลายเซ็นมีสำเนาบนเว็บไซต์เพื่อให้ผู้ดูแลใช้จากมือถือได้ เว็บไซต์สร้างจาก GitHub ถ้าถูกยึดพร้อมกับที่ผู้ดูแลกำลังลงลายเซ็น กุญแจอาจถูกขโมยได้
 - มัลแวร์ที่ทำงานในเครื่องด้วยสิทธิ์เดียวกับคุณแล้ว ปิดหรือแก้แอปนี้ได้
+- โปรแกรมอื่นในเครื่องสั่งตัวช่วยให้ลบไฟล์ที่ฐานข้อมูลถือว่าอันตรายหรือน่าสงสัยได้โดยไม่ถามรหัสผ่าน แต่สั่งลบไฟล์อื่นไม่ได้ ยกเลิกสิทธิ์นี้ได้ในหน้าตั้งค่า
 - ยังไม่มีผู้เชี่ยวชาญภายนอกตรวจโค้ด
 
 ---
@@ -49,6 +51,8 @@ All code is open. The protection does not lie in hiding it, but in private keys 
 - **Threat definitions** need a signature by another key, which GitHub Actions uses. It cannot sign new versions.
 - **No way back.** The apps refuse versions and definitions that are older than what they have seen.
 - **Origin.** GitHub vouches for which code and workflow an installer was built from.
+- **Administrator rights** belong to one small helper only. It deletes a file only after it scanned the file itself, follows no
+  links and does nothing else. The app runs with the rights of the user.
 - **Files that are made to crash the scanner** are passed over, and the guard goes on. We search for such files with made-up ones,
   at every change and for longer every week (`desktop/fuzz`).
 - **Automatic checks** for holes in the code (CodeQL) and in libraries (cargo-audit, Dependabot), at every change and every week.
@@ -69,6 +73,8 @@ gh attestation verify IngUn-Antivirus-Setup-x64.exe --repo erkawit/ingun-antivir
 - The website has a copy of the signing page, so that the maintainer can use it from a phone. The website is built from GitHub. If it
   were taken over and the maintainer signed on it then, the key could be stolen. A copy that was saved before does not have this problem.
 - Malware that already runs with your rights can stop or change the app.
+- Any program on the computer can have the helper delete a file that the definitions call a threat or suspicious, without a
+  password. It cannot have other files deleted. The settings take this right back.
 - No outside expert has examined the code yet.
 
 ## For the maintainer: the two keys

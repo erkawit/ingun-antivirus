@@ -106,6 +106,56 @@ time.sleep(9)
 shot("holes.png")
 print("    parts that run:", *processes(), sep="\n      ")
 
+# A threat where only the administrator may delete, and a file that is fine.
+helper = pathlib.Path(os.environ["ProgramFiles"], "IngUn Antivirus Helper/IngUnAntivirusHelper.exe") if windows else pathlib.Path("/Library/PrivilegedHelperTools/com.ingun.antivirus.helper")
+if windows:
+    until("the installer got the rights once and put the helper in place", helper.with_suffix(".version").exists, 30)
+    print("   ", subprocess.run(["sc.exe", "sdshow", "IngUnAntivirusHelper"], capture_output=True, text=True).stdout.strip())
+    place = pathlib.Path(os.environ["ProgramFiles"], "ingun-test")
+    place.mkdir()
+    (place / "bad.com").write_bytes(SAMPLE)
+    (place / "fine.txt").write_text("hello")
+    link = place.parent / "ingun-link"
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(place)], capture_output=True)
+
+    def helped(path):
+        subprocess.run(["sc.exe", "start", "IngUnAntivirusHelper", str(path), str(home / "defs")], capture_output=True)
+        time.sleep(3)
+        print("   ", " ".join(subprocess.run(["sc.exe", "query", "IngUnAntivirusHelper"], capture_output=True, text=True).stdout.split()))
+
+    helped(place / "fine.txt")
+    helped(link / "bad.com")
+    if not (place / "fine.txt").exists() or not (place / "bad.com").exists():
+        raise SystemExit("FAILED: the helper deletes anything")
+    print("ok: a file that is fine stays, and no link is followed")
+    # As somebody without the rights of the administrator.
+    script = shots.resolve().parent / "take.cmd"
+    script.write_text(f'del "{place}\\fine.txt" > "{script}.txt" 2>&1\r\n"{program}" --check --take "{place}\\bad.com" >> "{script}.txt" 2>&1\r\n')
+    print(subprocess.run(["runas", "/trustlevel:0x20000", str(script)], capture_output=True, text=True).stdout)
+    until("a threat in Program Files is taken away without another question", lambda: not (place / "bad.com").exists(), 40)
+    print(pathlib.Path(f"{script}.txt").read_text(errors="replace"))
+    if not (place / "fine.txt").exists():
+        raise SystemExit("FAILED: this test had the rights of the administrator itself")
+else:
+    subprocess.run(["sudo", str(program), "--install-helper"], check=True, timeout=60)
+    place = pathlib.Path("/Library/ingun-test")
+    subprocess.run(["sudo", "mkdir", "-p", str(place)], check=True)
+    for name, data in (("bad.com", SAMPLE), ("fine.txt", b"hello")):
+        subprocess.run(["sudo", "tee", str(place / name)], input=data, stdout=subprocess.DEVNULL, check=True)
+    import socket
+    ask = socket.socket(socket.AF_UNIX)
+    ask.settimeout(60)
+    ask.connect("/var/run/com.ingun.antivirus.helper.sock")
+    ask.sendall(f"{place}/fine.txt\0{home}/defs".encode())
+    ask.shutdown(socket.SHUT_WR)
+    print("    it says:", ask.recv(1000).decode())
+    if not (place / "fine.txt").exists():
+        raise SystemExit("FAILED: the helper deletes anything")
+    print("ok: a file that is fine stays, whoever asks")
+    done = subprocess.run([str(program), "--check", "--take", str(place / "bad.com")], capture_output=True, text=True, timeout=120)
+    print(done.stdout, done.stderr)
+    until("a threat in a folder of the administrator is taken away without a question", lambda: not (place / "bad.com").exists(), 10)
+
 # On macOS the guard of a test cannot get the consent for Downloads, which only a person can give.
 sample = user / ("Downloads" if windows else "Desktop") / "ingun-sample.com"
 sample.parent.mkdir(exist_ok=True)
@@ -202,4 +252,8 @@ else:
     subprocess.run(["plutil", "-lint", str(agent)], check=True)
     subprocess.run([str(program), "--quit"], timeout=30)
     until("the guard ends when it is asked", lambda: not guard())
+    subprocess.run(["sudo", str(program), "--remove-helper"], check=True, timeout=60)
+    if helper.exists():
+        raise SystemExit("FAILED: the helper stays")
+    print("ok: the helper goes when the rights are taken back")
 print("all fine")

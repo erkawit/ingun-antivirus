@@ -72,10 +72,14 @@ Root: HKA; Subkey: "Software\Classes\DesktopBackground\shell\IngUnAntivirus"; Va
 Root: HKA; Subkey: "Software\Classes\DesktopBackground\shell\IngUnAntivirus\command"; ValueType: string; ValueData: """{app}\IngUnAntivirus.exe"" --page=scan --quick"
 
 [Run]
+; Whoever installs for everyone has the rights already. Otherwise the app's own screens ask for them (src/helper.rs).
+Filename: "{app}\IngUnAntivirus.exe"; Parameters: "--install-helper"; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{app}\IngUnAntivirus.exe"; Description: "{cm:LaunchProgram,IngUn Antivirus}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\IngUnAntivirus.exe"; Flags: nowait; Check: IsUpdate
 
 [UninstallRun]
+; Windows asks for the rights, but only if the helper is there.
+Filename: "{app}\IngUnAntivirus.exe"; Parameters: "--remove-helper"; Flags: runhidden; RunOnceId: "Helper"
 Filename: "{app}\IngUnAntivirus.exe"; Parameters: "--quit"; RunOnceId: "Quit"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM IngUnAntivirus.exe"; Flags: runhidden; RunOnceId: "End"
 

@@ -92,6 +92,13 @@ final class Quarantine {
         Store.note(context, "quarantined", finding.shortName(), finding.id);
     }
 
+    /** Deletes a file that was found, without keeping a copy. */
+    static synchronized void delete(Context context, Scanner.Finding finding) throws IOException {
+        File file = new File(finding.id);
+        if (!file.delete() && file.exists()) throw new IOException("it cannot be deleted");
+        Store.note(context, "deleted", finding.shortName(), finding.id);
+    }
+
     /** Puts a file back where it was, and trusts it from now on. */
     static synchronized void restore(Context context, Item item) throws IOException {
         File wanted = new File(item.path);

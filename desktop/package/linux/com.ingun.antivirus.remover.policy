@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>IngUn Antivirus</vendor>
+  <!-- Whoever sits at the computer may do this without a password. The program checks for itself that the file is a threat (src/helper.rs). -->
+  <action id="com.ingun.antivirus.remover">
+    <description>Delete a threat that IngUn Antivirus found</description>
+    <description xml:lang="th">ลบไฟล์อันตรายที่ IngUn Antivirus ตรวจพบ</description>
+    <message>Enter the password to delete the threat that IngUn Antivirus found</message>
+    <message xml:lang="th">ใส่รหัสผ่านเพื่อลบไฟล์อันตรายที่ IngUn Antivirus ตรวจพบ</message>
+    <icon_name>com.ingun.antivirus</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/ingun-antivirus/remover</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>

@@ -22,10 +22,13 @@ about="Light antivirus: scans files and drives, watches new files, finds exploit
 tree=$work/tree
 mkdir -p "$tree/usr/bin"
 install -Dm755 "$program" "$tree/usr/lib/ingun-antivirus/ingun-antivirus"
+# The same program under a second name, which polkit lets delete threats as the administrator (src/helper.rs).
+ln "$tree/usr/lib/ingun-antivirus/ingun-antivirus" "$tree/usr/lib/ingun-antivirus/remover"
 ln -s ../lib/ingun-antivirus/ingun-antivirus "$tree/usr/bin/ingun-antivirus"
 install -Dm644 "$here/linux/com.ingun.antivirus.desktop" "$tree/usr/share/applications/com.ingun.antivirus.desktop"
 install -Dm644 "$here/../../assets/icon-256.png" "$tree/usr/share/icons/hicolor/256x256/apps/com.ingun.antivirus.png"
 install -Dm644 "$here/linux/com.ingun.antivirus.policy" "$tree/usr/share/polkit-1/actions/com.ingun.antivirus.policy"
+install -Dm644 "$here/linux/com.ingun.antivirus.remover.policy" "$tree/usr/share/polkit-1/actions/com.ingun.antivirus.remover.policy"
 install -Dm755 "$here/linux/kde.desktop" "$tree/usr/share/kio/servicemenus/com.ingun.antivirus.desktop"
 install -Dm644 "$here/linux/ingun-antivirus.nemo_action" "$tree/usr/share/nemo/actions/ingun-antivirus.nemo_action"
 install -Dm644 "$here/linux/nautilus.py" "$tree/usr/share/nautilus-python/extensions/ingun-antivirus.py"
@@ -77,6 +80,7 @@ cp -a $tree/. %{buildroot}/
 /usr/share/applications/com.ingun.antivirus.desktop
 /usr/share/icons/hicolor/256x256/apps/com.ingun.antivirus.png
 /usr/share/polkit-1/actions/com.ingun.antivirus.policy
+/usr/share/polkit-1/actions/com.ingun.antivirus.remover.policy
 /usr/share/kio/servicemenus/com.ingun.antivirus.desktop
 /usr/share/nemo/actions/ingun-antivirus.nemo_action
 /usr/share/nautilus-python/extensions/ingun-antivirus.py

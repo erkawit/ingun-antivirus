@@ -1,8 +1,10 @@
 //! Where the app keeps its things, and safe ways to write them.
 
 use serde::{Serialize, de::DeserializeOwned};
+use sha2::{Digest, Sha256};
 use std::{
-    fs, io,
+    fs,
+    io::{self, Read},
     path::{Path, PathBuf},
     sync::OnceLock,
     time::{SystemTime, UNIX_EPOCH},
@@ -30,6 +32,17 @@ pub fn now() -> u64 {
 
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub fn sha256(path: &Path) -> io::Result<String> {
+    let (mut hash, mut file, mut block) = (Sha256::new(), fs::File::open(path)?, vec![0; 128 << 10]);
+    loop {
+        match file.read(&mut block)? {
+            0 => break,
+            read => hash.update(&block[..read]),
+        }
+    }
+    Ok(hex(&hash.finalize()))
 }
 
 /// Replaces a file in one step, so that others never see half of it.

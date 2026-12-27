@@ -13,6 +13,7 @@ const TEXT = {
   web: ['ทำงานกับ IngUn Browser', 'Works with IngUn Browser'], webInfo: ['กั้นเว็บอันตรายและตรวจไฟล์ที่ดาวน์โหลด', 'Stops dangerous sites and checks downloads.'],
   install: ['ติดตั้ง', 'Install'], update: ['อัปเดต', 'Update'], options: ['ตัวเลือก', 'Options'], back: ['กลับ', 'Back'], where: ['ติดตั้งไว้ที่', 'Install in'], change: ['เปลี่ยน', 'Change'],
   shortcut: ['วางทางลัดไว้บนเดสก์ท็อป', 'Put a shortcut on the desktop'], everyone: ['ติดตั้งให้ทุกคนที่ใช้เครื่องนี้', 'Install for everyone who uses this computer'],
+  asking: ['กดอนุญาตในหน้าต่างของระบบ ครั้งเดียวเท่านั้น', 'Please allow it in the window of the system. It asks only once.'], once: ['ระบบจะถามสิทธิ์ผู้ดูแลครั้งเดียว เพื่อให้กักกันและลบไฟล์อันตรายได้ทุกโฟลเดอร์', 'The system asks for administrator rights once, so that threats in every folder can be removed.'],
   installing: ['กำลังติดตั้ง…', 'Installing…'], updating: ['กำลังอัปเดต…', 'Updating…'], ready: ['พร้อมใช้งานแล้ว', 'Ready to use'], launch: ['เปิด IngUn Antivirus', 'Open IngUn Antivirus'], close: ['ปิด', 'Close'], minimize: ['ย่อหน้าต่าง', 'Minimize'], retry: ['ลองอีกครั้ง', 'Try again'],
   failed: ['ติดตั้งไม่สำเร็จ', 'The installation did not finish'],
   blocked: ['macOS ไม่ให้แทนที่แอปเดิม กรุณาอนุญาต IngUn Antivirus ใน การตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › การจัดการแอป แล้วลองอีกครั้ง', 'macOS did not let the old copy be replaced. Allow IngUn Antivirus in System Settings › Privacy & Security › App Management, then try again.'],
@@ -98,7 +99,7 @@ function go(next) { step = next; draw(); }
 function foot() {
   const main = button(t(start.updating ? 'update' : 'install'), 'go', install);
   switch (step) {
-    case 'welcome': return [main, start.options && button(t('options'), 'quiet', () => go('options'))];
+    case 'welcome': return [main, start.options && button(t('options'), 'quiet', () => go('options')), !start.rights && el('p', { className: 'once' }, t('once'))];
     case 'options': return [main, button(t('back'), 'quiet', () => go('welcome'))];
     case 'working': return [el('div', { className: 'work' }, el('p', { role: 'status' }, t(start.updating ? 'updating' : 'installing'), el('span', { id: 'percent' }, `${percent}%`)), el('div', { className: 'bar' }, el('i', { id: 'bar', style: `width:${percent}%` })))];
     case 'done': return [button(t('launch'), 'go', () => post('launch')), button(t('close'), 'quiet', () => post('close'))];
@@ -135,6 +136,7 @@ function receive(m) {
       percent = Math.max(percent, Math.min(100, m.percent));
       if (step === 'working') { $('percent').textContent = `${percent}%`; $('bar').style.width = `${percent}%`; }
       break;
+    case 'asking': $('foot').querySelector('[role=status]')?.replaceChildren(t('asking')); break;
     case 'done': go('done'); if (start.auto) post('launch'); break;
     case 'failed': why = m.blocked ? t('blocked') : m.why; go('failed'); break;
   }

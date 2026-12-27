@@ -230,6 +230,11 @@ impl Scanner {
         Self { knowledge: Knowledge::load(), trusted: Settings::load().trusted.into_iter().collect() }
     }
 
+    /// Knows nothing of what the user trusts, for the helper.
+    pub fn strict(knowledge: Knowledge) -> Self {
+        Self { knowledge, trusted: HashSet::new() }
+    }
+
     fn judge(&self, name: &str, hashes: &Hashes, head: &[u8]) -> Option<(Level, String, bool)> {
         let known = &self.knowledge.known;
         let hit = known.find(b"S256", &hashes.sha256).or_else(|| known.find(b"SHA1", &hashes.sha1)).or_else(|| known.find(b"MD5 ", &hashes.md5));
@@ -262,10 +267,14 @@ impl Scanner {
         if !about.is_file() || about.len() == 0 {
             return Ok(None);
         }
-        if about.len() > LARGEST {
+        self.read(File::open(path)?, path)
+    }
+
+    /// Looks at a file that is open already. The path only gives it its name.
+    pub fn read(&self, mut file: File, path: &Path) -> io::Result<Option<Finding>> {
+        if file.metadata()?.len() > LARGEST {
             return Err(io::Error::other("too large"));
         }
-        let mut file = File::open(path)?;
         let (hashes, head) = digest(&mut file, LARGEST)?;
         let sha256 = files::hex(&hashes.sha256);
         if self.trusted.contains(&sha256) {
@@ -385,7 +394,7 @@ pub fn describe(kind: &str, place: &str, progress: &Progress, seconds: u64, ende
 /// Writes down how a scan ended, for the history, the overview and the list of drives.
 pub fn remember(result: &Value, drive: Option<&Drive>) {
     let findings = result["findings"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let listed: Vec<_> = findings.iter().take(50).map(|f| json!({"path": f["path"], "name": f["name"], "level": f["level"]})).collect();
+    let listed: Vec<_> = findings.iter().take(50).map(|f| json!({"path": f["path"], "name": f["name"], "level": f["level"], "sha256": f["sha256"], "inside": f["inside"]})).collect();
     let more = json!({"place": result["place"], "files": result["files"], "seconds": result["seconds"], "stopped": result["stopped"], "findings": listed});
     settings::record("scan", result["kind"].as_str().unwrap_or_default(), &findings.len().to_string(), more);
     if result["stopped"] == json!(true) {

@@ -6,6 +6,7 @@
 //!     ingun-antivirus --guard            watches for new files, all the time and without a window
 //!     ingun-antivirus --alert            the small window that tells about something new
 //!     ingun-antivirus --check FILE...    looks at files and prints the result, for IngUn Browser and scripts
+//!     ingun-antivirus --helper           deletes one threat as the administrator (helper.rs)
 //!     ingun-antivirus --setup            the screens of the installer
 //!     ingun-antivirus FILE...            opens the window and scans these
 
@@ -17,6 +18,7 @@ mod fetch;
 mod files;
 mod guard;
 mod health;
+mod helper;
 mod platform;
 mod quarantine;
 mod rules;
@@ -55,7 +57,7 @@ fn check(paths: &[PathBuf], take: bool) -> i32 {
                     continue;
                 }
                 if take {
-                    settings::note("found", &finding.name, &finding.path.to_string_lossy());
+                    settings::found(&finding);
                 }
                 json!({"path": path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": false})
             }
@@ -85,6 +87,9 @@ fn leave_address() {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let has = |name: &str| arguments.iter().any(|a| a == name);
+    if helper::main(&arguments) {
+        return;
+    }
     let paths: Vec<PathBuf> = arguments.iter().filter(|a| !a.starts_with("--")).map(|a| std::path::absolute(a).unwrap_or_else(|_| Path::new(a).into())).collect();
     if has("--check") {
         std::process::exit(check(&paths, has("--take")));

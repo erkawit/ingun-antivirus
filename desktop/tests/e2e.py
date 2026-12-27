@@ -138,6 +138,34 @@ def main():
     check("older definitions are passed over", code == 0 and not lines[0]["new"] and load("defs/definitions.json")["time"] == about["time"])
     publish(place, {"news.json": news}, new)
 
+    # ---- The administrator's part that deletes threats ----
+    if sys.platform == "linux":
+        # polkit starts it by its name, with whatever arguments. Here it has the rights of the test.
+        remover = work / "remover"
+        shutil.copy(program, remover)
+        place = work / "place"
+        place.mkdir()
+        (place / "fine.txt").write_text("hello")
+        (place / "bad.com").write_bytes(SAMPLE)
+        (work / "link").symlink_to(place)
+
+        def remove(*arguments):
+            done = subprocess.run([str(remover), *map(str, arguments)], env=env, capture_output=True, text=True, timeout=30)
+            print("   ", done.stderr.strip())
+            return done.returncode == 0
+
+        defs = home / "defs"
+        check("it leaves a file that is fine", not remove(place / "fine.txt", defs) and (place / "fine.txt").exists())
+        check("it follows no link", not remove(work / "link/bad.com", defs) and (place / "bad.com").exists())
+        check("it does nothing else under this name", not remove("--install-helper") and not remove("--check", place / "bad.com", "--take") and (place / "bad.com").exists())
+        check("it deletes a threat", remove(place / "bad.com", defs) and not (place / "bad.com").exists())
+        # A file that only definitions without the project's signature call a threat.
+        fake = work / "fake"
+        shutil.copytree(home / "defs", fake)
+        rules = json.loads((fake / "catalog.json").read_text(encoding="utf-8"))
+        (fake / "catalog.json").write_text(json.dumps({**rules, "rules": rules["rules"].replace("amsi", "hello")}), encoding="utf-8")
+        check("it believes no definitions that were changed", not remove(place / "fine.txt", fake) and (place / "fine.txt").exists())
+
     # ---- New versions of the app ----
     latest = served / "latest/download"
     latest.mkdir(parents=True)

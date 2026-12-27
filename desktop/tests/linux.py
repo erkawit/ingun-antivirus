@@ -76,6 +76,23 @@ until("a threat that arrives is taken away", lambda: not sample.exists())
 time.sleep(5)
 shot("alert.png")
 
+# A threat where only the administrator may delete. Nobody sits at this computer, so polkit has to be told that somebody does.
+print(subprocess.run(["pkaction", "--action-id", "com.ingun.antivirus.remover", "--verbose"], capture_output=True, text=True).stdout)
+sudo("tee", "/etc/polkit-1/rules.d/00-ingun-test.rules", input='polkit.addRule(function(a) { if (a.id == "com.ingun.antivirus.remover") return polkit.Result.YES; });')
+time.sleep(2)
+sudo("mkdir", "-p", "/opt/ingun-test")
+sudo("tee", "/opt/ingun-test/bad.com", input=SAMPLE.decode())
+sudo("tee", "/opt/ingun-test/fine.txt", input="hello")
+done = subprocess.run([program, "--check", "--take", "/opt/ingun-test"], capture_output=True, text=True, timeout=60)
+print(done.stdout, done.stderr)
+if pathlib.Path("/opt/ingun-test/bad.com").exists():
+    raise SystemExit("FAILED: a threat in a folder of the administrator stays")
+print("ok: a threat in a folder of the administrator is taken away")
+subprocess.run(["pkexec", "/usr/lib/ingun-antivirus/remover", "/opt/ingun-test/fine.txt", str(home / "defs")], timeout=60)
+if not pathlib.Path("/opt/ingun-test/fine.txt").exists():
+    raise SystemExit("FAILED: the helper deletes anything")
+print("ok: a file that is fine stays, whoever asks")
+
 # The kernel can pretend to have a removable disk, if it came with that part.
 if sudo("modprobe", "scsi_debug", "removable=1", "dev_size_mb=64").returncode:
     print("skipped: this kernel has no disk to plug in")

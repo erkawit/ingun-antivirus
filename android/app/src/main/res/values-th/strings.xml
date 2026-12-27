@@ -99,6 +99,10 @@
     <string name="quarantine_it">กักกัน</string>
     <string name="quarantine_all">กักกันทั้งหมด</string>
     <string name="trust_file">ไฟล์นี้ปลอดภัย</string>
+    <string name="delete_file">ลบไฟล์</string>
+    <string name="delete_all">ลบทั้งหมด</string>
+    <string name="delete_all_ask">ลบทั้ง %1$d ไฟล์นี้ถาวรหรือไม่ กู้คืนไม่ได้</string>
+    <string name="delete_failed">ลบไม่ได้ ไฟล์อาจอยู่ในไดรฟ์ที่ห้ามเขียน</string>
     <string name="quarantine_failed">กักกันไม่ได้ ไฟล์อาจอยู่ในไดรฟ์ที่ห้ามเขียน</string>
     <string name="plugged">เสียบ %1$s แล้ว</string>
     <string name="plugged_note">แตะเพื่อตรวจก่อนเปิดไฟล์</string>

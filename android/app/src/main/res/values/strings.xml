@@ -100,6 +100,10 @@
     <string name="quarantine_it">Quarantine</string>
     <string name="quarantine_all">Quarantine all</string>
     <string name="trust_file">It is fine</string>
+    <string name="delete_file">Delete</string>
+    <string name="delete_all">Delete all</string>
+    <string name="delete_all_ask">Delete these %1$d files for good? They cannot be brought back.</string>
+    <string name="delete_failed">It could not be deleted. The drive may be read-only.</string>
     <string name="quarantine_failed">It could not be moved. The drive may be read-only.</string>
     <string name="plugged">%1$s was plugged in</string>
     <string name="plugged_note">Tap to check it before you open files</string>
