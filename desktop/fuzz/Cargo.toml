@@ -25,6 +25,7 @@ aho-corasick = { version = "1", default-features = false, features = ["std"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 libc = "0.2"
 url = "2.5"
+idna = "1"
 
 [[bin]]
 name = "files"

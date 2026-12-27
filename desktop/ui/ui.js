@@ -130,7 +130,7 @@ const DRAW = {
     const s = state.settings;
     const guard = (name, sign, on) => el('button', { className: 'row', onclick: () => go('settings') }, icon(sign, on ? 'good' : 'unknown'), el('div', { className: 'body' }, el('b', {}, t(name))), el('span', { className: 'tag' + (on ? ' good' : '') }, t(on ? 'isOn' : 'plan_off')));
     const address = el('input', { type: 'text', id: 'site', spellcheck: false, placeholder: 'https://', ariaLabel: t('checkSite'), value: site?.text || '' });
-    const answer = site && (site.bad === undefined ? ['warn', t('siteWrong')] : site.bad ? ['bad', `${site.host} ${t('siteBad')}`] : ['good', `${site.host} ${t('siteFine')}`]);
+    const answer = site && (site.bad === undefined ? ['warn', t('siteWrong')] : site.bad ? ['bad', `${site.host} ${t('siteBad')}`] : site.like ? ['bad', `${site.host} ${t('siteLike')} ${site.like[0]}${t('siteReal')} ${site.like[1].replace('.*', '.com')}`] : ['good', `${site.host} ${t('siteFine')}`]);
     const lately = [...state.history].reverse().slice(0, 5);
     return [el('div', { className: 'split' }, el('div', { className: 'main' },
       el('section', { className: 'card hero ' + tone }, ring(), el('div', {},
@@ -238,7 +238,7 @@ const DRAW = {
       s[key].map(path => el('p', { className: 'place' }, el('span', {}, path), el('button', { ariaLabel: `${t('remove')} ${path}`, title: t('remove'), onclick: () => post('set', { key, value: s[key].filter(p => p !== path) }) }, icon('x'))))), button(t('addFolder'), () => post('add', { key }), 'small'));
     return [
       el('h1', {}, t('settings')), el('div', { className: 'columns' },
-      group(t('g_protect'), row('s_guard', flip('guard')), row('s_auto', flip('auto')), row('s_browser', flip('browser')),
+      group(t('g_protect'), row('s_guard', flip('guard')), row('s_auto', flip('auto')), row('s_browser', flip('browser')), row('s_strict', flip('strict')),
         el('div', { className: 'row' }, el('div', { className: 'body' }, el('b', {}, t('r_title')), el('p', { className: 'note' }, t('r_note'))),
           !state.rights.ready ? button(t('r_allow'), allow, 'small go', { disabled: busy === 'rights' }) : state.rights.ours ? sure(t('r_remove'), () => post('disallow')) : el('span', { className: 'tag good' }, t('r_on')))),
       group(t('g_drives'), row('s_drives', choose('drives', ['scan', 'ask', 'off'].map(v => [v, t('drives_' + v)])))),
@@ -531,7 +531,7 @@ function receive(m) {
     case 'drag': $('drop').textContent = t('dropHere'); $('drop').hidden = !m.on; return;
     case 'data': data[m.name] = m.data; break;
     case 'health': checking = false; state.health = m.health; break;
-    case 'site': site = { ...site, host: m.host, bad: m.bad }; break;
+    case 'site': site = { ...site, host: m.host, bad: m.bad, like: m.like }; break;
     case 'definitions': busy = ''; data = {}; if (page === 'news' || page === 'holes') go(page); toast(t({ new: 'defsNew', same: 'defsSame', failed: 'checkFailed' }[m.result])); break;
     case 'updateChecked':
       busy = '';

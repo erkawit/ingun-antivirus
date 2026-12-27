@@ -1,6 +1,6 @@
 [package]
 name = "ingun-antivirus"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 description = "IngUn Antivirus: a light scanner and guard against malware"
 publish = false
@@ -13,6 +13,7 @@ testing = []
 [dependencies]
 wry = "0.58"
 url = "2.5"
+idna = "1"
 tao = "0.38"
 notify = { version = "9", default-features = false, features = ["macos_fsevent"] }
 serde = { version = "1", features = ["derive"] }

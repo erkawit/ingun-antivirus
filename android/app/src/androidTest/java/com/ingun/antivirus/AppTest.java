@@ -70,6 +70,11 @@ public class AppTest {
         try (ParcelFileDescriptor list = resolver.openFileDescriptor(Uri.withAppendedPath(guard, "sites"), "r"); FileInputStream in = new FileInputStream(list.getFileDescriptor())) {
             assertTrue(Defs.isBadSite(Defs.all(in, 64 << 20), "threat.ingun.example"));
         }
+        try (ParcelFileDescriptor rules = resolver.openFileDescriptor(Uri.withAppendedPath(guard, "web"), "r"); FileInputStream in = new FileInputStream(rules.getFileDescriptor())) {
+            Lookalike web = new Lookalike(new org.json.JSONObject(new String(Defs.all(in, 1 << 20), StandardCharsets.UTF_8)));
+            assertEquals("kasikornbank.com", web.name("kasikornbank-login.com").what);
+            assertFalse(web.strict);
+        }
         File file = new File(context.getCacheDir(), "download");
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(sample);

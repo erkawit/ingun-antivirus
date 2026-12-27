@@ -7,6 +7,11 @@ include!("../app.rs");
 use base64::{Engine, engine::general_purpose::STANDARD};
 use libfuzzer_sys::fuzz_target;
 
+static RULES: std::sync::LazyLock<[lookalike::Rules; 2]> = std::sync::LazyLock::new(|| {
+    let rules: lookalike::Rules = serde_json::from_str(include_str!("../../../intel/web.json")).unwrap();
+    [lookalike::Rules { strict: true, ..rules.clone() }, rules]
+});
+
 fuzz_target!(|data: &[u8]| {
     let _ = signed::open(data, signed::By::Release);
     if let Some(known) = defs::Known::new(data.to_vec()) {
@@ -18,5 +23,12 @@ fuzz_target!(|data: &[u8]| {
     }
     if let Some(rules) = rules::Rules::new(&STANDARD.encode(data)) {
         rules.find(rules::Kind::Script, data);
+    }
+    // Names of sites and titles of pages, as they come from the web.
+    let text = String::from_utf8_lossy(data);
+    let (host, title) = text.split_once('\n').unwrap_or((&text, ""));
+    for rules in RULES.iter() {
+        rules.name(host);
+        rules.page(host, true, &lookalike::Page { title: title.into(), password: true, ..Default::default() });
     }
 });

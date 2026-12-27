@@ -14,6 +14,8 @@ pub struct Settings {
     pub auto: bool,
     /// Let IngUn Browser ask this app.
     pub browser: bool,
+    /// Stop sites and downloads that are only doubtful too.
+    pub strict: bool,
     /// Look for new versions of the app.
     pub updates: bool,
     /// What happens when a drive is plugged in: "scan", "ask" or "off".
@@ -43,6 +45,7 @@ impl Default for Settings {
             guard: true,
             auto: true,
             browser: true,
+            strict: false,
             updates: true,
             drives: "scan".into(),
             plan: "week".into(),

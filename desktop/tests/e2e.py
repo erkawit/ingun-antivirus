@@ -106,6 +106,20 @@ def main():
     check("the browser can have a download taken away", code == 1 and lines[0]["taken"] and not (downloads / "mail.zip").exists())
     (downloads / "ไฟล์ ทดสอบ.com").unlink()
 
+    # ---- Sites, for IngUn Browser ----
+    run("--update-definitions")
+    web = load("web.json")
+    check("the browser gets the rules for sites that pretend", web["strict"] is False and web["brands"][0]["sites"][0] == "kasikornbank.com")
+    (downloads / "ใบเสร็จ.pdf.exe").write_bytes(b"MZ" + bytes(200))
+    code, lines = run("--check", "--take", downloads / "ใบเสร็จ.pdf.exe")
+    check("a suspicious download stays", lines[0]["result"] == "suspicious" and not lines[0]["taken"])
+    (home / "settings.json").write_text(json.dumps({"strict": True}), "utf-8")
+    code, lines = run("--check", "--take", downloads / "ใบเสร็จ.pdf.exe")
+    check("strict protection takes it away", lines[0]["taken"] and not (downloads / "ใบเสร็จ.pdf.exe").exists())
+    run("--update-definitions")
+    check("the browser hears that protection is strict", load("web.json")["strict"] is True)
+    (home / "settings.json").unlink()
+
     # ---- Holes ----
     code, lines = run("--health")
     check("the computer is looked at", code == 0 and lines[0]["system"]["name"] and lines[0]["checks"])

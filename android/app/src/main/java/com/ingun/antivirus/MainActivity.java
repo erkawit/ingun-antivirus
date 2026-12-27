@@ -681,8 +681,10 @@ public final class MainActivity extends Activity {
         try {
             Defs.unpack(this);
             boolean bad = Defs.isBadSite(Defs.read(this, "sites.bin"), host);
-            say(getString(bad ? R.string.site_bad : R.string.site_fine, host), bad ? R.color.bad : R.color.good);
-        } catch (IOException e) {
+            Lookalike.Reason reason = bad ? null : new Lookalike(Defs.web(this)).name(host);
+            if (reason != null && reason.isFake()) say(getString(R.string.site_like, host, reason.name, reason.what.replace(".*", ".com")), R.color.bad);
+            else say(getString(bad ? R.string.site_bad : R.string.site_fine, host), bad ? R.color.bad : R.color.good);
+        } catch (IOException | org.json.JSONException e) {
             say(getString(R.string.file_error), R.color.warn);
         }
     }
@@ -1042,6 +1044,7 @@ public final class MainActivity extends Activity {
         flip(guard, R.string.s_downloads, R.string.s_downloads_note, "downloads", true, () -> Work.await(this));
         flip(guard, R.string.s_auto, R.string.s_auto_note, "auto", true, () -> { });
         flip(guard, R.string.browser, R.string.browser_note, "browser", true, () -> { });
+        flip(guard, R.string.strict, R.string.strict_note, "strict", false, () -> { });
         heading(R.string.s_app);
         LinearLayout app = group();
         choice(app, R.string.s_theme, "theme", "system", new String[] {"system", "light", "dark"}, new int[] {R.string.theme_system, R.string.theme_light, R.string.theme_dark}, this::recreate);

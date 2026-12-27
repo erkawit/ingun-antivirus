@@ -67,7 +67,12 @@ the path of the program. The browser searches `defs/sites.bin` there before it o
 of a download starts `IngUnAntivirus.exe --scan FILE`, and on macOS it opens the file with the app `com.ingun.antivirus`. The name in
 `AppId` and these identifiers are how the browser finds the app, so they must not change. On Android the browser sends the file to
 `MainActivity` and asks the content provider
-`com.ingun.antivirus.guard`.
+`com.ingun.antivirus.guard`, which also gives it `/sites` and `/web`.
+
+`web.json` in the same folder has the rules for sites that no list knows yet: names that deceivers imitate, their real addresses,
+and whether the user wants strict protection. They come from `intel/web.json` with the definitions, so a new name reaches the apps
+within hours. The browser applies them itself (`lookalike.rs` and `Lookalike.java`, the same files in both projects), so no address
+leaves it. `intel/lookalike.json` has the cases that all versions are tested with.
 
 ### Rights of the administrator
 

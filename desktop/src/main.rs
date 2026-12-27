@@ -19,6 +19,9 @@ mod files;
 mod guard;
 mod health;
 mod helper;
+// The browser looks at pages with it. This app only looks at names.
+#[allow(dead_code)]
+mod lookalike;
 mod platform;
 mod quarantine;
 mod rules;
@@ -38,7 +41,8 @@ fn taken(finding: &scan::Finding) -> serde_json::Value {
     json!({"path": finding.path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": true})
 }
 
-/// Prints one line of JSON for each file. With `--take`, threats go to quarantine if the user chose that.
+/// Prints one line of JSON for each file. With `--take`, threats go to quarantine if the user chose that,
+/// and suspicious files too when protection is strict.
 /// The result is 1 when something was found.
 fn check(paths: &[PathBuf], take: bool) -> i32 {
     let scanner = scan::Scanner::new();
@@ -51,7 +55,7 @@ fn check(paths: &[PathBuf], take: bool) -> i32 {
             Ok(None) => json!({"path": path, "result": "clean"}),
             Ok(Some(finding)) => {
                 found = 1;
-                let taken = take && settings.auto && finding.level == defs::Level::Threat && quarantine::take(&finding).is_ok();
+                let taken = take && settings.auto && (settings.strict || finding.level == defs::Level::Threat) && quarantine::take(&finding).is_ok();
                 if taken || before(&path).is_some() {
                     println!("{}", self::taken(&finding));
                     continue;
