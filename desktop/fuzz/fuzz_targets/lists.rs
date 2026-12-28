@@ -15,7 +15,7 @@ static RULES: std::sync::LazyLock<[lookalike::Rules; 2]> = std::sync::LazyLock::
 fuzz_target!(|data: &[u8]| {
     let _ = signed::open(data, signed::By::Release);
     if let Some(known) = defs::Known::new(data.to_vec()) {
-        for tag in [b"S256", b"SHA1", b"MD5 ", b"APKN"] {
+        for tag in [b"S256", b"SHA1", b"MD5 ", b"U256", b"APKN"] {
             for mark in [[0; 8], [0x7f; 8], [0xff; 8]] {
                 known.find(tag, &mark);
             }

@@ -19,3 +19,21 @@ pub mod settings;
 pub mod signed;
 #[path = "../src/volumes.rs"]
 pub mod volumes;
+
+/// Asks other programs and not the contents, so the attack goes on without it.
+pub mod trust {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Maker {
+        System,
+        Other,
+        Nobody,
+    }
+
+    pub fn maker(_: &std::path::Path) -> Maker {
+        Maker::Nobody
+    }
+
+    pub fn is_kept(_: &std::path::Path, _: bool) -> bool {
+        false
+    }
+}
