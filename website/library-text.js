@@ -28,7 +28,8 @@ const GUIDES = KINDS.map(([[th, en], what, how, signs, today], i) => {
 // name, Thai, English. The level is that of intel/rules.txt: t = threat, s = suspicious, ts = depends on what else is in the file
 const NAMES = [
   ["ไฟล์และแอพที่มีคนรายงานแล้ว", "Known files and apps", [
-    ["Malware.*", "t", "ไฟล์ตรงกับลายนิ้วมือของไฟล์อันตรายที่มีคนรายงาน คำหลังจุด (*) คือชื่อตระกูล", "The file matches a reported malicious one. The word after the dot (*) is its family."],
+    ["Malware.*", "t", "ไฟล์ตรงกับลายนิ้วมือของไฟล์อันตรายที่ยืนยันแล้ว คำหลังจุด (*) คือชื่อตระกูล", "The file matches one that is confirmed as malicious. The word after the dot (*) is its family."],
+    ["Unconfirmed.*", "s", "มีแหล่งข้อมูลเดียวที่บอกว่าอันตราย จึงอาจผิดพลาดได้ แอพไม่กักกันเอง", "Only one source calls it malicious, so it may be a mistake. The app never quarantines it by itself."],
     ["Spyware.*", "t", "แอพสอดแนมที่ใช้แอบติดตามคนอื่น", "An app used to spy on other people."],
     ["Driver.*", "s", "ไดรเวอร์ Windows ที่มีช่องโหว่หรือถูกใช้ปิดโปรแกรมป้องกัน", "A Windows driver with a hole, or one used to switch protection off."],
     ["ControlsDevice", "s", "แอพ Android นอกร้านที่อ่านหน้าจอและควบคุมเครื่องได้ แบบเดียวกับแอพดูดเงิน", "An Android app from outside the store that can read and control the screen, as banking fraud apps do."],
@@ -90,7 +91,7 @@ const WORDS = [
 
 window.BOOK = {
   id: "library", title: ["คลังความรู้ภัยไซเบอร์ | IngUn Antivirus", "Threat knowledge base | IngUn Antivirus"], search: ["ค้นภัย ช่องโหว่ หรือโปรแกรม", "Search threats, holes or products"],
-  start: ["holes", "ค้นหาโปรแกรมที่คุณใช้", "Look up the software you use"], commit: "32ee29422b4323271a5cea8032c27eb90664a553",
+  start: ["holes", "ค้นหาโปรแกรมที่คุณใช้", "Look up the software you use"], commit: "518884ad3a30ec3c5fcffec33dc9a07ca2f75e48",
   JOBS: {
     holes: `<circle cx="590" cy="570" r="120"/><path d="M680 660 780 760"/>`,
     seen: `<path d="M420 640H520L575 500 660 750 715 640H832"/>`,
@@ -135,6 +136,7 @@ window.BOOK = {
 <p>เว็บขอข้อมูลใหม่เมื่อมีคนเปิดหน้าหลังครบเวลา คนแรกที่เปิดอาจยังเห็นชุดก่อนหน้า ถ้าต้นทางล่ม เว็บจะแสดงชุดล่าสุดที่มีพร้อมวันที่ของชุดนั้น หรือบอกตรง ๆ ว่าโหลดไม่ได้</p>
 <h2>ฐานข้อมูลของแอพ</h2><div data-w="definitions"></div>
 <p>แอพใช้ชุดข้อมูลที่ใหญ่กว่านี้ รวมจากโครงการเปิดหลายแห่ง เช่น ESET, LOLDrivers, The Block List Project และ Stalkerware indicators ดู<a href="gh:intel/README.md">รายชื่อและสัญญาอนุญาตทั้งหมด</a> และ<a href="gh:intel/build.py">โค้ดที่ใช้รวบรวม</a>ได้บน GitHub</p>
+<p>ลายนิ้วมือที่นับว่ายืนยันแล้ว มาจากแหล่งที่ตรวจทีละไฟล์ (ESET หรือ LOLDrivers) หรือมีสองแหล่งบอกตรงกัน ที่เหลือแอพจะแสดงว่ายังไม่ยืนยันและให้คุณตัดสินใจ</p>
 <h2>คำอธิบายในคลังนี้</h2><p>บทความ วิธีรับมือ และคำแปลภาษาไทย ทีมงานเขียนเองและแก้เมื่อมีเรื่องใหม่ ถ้าเจอจุดผิด <a href="https://github.com/erkawit/ingun-antivirus/issues">แจ้งเราที่ GitHub</a> ประวัติการแก้ไขทุกครั้งดูได้<a href="https://github.com/erkawit/ingun-antivirus/commits/main/website">ที่นี่</a></p>` },
       en: { t: "Sources and update times", s: "Everything here comes from somewhere you can check.", b: `
 <h2>What this site fetches by itself</h2><div class="wide"><table><tr><th>Data</th><th class="l">Source</th><th>Asked again</th></tr>
@@ -143,6 +145,7 @@ window.BOOK = {
 <p>The site asks again when somebody opens the page after that time, so the first visitor may still see the set before. If a source is down, you see the last set with its date, or a plain message that it could not be loaded.</p>
 <h2>The app’s own definitions</h2><div data-w="definitions"></div>
 <p>The app uses a larger set, gathered from open projects such as ESET, LOLDrivers, The Block List Project and Stalkerware indicators. See <a href="gh:intel/README.md">all sources and licences</a> and <a href="gh:intel/build.py">the code that gathers them</a> on GitHub.</p>
+<p>A hash counts as confirmed when it comes from a source that looks at each file (ESET or LOLDrivers), or when two sources agree. The app shows the others as unconfirmed and leaves them to you.</p>
 <h2>The explanations</h2><p>We write the articles, steps and translations ourselves and revise them when something new comes up. Found a mistake? <a href="https://github.com/erkawit/ingun-antivirus/issues">Tell us on GitHub</a>. Every change is in the <a href="https://github.com/erkawit/ingun-antivirus/commits/main/website">history</a>.</p>` } }
   ]
 };

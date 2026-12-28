@@ -109,8 +109,8 @@ B.widgets = {
   definitions(box, k) {
     const { el, L } = k, d = intel && intel.definitions;
     if (!d) return void box.append(el("p", "", intel ? L("ฐานข้อมูลของแอพจะเผยแพร่พร้อมแอพรุ่นแรก เมื่อถึงตอนนั้น เลขรุ่นและจำนวนจะขึ้นตรงนี้เอง", "The app’s definitions will be published together with its first version. Their version and size will then appear here by themselves.") : L("ตรวจสถานะไม่ได้ในตอนนี้", "The status could not be loaded right now.")));
-    const c = d.counts, n = x => (x || 0).toLocaleString();
-    facts(box, [[n((c.md5 || 0) + (c.sha1 || 0) + (c.sha256 || 0)), L("ลายนิ้วมือไฟล์อันตราย", "hashes of malicious files")], [n(c.sites), L("เว็บอันตราย", "dangerous sites")], [n(c.holes), L("ช่องโหว่", "holes")], [n(c.rules), L("กฎตรวจ", "scan rules")]], k);
+    const c = d.counts, n = x => (x || 0).toLocaleString(), all = (c.md5 || 0) + (c.sha1 || 0) + (c.sha256 || 0);
+    facts(box, [[n(c.sure), L("ลายนิ้วมือไฟล์อันตรายที่ยืนยันแล้ว", "confirmed hashes of malicious files")], [n(all - (c.sure || 0)), L("ลายนิ้วมือที่ยังไม่ยืนยัน", "unconfirmed hashes")], [n(c.sites), L("เว็บอันตราย", "dangerous sites")], [n(c.holes), L("ช่องโหว่", "holes")], [n(c.rules), L("กฎตรวจ", "scan rules")]], k);
     box.append(el("p", "stamp", L("รุ่น ", "Version ") + d.version + ", " + moment(d.time * 1000, L)));
   },
   news(box, k) {
