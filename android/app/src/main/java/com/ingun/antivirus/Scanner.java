@@ -35,7 +35,7 @@ final class Scanner {
     static final class Finding {
         final String id;
         final String title;
-        /** Such as "malware/Emotet" or "risk/ControlsDevice". */
+        /** Such as "malware/Emotet" or "risk/ControlsDevice". Only one source names what is "unsure/", so the user decides. */
         final String name;
 
         Finding(String id, String title, String name) {
@@ -45,7 +45,7 @@ final class Scanner {
         }
 
         boolean isThreat() {
-            return !name.startsWith("risk/") && !name.startsWith("driver/");
+            return !name.startsWith("risk/") && !name.startsWith("driver/") && !name.startsWith("unsure/");
         }
 
         String shortName() {
@@ -150,7 +150,7 @@ final class Scanner {
     /** Reads all of it once and looks the hashes up. */
     private String hash(InputStream in, long most) throws IOException {
         MessageDigest[] all = {Defs.digest("SHA-256"), Defs.digest("SHA-1"), Defs.digest("MD5")};
-        String[] tags = {"S256", "SHA1", "MD5 "};
+        String[] tags = {"S256", "SHA1", "MD5 ", "U256", "USH1", "UMD5"};
         byte[] block = new byte[128 << 10];
         byte[] head = null;
         long size = 0;
@@ -161,8 +161,9 @@ final class Scanner {
             for (MessageDigest digest : all) digest.update(block, 0, read);
         }
         if (head == null) return null;
-        for (int i = 0; i < all.length; i++) {
-            String name = known.find(tags[i], all[i].digest());
+        byte[][] hashes = {all[0].digest(), all[1].digest(), all[2].digest()};
+        for (int i = 0; i < tags.length; i++) {
+            String name = known.find(tags[i], hashes[i % hashes.length]);
             if (name != null) return name;
         }
         // The harmless file that every antivirus program reports. In pieces, so that this app is not taken for it.

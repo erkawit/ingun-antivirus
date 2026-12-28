@@ -591,7 +591,7 @@ public final class MainActivity extends Activity {
 
     private void drawFinding(Scanner.Finding f) {
         LinearLayout card = danger(f);
-        int why = f.name.startsWith("spyware/") ? R.string.spyware_note : f.isThreat() ? R.string.malware_note : R.string.control_note;
+        int why = f.name.startsWith("spyware/") ? R.string.spyware_note : f.isThreat() ? R.string.malware_note : f.name.startsWith("unsure/") ? R.string.unsure_note : R.string.control_note;
         add(card, ui.text(getString(why), 14, R.color.dim), 12);
         add(card, button(R.string.uninstall, true, () -> open(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + f.id)))), 14);
         pair(card, button(R.string.app_info, false, () -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + f.id)))), button(R.string.trust, false, () -> {

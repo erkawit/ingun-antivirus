@@ -16,6 +16,7 @@
     <string name="suspicious">Suspicious</string>
     <string name="spyware_note">Known for spying on people</string>
     <string name="malware_note">The file is known to be malicious</string>
+    <string name="unsure_note">Only one source calls it malicious, so this may be a mistake. If you know the app, say that it is fine.</string>
     <string name="control_note">Not from an app store, and it can read the screen and take control. Banking fraud apps work this way.</string>
     <string name="uninstall">Uninstall</string>
     <string name="trust">It is fine</string>

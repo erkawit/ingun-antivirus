@@ -15,6 +15,7 @@
     <string name="suspicious">น่าสงสัย</string>
     <string name="spyware_note">เป็นแอปสอดแนมที่รู้จัก</string>
     <string name="malware_note">เป็นไฟล์อันตรายที่รู้จัก</string>
+    <string name="unsure_note">มีแหล่งข้อมูลเดียวที่บอกว่าอันตราย จึงอาจผิดพลาดได้ ถ้ารู้จักแอปนี้ให้กดว่าปลอดภัย</string>
     <string name="control_note">ไม่ได้มาจากร้านแอป และอ่านหน้าจอกับควบคุมเครื่องได้ แบบเดียวกับแอปดูดเงิน</string>
     <string name="uninstall">ถอนการติดตั้ง</string>
     <string name="trust">แอปนี้ปลอดภัย</string>

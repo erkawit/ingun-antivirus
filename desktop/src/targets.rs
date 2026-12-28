@@ -15,6 +15,8 @@ pub struct Walk {
     all: bool,
     /// What the user wants to have left out.
     settings: Settings,
+    /// The folder of the system, when only new files and running programs matter.
+    left_out: Option<PathBuf>,
     /// Drives on other computers. Each computer looks at its own.
     away: Vec<PathBuf>,
 }
@@ -25,7 +27,15 @@ impl Walk {
         let settings = if all { Settings::default() } else { Settings::load() };
         let away = if all || !cfg!(target_os = "linux") { Vec::new() } else { volumes::all().into_iter().filter(|d| d.kind == Kind::Network).map(|d| d.path).collect() };
         let (folders, files) = roots.into_iter().partition(|p| p.is_dir());
-        Self { folders, files, all, settings, away }
+        Self { folders, files, all, settings, left_out: None, away }
+    }
+
+    /// Without the folder of Windows. Somebody may watch a whole drive, but all of Windows is no quick scan.
+    pub fn quick(mut self) -> Self {
+        self.left_out = std::env::var_os("SystemRoot").filter(|_| cfg!(windows)).map(PathBuf::from);
+        let left_out = &self.left_out;
+        self.folders.retain(|f| left_out.as_ref() != Some(f));
+        self
     }
 }
 
@@ -50,7 +60,7 @@ impl Iterator for Walk {
                 if !self.all && self.settings.is_excluded(&path) {
                     continue;
                 }
-                if kind.is_dir() && !is_passed_over(&path) && !self.away.contains(&path) {
+                if kind.is_dir() && !is_passed_over(&path) && !self.away.contains(&path) && self.left_out.as_ref() != Some(&path) {
                     self.folders.push(path);
                 } else if kind.is_file() && (self.all || scan::is_risky(&path)) {
                     self.files.push(path);

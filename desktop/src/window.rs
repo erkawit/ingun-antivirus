@@ -409,7 +409,10 @@ impl App {
             };
             // Half of the processor stays free for the user, or more.
             let threads = std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 4));
-            scan::scan(&Scanner::new(), targets::Walk::new(roots, kind == "custom"), &progress, threads);
+            let scanner = Scanner::new();
+            let walk = targets::Walk::new(roots, kind == "custom");
+            scan::scan(&scanner, if kind == "quick" { walk.quick() } else { walk }, &progress, threads);
+            quarantine::review(&scanner);
             let _ = proxy.send_event(Msg::ScanEnded);
         });
     }
@@ -504,6 +507,9 @@ impl App {
                 let done = defs::update();
                 if let Err(e) = &done {
                     eprintln!("could not update the definitions: {e}");
+                }
+                if done.as_ref().is_ok_and(|new| *new) {
+                    quarantine::review(&Scanner::new());
                 }
                 json!({"type": "definitions", "result": match done { Ok(true) => "new", Ok(false) => "same", Err(_) => "failed" }})
             }),
@@ -640,7 +646,7 @@ fn pick(window: &Window, folder: bool) -> Option<PathBuf> {
 }
 
 /// Findings that nobody has dealt with, if their files are still there.
-fn waiting() -> Vec<Finding> {
+pub fn waiting() -> Vec<Finding> {
     let mut all: Vec<Finding> = Vec::new();
     for event in settings::history() {
         match event.what.as_str() {
@@ -650,7 +656,7 @@ fn waiting() -> Vec<Finding> {
                 // Without the hash nobody knows whether it is still the same file.
                 all.extend(new.into_iter().filter(|f| !f.sha256.is_empty()));
             }
-            "quarantined" | "deleted" | "restored" | "trusted" | "gone" => all.retain(|f| f.path != std::path::Path::new(&event.path)),
+            "quarantined" | "deleted" | "restored" | "trusted" | "gone" | "cleared" => all.retain(|f| f.path != std::path::Path::new(&event.path)),
             _ => {}
         }
     }

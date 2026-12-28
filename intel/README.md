@@ -18,6 +18,16 @@ release `definitions`, where the apps get them. `sign.py` signs their list, and 
 | [CVE List](https://github.com/CVEProject/cvelistV5) | which versions have them | [CVE terms of use](https://www.cve.org/Legal/TermsOfUse) |
 | `feeds.json` | headlines with links to their sources | belong to the sources |
 
+## Which files count as malicious
+
+A hash only counts as malicious when a careful source gives it (ESET or LOLDrivers, who look at each file) or when two sources
+agree. All others are in parts of `malware.bin` of their own (`U256`, `USH1`, `UMD5`), as `unsure`. The apps up to 0.3.0 do not
+read those parts. No app may ever take such a file away by itself.
+
+`harmless.txt` lists harmless files that a source names by mistake, such as files of Windows that an attack made use of. They never
+get in. `harmless.py` compares all sources with the more than two million files that [Winbindex](https://github.com/m417z/winbindex)
+knows from Windows, and adds what it finds. Run it now and then, and before a release.
+
 MalwareBazaar of abuse.ch can be added with the secret `ABUSE_CH_KEY`. Its terms ask for a paid subscription for commercial use,
 so it is off without a key.
 
@@ -29,5 +39,5 @@ recognised on each system, and `ends.json` when each Windows build stops getting
 
 ## Reporting a mistake
 
-A hash that belongs to a harmless file goes away when its source corrects it. For a mistake of `rules.txt`, open an issue with
+Add the hash of a harmless file to `harmless.txt`, after a comparison with the original. For a mistake of `rules.txt`, open an issue with
 the name that the app showed.

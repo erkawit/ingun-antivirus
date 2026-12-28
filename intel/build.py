@@ -170,33 +170,54 @@ def stalkerware(web):
 EMPTY = {getattr(hashlib, kind)(content).hexdigest() for kind in WIDTHS for content in (b"", b"\n", b"\r\n", b"\0")}
 
 
+def harmless():
+    """Hashes that are on a list by mistake."""
+    lines = (HERE / "harmless.txt").read_text().splitlines()
+    return {line.split()[0].lower() for line in lines if line.strip() and not line.startswith("#")}
+
+
+def gather(web, add):
+    """Asks every source. `add` gets the hash, the name, the level and the source."""
+    for source in (eset, tweets, drivers, gathered, bazaar):
+        try:
+            source(web, lambda value, name, level="malware": add(value, name, level, source.__name__))
+        except Exception as e:
+            warn(f"{source.__name__}: {e}")
+
+
+# Those who publish these looked at each file. The others take over what was sent to them or seen near an attack,
+# and that can be a file of Windows or a part of many harmless programs.
+CAREFUL = {"eset", "drivers"}
+
+
 def malware(web):
     found = {kind: {} for kind in WIDTHS}
+    sources, fine = {}, harmless()
 
-    def add(value, name, level="malware"):
+    def add(value, name, level, source):
         value = value.lower()
         kind = next((k for k, w in WIDTHS.items() if len(value) == w), None)
-        if not kind or not re.fullmatch("[0-9a-f]+", value) or value in EMPTY:
+        if not kind or not re.fullmatch("[0-9a-f]+", value) or value in EMPTY or value in fine:
             return
+        # The mix holds MalwareBazaar too, so these two are one source.
+        sources.setdefault(value, set()).add("feeds" if source in ("gathered", "bazaar") else source)
         known = found[kind].get(value)
         if known is None or known[1] == "Known" and name != "Known":
             found[kind][value] = (level, name)
 
-    for source in (eset, tweets, drivers, gathered, bazaar):
-        before = sum(map(len, found.values()))
-        try:
-            source(web, add)
-        except Exception as e:
-            warn(f"{source.__name__}: {e}")
-        print(f"{source.__name__}: {sum(map(len, found.values())) - before} new hashes")
+    gather(web, add)
     # The file that every antivirus program recognises for tests. https://www.eicar.org
-    add("275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", "EICAR-Test-File", "test")
+    add("275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", "EICAR-Test-File", "test", "eset")
+    # A careful source or two that agree. The rest goes into parts of its own, which older apps do not read:
+    # they would take such a file away without asking.
+    sure, unsure = ({kind: {v: w for v, w in items.items() if (bool(sources[v] & CAREFUL) or len(sources[v]) > 1) == wanted} for kind, items in found.items()} for wanted in (True, False))
+    unsure = {kind: {v: ("unsure", name) for v, (_, name) in items.items()} for kind, items in unsure.items()}
     try:
         packages, certificates = stalkerware(web)
     except Exception as e:
         warn(f"stalkerware: {e}")
         packages, certificates = {}, {}
-    if len(found["sha256"]) < 50_000:
+    if len(sure["sha256"]) < 5_000 or len(unsure["sha256"]) < 50_000:
         sys.exit("too few hashes of malicious files")
 
     names, numbers = [], {}
@@ -213,7 +234,8 @@ def malware(web):
         rows = {bytes.fromhex(value)[:8]: number(*what) for value, what in items}
         return b"".join(mark + struct.pack(">H", n) for mark, n in sorted(rows.items())), 10
 
-    parts = [(tag, *table(sorted(found[kind].items()))) for kind, tag in (("sha256", b"S256"), ("sha1", b"SHA1"), ("md5", b"MD5 "))]
+    parts = [(tag, *table(sorted(sure[kind].items()))) for kind, tag in (("sha256", b"S256"), ("sha1", b"SHA1"), ("md5", b"MD5 "))]
+    parts += [(tag, *table(sorted(unsure[kind].items()))) for kind, tag in (("sha256", b"U256"), ("sha1", b"USH1"), ("md5", b"UMD5"))]
     spying = [(hashlib.sha256(p.encode()).hexdigest(), ("spyware", n)) for p, n in sorted(packages.items())]
     parts.append((b"APKN", *table(spying)))
     parts.append((b"CERT", *table((c, ("spyware", n)) for c, n in sorted(certificates.items()))))
@@ -228,7 +250,7 @@ def malware(web):
     for tag, data, width in parts:
         head += tag + struct.pack(">III", at + len(body), len(data) // width, width)
         body += data
-    counts = {kind: len(items) for kind, items in found.items()} | {"apps": len(packages), "families": len(names)}
+    counts = {kind: len(items) for kind, items in found.items()} | {"sure": sum(map(len, sure.values())), "apps": len(packages), "families": len(names)}
     return head + body, counts
 
 

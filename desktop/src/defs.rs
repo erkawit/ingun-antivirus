@@ -220,6 +220,8 @@ impl Known {
             .map(|line| {
                 let (level, name) = line.split_once('/').unwrap_or(("malware", line));
                 match level {
+                    // Only one source names it, and that has been wrong before.
+                    "unsure" => (Level::Suspicious, format!("Unconfirmed.{name}")),
                     "driver" => (Level::Suspicious, format!("Driver.{name}")),
                     "spyware" => (Level::Threat, format!("Spyware.{name}")),
                     "test" => (Level::Threat, name.to_owned()),
@@ -316,6 +318,12 @@ mod tests {
             let rows: Vec<_> = known.data[table.start..table.start + table.count * table.width].chunks(table.width).map(|r| &r[..8]).collect();
             assert!(rows.is_sorted_by(|a, b| a < b), "{tag:?}");
         }
+        // What only one source names is apart, and never counts as certain.
+        assert!(known.tables.iter().any(|(tag, table)| tag == b"U256" && table.count > 10_000));
+        assert!(known.names.iter().any(|(level, name)| *level == Level::Suspicious && name == "Unconfirmed.Known"));
+        assert!(known.names.iter().all(|(level, name)| *level == Level::Suspicious || !name.starts_with("Unconfirmed.")));
+        let elevate = [0x9b, 0x1f, 0xbf, 0x0c, 0x11, 0xc5, 0x20, 0xae];
+        assert!(known.find(b"S256", &elevate).is_none() && known.find(b"U256", &elevate).is_none(), "a part of every app made with electron-builder");
     }
 
     #[test]

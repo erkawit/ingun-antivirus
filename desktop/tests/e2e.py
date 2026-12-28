@@ -216,6 +216,27 @@ def main():
         code, said = install("99.0.0", b"not a package")
         check("with the right ones it goes on to the installation", code == 1 and "not from a package" in said)
 
+    # ---- Files of the system ----
+    if sys.platform == "win32":
+        # Real files of Windows, with the real definitions. A finding here would be a mistake that harms the computer.
+        system = pathlib.Path(os.environ["SystemRoot"])
+        files = [*(system / "System32").glob("*.exe"), *(system / "System32").glob("*.dll")][:1500] + [*(system / "Microsoft.NET/Framework64").glob("v4*/*.exe")]
+        for start in range(0, len(files), 150):
+            code, lines = run("--check", *files[start:start + 150])
+            wrong = [l for l in lines if l["result"] not in ("clean", "error")]
+            if wrong:
+                print(wrong)
+            check(f"files of Windows are left alone, {start + len(lines)}", not wrong and len(lines) > 0)
+
+    # What version 0.2.2 could leave behind after it took harmless files for malware.
+    harmless = downloads / "harmless.exe"
+    harmless.write_bytes(b"MZ harmless")
+    found = {"path": str(harmless), "level": "threat", "name": "Malware.Known", "inside": "", "sha256": hashlib.sha256(harmless.read_bytes()).hexdigest(), "certain": True}
+    (home / "quarantine").mkdir(exist_ok=True)
+    (home / "quarantine/old").write_bytes(bytes(b ^ 0xA5 for b in b"MZ harmless"))
+    (home / "quarantine.json").write_text(json.dumps([*(load("quarantine.json") or []), {"id": "old", "time": 1, "size": 11, **found, "path": str(downloads / "elevate.exe")}]))
+    (home / "history.json").write_text(json.dumps([*(load("history.json") or []), {"time": int(time.time()), "what": "found", "text": "Malware.Known", "path": str(harmless), "more": {"findings": [found]}}]))
+
     # ---- The guard ----
     guard = subprocess.Popen([program, "--guard"], env=env, stdout=subprocess.PIPE)
     check("the guard watches", guard.stdout.readline().strip() == b"watching")
@@ -246,6 +267,15 @@ def main():
     (folder / "late.com").write_bytes(SAMPLE)
     shutil.move(folder, downloads / "moved")
     until("a folder that is moved here is searched", lambda: not (downloads / "moved/late.com").exists())
+
+    check("what older definitions took by mistake can be taken back", [i["cleared"] for i in load("quarantine.json") if i["id"] == "old"] == [True])
+    check("and what they only reported no longer waits", any(e["what"] == "cleared" and e["path"] == str(harmless) for e in load("history.json")))
+
+    script = downloads / "my tool.php"
+    script.write_text("<?php system($_GET['x']);")
+    until("a script that a rule hits is reported", lambda: any(a["what"] == "found" and a["finding"]["path"].endswith("my tool.php") and a["finding"]["level"] == "threat" for a in load("alerts.json") or []))
+    check("but only confirmed malware is taken away", script.exists())
+    script.unlink()
 
     settings = {"guard": True, "auto": True, "trusted": [hashlib.sha256(SAMPLE).hexdigest()]}
     (home / "settings.json").write_text(json.dumps(settings))
