@@ -180,14 +180,14 @@ const DRAW = {
   quarantine() {
     return [
       el('div', { className: 'head' }, el('div', {}, el('h1', {}, t('quarantine')), el('p', { className: 'note' }, t('quarantineNote'))), state.quarantine.length > 1 && sure(t('eraseAll'), () => state.quarantine.forEach(q => post('erase', { id: q.id })))),
-      el('section', { className: 'card rows' + (state.quarantine.length > 1 ? ' tiles' : '') }, state.quarantine.length ? [...state.quarantine].reverse().map(q => el('div', { className: 'row' }, icon('quarantine', 'bad'),
-        el('div', { className: 'body' }, el('b', {}, base(q.path)), el('p', { className: 'note' }, `${q.name} · ${ago(q.time)}`), el('p', { className: 'note' }, q.path)),
+      el('section', { className: 'card rows' + (state.quarantine.length > 1 ? ' tiles' : '') }, state.quarantine.length ? [...state.quarantine].reverse().map(q => el('div', { className: 'row' }, icon(q.cleared ? 'check' : 'quarantine', q.cleared ? 'good' : 'bad'),
+        el('div', { className: 'body' }, el('b', {}, base(q.path), ' ', q.cleared && el('span', { className: 'tag good' }, t('cleared'))), q.cleared && el('p', { className: 'note' }, t('clearedNote')), el('p', { className: 'note' }, `${q.name} · ${ago(q.time)}`), el('p', { className: 'note' }, q.path)),
         el('div', { className: 'acts' }, sure(t('restore'), () => post('restore', { id: q.id })), sure(t('erase'), () => post('erase', { id: q.id }))))) : el('p', { className: 'empty' }, t('emptyQuarantine'))),
     ];
   },
 
   history() {
-    const sorts = { '': () => true, found: e => ['found', 'quarantined', 'restored', 'deleted', 'trusted', 'gone'].includes(e.what) || e.what === 'scan' && e.path !== '0', scans: e => e.what === 'scan', news: e => ['definitions', 'app'].includes(e.what) };
+    const sorts = { '': () => true, found: e => ['found', 'quarantined', 'restored', 'deleted', 'trusted', 'gone', 'cleared'].includes(e.what) || e.what === 'scan' && e.path !== '0', scans: e => e.what === 'scan', news: e => ['definitions', 'app'].includes(e.what) };
     const all = [...state.history].reverse(), shownEvents = all.filter(sorts[sort]);
     const choose = name => el('button', { ariaPressed: sort === name, onclick: () => { sort = name; events = 40; draw(); } }, `${t(name ? 'f_' + name : 'all')} ${number(all.filter(sorts[name]).length)}`);
     const count = what => all.filter(e => e.what === what).length;
@@ -268,13 +268,13 @@ function drivesList() {
 // What became of a file after it was found.
 function fate(path, time) {
   const later = state.history.filter(e => e.path === path && e.time >= time && FATES.includes(e.what)).at(-1);
-  return later ? el('span', { className: 'tag ' + (['quarantined', 'deleted'].includes(later.what) ? 'good' : '') }, `${t('h_' + later.what)} ${ago(later.time)}`)
+  return later ? el('span', { className: 'tag ' + (['quarantined', 'deleted', 'cleared'].includes(later.what) ? 'good' : '') }, `${t('h_' + later.what)} ${ago(later.time)}`)
     : state.waiting.some(f => f.path === path) ? el('span', { className: 'tag bad' }, t('notHandled')) : null;
 }
-const FATES = ['quarantined', 'deleted', 'restored', 'trusted', 'gone'];
+const FATES = ['quarantined', 'deleted', 'restored', 'trusted', 'gone', 'cleared'];
 function historyRow(e, short) {
   const more = e.more, bad = e.what === 'found' || e.what === 'scan' && e.path !== '0';
-  const sign = { scan: 'scan', found: 'warn', quarantined: 'quarantine', restored: 'folder', deleted: 'x', trusted: 'check', gone: 'file', definitions: 'update', app: 'load' }[e.what] || 'file';
+  const sign = { scan: 'scan', found: 'warn', quarantined: 'quarantine', restored: 'folder', deleted: 'x', trusted: 'check', gone: 'file', cleared: 'check', definitions: 'update', app: 'load' }[e.what] || 'file';
   const say = e.what === 'scan' ? [t(more?.stopped ? 'stopped' : e.path === '0' ? 'clean' : 'foundCount') + (e.path === '0' ? '' : ` ${e.path} ${t('items')}`), more && `${t('checkedFiles')} ${number(more.files)} ${t('files')}`, more && `${number(more.seconds)} ${t('seconds')}`] : [e.text, base(e.path)];
   return el('div', { className: 'row' }, icon(sign, bad ? 'bad' : 'unknown'), el('div', { className: 'body' },
     el('b', {}, e.what === 'scan' ? what({ kind: e.text, place: more?.place }) : t('h_' + e.what)), el('p', { className: 'note' }, say.filter(Boolean).join(' · ')), e.what !== 'scan' && e.path && base(e.path) !== e.path && el('p', { className: 'note' }, e.path),
@@ -292,15 +292,16 @@ function allow() { busy = 'rights'; draw(); post('allow'); }
 function findingRow(finding) {
   const { now, why } = handled.get(finding.path) || {}, bad = finding.level === 'threat', off = now === 'busy';
   return el('div', { className: 'row found' }, icon('warn', bad ? 'bad' : 'warn'),
-    el('div', { className: 'body' }, el('b', {}, base(finding.path), ' ', el('span', { className: 'tag ' + (bad ? 'bad' : 'warn') }, t(finding.level))), el('p', { className: 'note' }, finding.name, finding.inside ? ` · ${t('inside')} ${finding.inside}` : ''), el('p', { className: 'note' }, finding.path), now === 'failed' && el('p', { className: 'answer bad' }, t('w_' + why))),
+    el('div', { className: 'body' }, el('b', {}, base(finding.path), ' ', el('span', { className: 'tag ' + (bad ? 'bad' : 'warn') }, t(finding.level))), el('p', { className: 'note' }, finding.name, finding.inside ? ` · ${t('inside')} ${finding.inside}` : ''), el('p', { className: 'note' }, finding.path), now === 'failed' && el('p', { className: 'answer bad' }, t('w_' + why)), finding.kept && el('p', { className: 'note' }, t('w_system'))),
     el('div', { className: 'acts' }, DONE.includes(now) ? el('span', { className: 'tag ' + (now === 'trusted' ? '' : 'good') }, t(now)) : [
       why === 'rights' && button(t('r_allow'), allow, 'small go', { disabled: busy === 'rights' }),
-      button(t('take'), () => deal('take', finding), 'small ' + (bad && why !== 'rights' ? 'go' : ''), { disabled: off }),
-      sure(t('deleteFile'), () => deal('delete', finding), { disabled: off }),
+      !finding.kept && button(t('take'), () => deal('take', finding), 'small ' + (bad && why !== 'rights' ? 'go' : ''), { disabled: off }),
+      !finding.kept && sure(t('deleteFile'), () => deal('delete', finding), { disabled: off }),
       button(t('trust'), () => { handled.set(finding.path, { now: 'trusted' }); post('trust', { sha256: finding.sha256, name: finding.name, path: finding.path }); draw(); }, 'small', { disabled: off }),
       button(t('show'), () => post('reveal', { path: finding.path }), 'small')].filter(Boolean)));
 }
-const forAll = list => [button(t('takeAll'), () => list.filter(f => f.level === 'threat').forEach(f => deal('take', f)), 'go', { disabled: !list.some(f => f.level === 'threat') }), sure(t('deleteAll'), () => list.forEach(f => deal('delete', f)), {}, '')];
+const sureOnes = list => list.filter(f => f.level === 'threat' && !f.kept);
+const forAll = list => [button(t('takeAll'), () => sureOnes(list).forEach(f => deal('take', f)), 'go', { disabled: !sureOnes(list).length }), sure(t('deleteAll'), () => sureOnes(list).forEach(f => deal('delete', f)), { disabled: !sureOnes(list).length }, '')];
 // Findings of before that nobody has dealt with. One that was just dealt with stays until the page is left.
 function waiting() {
   const list = [...waited.values()];
@@ -442,7 +443,7 @@ function drawAlert() {
   $('alert').hidden = false;
   $('alert').className = good ? 'good' : '';
   $('alert').replaceChildren(el('div', { className: 'top' }, el('img', { src: 'logo.png', alt: '' }), el('div', { style: 'min-width:0' }, el('h1', {}, t(title)), el('p', { className: 'note' }, text), alerts.length > 1 && el('p', { className: 'note' }, `+${alerts.length - 1}`))),
-    el('div', { className: 'acts' }, a.what === 'found' && !a.id ? [button(t('trust'), () => { post('trust', { sha256: f.sha256, name: f.name, path: f.path }); next(); }), sure(t('deleteFile'), () => post('delete', { finding: f }), {}, ''), button(t('take'), () => post('take', { finding: f }), 'go')] : [button(t(a.what === 'update' ? 'later' : 'close'), next), button(t(act), review, 'go')]));
+    el('div', { className: 'acts' }, a.what === 'found' && !a.id ? [button(t('trust'), () => { post('trust', { sha256: f.sha256, name: f.name, path: f.path }); next(); }), !f.kept && sure(t('deleteFile'), () => post('delete', { finding: f }), {}, ''), !f.kept && button(t('take'), () => post('take', { finding: f }), 'go')].filter(Boolean) : [button(t(a.what === 'update' ? 'later' : 'close'), next), button(t(act), review, 'go')]));
   // Good news goes away by itself. A question stays.
   clearTimeout(leaving);
   if (good) leaving = setTimeout(next, 15000);

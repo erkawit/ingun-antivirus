@@ -83,7 +83,7 @@ fn look(scanner: &Scanner, path: &Path, settings: &Settings) {
     }
     // The file may be gone or still in use, which is no reason to say anything.
     let Ok(Some(finding)) = scanner.file(path) else { return };
-    let taken = settings.auto && finding.level == defs::Level::Threat;
+    let taken = settings.auto && finding.is_sure();
     let item = taken.then(|| quarantine::take(&finding));
     if !matches!(item, Some(Ok(_))) {
         settings::found(&finding);
@@ -122,7 +122,8 @@ fn labour(jobs: &Receiver<Job>, current: &Mutex<Arc<Progress>>) {
         }
         let start = Instant::now();
         // A single thread, because nobody is waiting for it.
-        scan::scan(&Scanner::new(), targets::Walk::new(roots, false), &progress, 1);
+        let walk = targets::Walk::new(roots, false);
+        scan::scan(&Scanner::new(), if kind == "quick" { walk.quick() } else { walk }, &progress, 1);
         if let Job::Drive(drive) = &job
             && !volumes::places().contains(&drive.path)
         {
@@ -134,7 +135,7 @@ fn labour(jobs: &Receiver<Job>, current: &Mutex<Arc<Progress>>) {
         let findings = progress.findings.lock().map(|f| f.clone()).unwrap_or_default();
         let mut taken = 0;
         for finding in &findings {
-            if settings.auto && finding.level == defs::Level::Threat && quarantine::take(finding).is_ok() {
+            if settings.auto && finding.is_sure() && quarantine::take(finding).is_ok() {
                 taken += 1;
             } else {
                 settings::found(finding);
@@ -266,6 +267,7 @@ fn work(events: &Receiver<notify::Result<notify::Event>>, stop: &dyn Fn() -> boo
             }
             if duties(jobs) {
                 scanner = Scanner::new();
+                quarantine::review(&scanner);
             }
         }
     }
@@ -350,6 +352,7 @@ pub fn run() {
     if let Err(e) = defs::unpack() {
         eprintln!("could not write the definitions: {e}");
     }
+    std::thread::spawn(|| quarantine::review(&Scanner::new()));
     tray::run();
 }
 

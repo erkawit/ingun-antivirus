@@ -5,6 +5,7 @@ use crate::{
     files,
     rules::Kind,
     settings::{self, Settings},
+    trust::{self, Maker},
     volumes::{self, Drive},
 };
 use serde::{Deserialize, Serialize};
@@ -43,6 +44,16 @@ pub struct Finding {
     /// The hash itself is known, so there is no doubt.
     #[serde(default)]
     pub certain: bool,
+    /// It belongs to the system, so the app leaves it where it is.
+    #[serde(default)]
+    pub kept: bool,
+}
+
+impl Finding {
+    /// Whether it may be taken away without asking. A rule can hit a harmless script that the user wrote.
+    pub fn is_sure(&self) -> bool {
+        self.level == Level::Threat && self.certain && !self.kept
+    }
 }
 
 const PROGRAMS: &str = "exe dll sys scr com cpl msi msp ocx drv pif jar class dex so dylib o elf bin";
@@ -250,8 +261,9 @@ impl Scanner {
             found = self.knowledge.rules.find(Kind::Office, &macros(head));
         }
         let disguise = disguised(name, head).map(|(level, name)| (level, name.to_owned()));
-        // Of two, the worse one.
-        found.into_iter().chain(disguise).max_by_key(|(level, _)| *level).map(|(level, name)| (level, name, false))
+        let unsure = known.find(b"U256", &hashes.sha256).or_else(|| known.find(b"USH1", &hashes.sha1)).or_else(|| known.find(b"UMD5", &hashes.md5)).cloned();
+        // Of several, the worst one.
+        unsure.into_iter().chain(found).chain(disguise).max_by_key(|(level, _)| *level).map(|(level, name)| (level, name, false))
     }
 
     /// Looks at one file. Links are not followed, and what cannot be read is an error.
@@ -281,15 +293,27 @@ impl Scanner {
             return Ok(None);
         }
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let found = |(level, name, certain), inside| Finding { path: path.into(), level, name, inside, sha256: sha256.clone(), certain };
+        let found = |(level, name, certain): (Level, String, bool), inside| {
+            let maker = trust::maker(path);
+            // Only one source calls it malicious, and somebody known put his name on it.
+            let doubtful = maker == Maker::Other && name.starts_with("Unconfirmed.");
+            let kept = maker == Maker::System || trust::is_kept(path, certain);
+            (maker != Maker::System && !doubtful).then(|| Finding { path: path.into(), level, name, inside, sha256: sha256.clone(), certain, kept })
+        };
         if let Some(hit) = self.judge(&name, &hashes, &head) {
-            return Ok(Some(found(hit, String::new())));
+            return Ok(found(hit, String::new()));
         }
         if head.starts_with(b"PK\x03\x04") {
             file.rewind()?;
-            return Ok(self.archive(file).map(|(hit, inside)| found(hit, inside)));
+            return Ok(self.archive(file).and_then(|(hit, inside)| found(hit, inside)));
         }
         Ok(None)
+    }
+
+    /// Judges contents that are not in a file of their own, such as those in quarantine.
+    pub fn contents(&self, name: &str, data: impl Read) -> io::Result<Option<(Level, String, bool)>> {
+        let (hashes, head) = digest(data, LARGEST)?;
+        Ok(self.judge(name, &hashes, &head))
     }
 
     /// The worst thing in a ZIP file. Office documents and Android apps are ZIP files too.
@@ -418,6 +442,29 @@ mod tests {
 
     fn sample() -> String {
         [r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR", "-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"].concat()
+    }
+
+    /// Definitions with one hash, as certain or as named by one source only.
+    fn that_name(path: &Path, tag: &[u8; 4], name: &str) -> Scanner {
+        let row = [&sha2::Sha256::digest(fs::read(path).unwrap())[..8], &[0, 0]].concat();
+        let part = |tag: &[u8; 4], at: usize, count: usize, width: u32| [&tag[..], &u32::to_be_bytes(at as u32), &u32::to_be_bytes(count as u32), &u32::to_be_bytes(width)].concat();
+        let data = [&b"IGAV\0\x01\0\x02"[..], &part(tag, 40, 1, 10), &part(b"NAME", 50, name.len(), 1), &row, name.as_bytes()].concat();
+        let known = crate::defs::Known::new(data).unwrap();
+        Scanner { knowledge: Knowledge { known, ..Knowledge::load() }, trusted: HashSet::new() }
+    }
+
+    #[test]
+    fn mistakes_of_the_lists_do_no_harm() {
+        let system = Path::new(if cfg!(windows) { r"C:\Windows\System32\version.dll" } else { "/usr/bin/env" }).canonicalize().unwrap();
+        assert_eq!(that_name(&system, b"S256", "malware/Known").file(&system).unwrap(), None);
+        assert_eq!(that_name(&system, b"U256", "unsure/Known").file(&system).unwrap(), None);
+        let path = std::env::temp_dir().join(format!("ingun-named-{}.exe", std::process::id()));
+        fs::write(&path, b"MZ of nobody").unwrap();
+        let sure = that_name(&path, b"S256", "malware/Known").file(&path).unwrap().unwrap();
+        let unsure = that_name(&path, b"U256", "unsure/Known").file(&path).unwrap().unwrap();
+        fs::remove_file(&path).unwrap();
+        assert!(sure.is_sure() && sure.level == Level::Threat);
+        assert!(!unsure.is_sure() && unsure.level == Level::Suspicious && unsure.name == "Unconfirmed.Known");
     }
 
     #[test]

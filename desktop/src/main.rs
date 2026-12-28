@@ -30,6 +30,7 @@ mod settings;
 mod setup;
 mod signed;
 mod targets;
+mod trust;
 mod update;
 mod volumes;
 mod window;
@@ -55,7 +56,7 @@ fn check(paths: &[PathBuf], take: bool) -> i32 {
             Ok(None) => json!({"path": path, "result": "clean"}),
             Ok(Some(finding)) => {
                 found = 1;
-                let taken = take && settings.auto && (settings.strict || finding.level == defs::Level::Threat) && quarantine::take(&finding).is_ok();
+                let taken = take && settings.auto && !finding.kept && (settings.strict || finding.level == defs::Level::Threat) && quarantine::take(&finding).is_ok();
                 if taken || before(&path).is_some() {
                     println!("{}", self::taken(&finding));
                     continue;

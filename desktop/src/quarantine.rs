@@ -1,6 +1,10 @@
 //! Keeps threats where they can do no harm, until the user deletes them or takes them back.
 
-use crate::{files, helper, platform, scan::Finding, settings};
+use crate::{
+    files, helper, platform,
+    scan::{Finding, Scanner},
+    settings, trust, window,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
@@ -20,6 +24,9 @@ pub struct Item {
     pub size: u64,
     #[serde(flatten)]
     pub finding: Finding,
+    /// Newer definitions say that it is harmless.
+    #[serde(default)]
+    pub cleared: bool,
 }
 
 pub fn list() -> Vec<Item> {
@@ -47,8 +54,59 @@ fn copy(from: &Path, to: &Path) -> io::Result<u64> {
     Ok(size)
 }
 
+/// Without files of the system the computer may not start again. So this asks anew, whatever the scan said.
+fn refuse_system(finding: &Finding) -> io::Result<()> {
+    if trust::is_kept(&finding.path, finding.certain) { Err(io::Error::new(io::ErrorKind::Unsupported, "a file of the system")) } else { Ok(()) }
+}
+
+/// Reads what is in quarantine as it was.
+struct Unmasked(File);
+
+impl Read for Unmasked {
+    fn read(&mut self, block: &mut [u8]) -> io::Result<usize> {
+        let read = self.0.read(block)?;
+        block[..read].iter_mut().for_each(|b| *b ^= MASK);
+        Ok(read)
+    }
+}
+
+/// Looks again at all that was found, because newer definitions correct mistakes of older ones.
+pub fn review(scanner: &Scanner) {
+    for finding in window::waiting() {
+        if let Ok(None) = scanner.file(&finding.path) {
+            settings::note("cleared", &finding.name, &finding.path.to_string_lossy());
+        }
+    }
+    let judge = |item: &Item| {
+        // What was in an archive was not judged by the archive's own hash alone.
+        if !item.finding.inside.is_empty() {
+            return None;
+        }
+        let name = item.finding.path.file_name()?.to_string_lossy().into_owned();
+        scanner.contents(&name, Unmasked(File::open(place(&item.id)).ok()?)).ok()
+    };
+    // Reading them can take a while, so nobody has to wait for it.
+    let new: Vec<_> = list().iter().filter_map(|i| Some((i.id.clone(), judge(i)?))).collect();
+    let _turn = files::turn("quarantine");
+    let mut items = list();
+    let mut changed = false;
+    for (id, hit) in new {
+        let Some(item) = items.iter_mut().find(|i| i.id == id) else { continue };
+        changed |= item.cleared != hit.is_none();
+        item.cleared = hit.is_none();
+        if let Some((level, name, certain)) = hit.filter(|(_, name, _)| *name != item.finding.name) {
+            (item.finding.level, item.finding.name, item.finding.certain) = (level, name, certain);
+            changed = true;
+        }
+    }
+    if changed {
+        files::save(LIST, &items);
+    }
+}
+
 /// Moves a file into quarantine. A program that runs from it is ended first.
 pub fn take(finding: &Finding) -> io::Result<Item> {
+    refuse_system(finding)?;
     let _turn = files::turn("quarantine");
     fs::create_dir_all(files::home().join("quarantine"))?;
     let mut items = list();
@@ -59,7 +117,7 @@ pub fn take(finding: &Finding) -> io::Result<Item> {
         let _ = fs::remove_file(kept);
         return Err(e);
     }
-    let item = Item { id, time: files::now(), size, finding: finding.clone() };
+    let item = Item { id, time: files::now(), size, finding: finding.clone(), cleared: false };
     items.push(item.clone());
     files::save(LIST, &items);
     settings::note("quarantined", &finding.name, &finding.path.to_string_lossy());
@@ -72,6 +130,7 @@ pub fn delete(finding: &Finding) -> io::Result<()> {
     if !finding.sha256.is_empty() && files::sha256(&finding.path)? != finding.sha256 {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "this is no longer the file that was found"));
     }
+    refuse_system(finding)?;
     remove(&finding.path)?;
     settings::note("deleted", &finding.name, &finding.path.to_string_lossy());
     Ok(())
@@ -84,6 +143,7 @@ pub fn reason(e: &io::Error) -> &'static str {
         io::ErrorKind::NotFound => "gone",
         io::ErrorKind::InvalidData => "changed",
         io::ErrorKind::ReadOnlyFilesystem => "readonly",
+        io::ErrorKind::Unsupported => "system",
         _ => "failed",
     }
 }

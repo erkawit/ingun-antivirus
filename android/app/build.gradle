@@ -15,8 +15,8 @@ android {
         applicationId 'com.ingun.antivirus'
         minSdk 26
         targetSdk 36
-        versionCode 6
-        versionName '0.3.0'
+        versionCode 7
+        versionName '0.3.1'
         // Whose signature updates and definitions need. See keys/README.md.
         buildConfigField 'String', 'RELEASE_KEYS', publicKeys('release')
         buildConfigField 'String', 'DEFINITIONS_KEYS', publicKeys('definitions')

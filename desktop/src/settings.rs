@@ -91,7 +91,7 @@ fn is_within(path: &Path, folder: &Path) -> bool {
 #[serde(default)]
 pub struct Event {
     pub time: u64,
-    /// "scan", "drive", "found", "quarantined", "restored", "deleted", "trusted", "gone",
+    /// "scan", "drive", "found", "quarantined", "restored", "deleted", "trusted", "gone", "cleared",
     /// "definitions" or "app".
     pub what: String,
     pub text: String,

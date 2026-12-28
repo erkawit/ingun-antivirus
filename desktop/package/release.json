@@ -1,8 +1,17 @@
 {
- "version": "0.3.0",
- "safe": "0.1.1",
+ "version": "0.3.1",
+ "safe": "0.3.1",
  "notes": {
   "th": [
+   {
+    "title": "แก้การจับไฟล์ผิด",
+    "items": [
+     "ไม่จับไฟล์แท้ของ Windows และ elevate.exe ในแอปที่สร้างด้วย Electron เป็นมัลแวร์อีก",
+     "ตรวจลายเซ็นของ Microsoft, Apple และแพ็กเกจของ Linux ก่อนรายงานทุกไฟล์ และไม่ลบหรือย้ายไฟล์แท้ของระบบ",
+     "กักกันเองเฉพาะไฟล์ที่ยืนยันแล้วว่าเป็นมัลแวร์ ไฟล์ที่มีแหล่งข้อมูลเดียวบอกจะถามก่อน",
+     "ตรวจไฟล์ในกักกันซ้ำด้วยฐานข้อมูลใหม่ และบอกว่าไฟล์ใดนำกลับได้"
+    ]
+   },
    {
     "title": "สแกนเว็บทุกครั้งที่เปิด",
     "items": [
@@ -28,6 +37,15 @@
    }
   ],
   "en": [
+   {
+    "title": "Harmless files are left alone",
+    "items": [
+     "Genuine files of Windows, and elevate.exe in apps made with Electron, are no longer taken for malware",
+     "Before it reports a file it checks the signature of Microsoft or Apple, or the package on Linux, and it never deletes or moves genuine files of the system",
+     "Only confirmed malware is quarantined by itself. What only one source names is left to you",
+     "It looks at the quarantine again with newer definitions, and says which files you can take back"
+    ]
+   },
    {
     "title": "Every site is scanned",
     "items": [

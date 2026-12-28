@@ -9,20 +9,21 @@
 //!     signature. What the user trusts or excludes plays no part.
 //!   - It opens the file without following links, scans what it opened, and deletes just that. A link that is
 //!     put in the way in between leads nowhere.
-//!   - In the folders of the system it only deletes files whose hash is known. A rule can be mistaken.
+//!   - In the folders of the system it only deletes files whose hash is known, and never one that came with the
+//!     system. Rules and lists can be mistaken.
 //!   - It writes no file and tells no contents. The copy for the quarantine is made by the app, as the user.
 //!
 //! The copy stays when the app is updated. A new `VERSION` makes the app ask for a new one, which is needed when
 //! something in this file, the scanner or the format of the definitions has to change there too.
 
-use crate::{defs, platform, scan};
+use crate::{defs, platform, scan, trust};
 use std::{
     fs, io,
     path::{Path, PathBuf},
     time::Duration,
 };
 
-const VERSION: &str = "1";
+const VERSION: &str = "2";
 
 fn refused(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, why)
@@ -30,6 +31,11 @@ fn refused(why: &str) -> io::Error {
 
 fn mark() -> PathBuf {
     system::place().with_extension("version")
+}
+
+/// Whether a file lies where only the system and its administrator write.
+pub fn is_of_system(path: &Path) -> bool {
+    system::is_of_system(path)
 }
 
 /// Whether the user has agreed already.
@@ -134,8 +140,8 @@ fn judge(file: fs::File, path: &Path, definitions: &Path) -> io::Result<()> {
     // Somebody may make a file to trip the scanner. That is no reason to delete it.
     let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| scanner.read(file, path))).map_err(|_| io::Error::other("the scanner failed at this file"))??;
     match found {
-        Some(finding) if finding.certain || !system::is_of_system(path) => Ok(()),
-        Some(_) => Err(refused("a file of the system that only looks suspicious")),
+        Some(finding) if !trust::is_kept(path, finding.certain) => Ok(()),
+        Some(_) => Err(refused("a file of the system")),
         None => Err(refused("nothing is wrong with this file")),
     }
 }
