@@ -34,6 +34,8 @@ pub const STOP_SCAN: &str = "scan.stop";
 const DRIVES: Duration = Duration::from_secs(2);
 /// A file is looked at when nobody wrote to it for this long.
 const QUIET: Duration = Duration::from_millis(700);
+/// Files that came to a folder so shortly before it was watched are looked at too.
+const RECENT: Duration = Duration::from_secs(60);
 const DEFINITIONS: u64 = 6 * 60 * 60;
 const VERSIONS: u64 = 6 * 60 * 60;
 const HEALTH: u64 = 24 * 60 * 60;
@@ -174,8 +176,9 @@ fn meet(jobs: &Sender<Job>, over: &AtomicBool) {
     }
 }
 
-/// Watches the folders that count now, and leaves those that no longer do.
-fn follow(watcher: &mut RecommendedWatcher, followed: &mut Vec<PathBuf>) {
+/// Watches the folders that count now, and leaves those that no longer do. Returns those that are new.
+fn follow(watcher: &mut RecommendedWatcher, followed: &mut Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut new = Vec::new();
     let wanted = targets::arrivals();
     followed.retain(|folder| wanted.contains(folder) || { let _ = watcher.unwatch(folder); false });
     for folder in wanted {
@@ -183,10 +186,20 @@ fn follow(watcher: &mut RecommendedWatcher, followed: &mut Vec<PathBuf>) {
             continue;
         }
         match watcher.watch(&folder, RecursiveMode::Recursive) {
-            Ok(()) => followed.push(folder),
+            Ok(()) => {
+                new.push(folder.clone());
+                followed.push(folder);
+            }
             Err(e) => eprintln!("cannot watch {}: {e}", folder.display()),
         }
     }
+    new
+}
+
+/// Whether a file came or changed a moment ago.
+fn is_recent(path: &Path) -> bool {
+    let Ok(data) = path.metadata() else { return false };
+    [data.modified(), data.created()].into_iter().flatten().any(|at| at.elapsed().map_or(true, |age| age < RECENT))
 }
 
 /// Watches the folders where new files arrive until it is told to stop.
@@ -218,7 +231,7 @@ fn end_scan(current: &Mutex<Arc<Progress>>) {
     }
 }
 
-fn work(events: &Receiver<notify::Result<notify::Event>>, stop: &dyn Fn() -> bool, jobs: &Sender<Job>, current: &Mutex<Arc<Progress>>, follow: &mut dyn FnMut()) {
+fn work(events: &Receiver<notify::Result<notify::Event>>, stop: &dyn Fn() -> bool, jobs: &Sender<Job>, current: &Mutex<Arc<Progress>>, follow: &mut dyn FnMut() -> Vec<PathBuf>) {
     let mut scanner = Scanner::new();
     let mut settings = Settings::load();
     let mut waiting: HashMap<PathBuf, Instant> = HashMap::new();
@@ -232,7 +245,8 @@ fn work(events: &Receiver<notify::Result<notify::Event>>, stop: &dyn Fn() -> boo
                 let mut reload = false;
                 for path in event.paths {
                     if path.starts_with(files::home()) {
-                        reload |= path.file_name().is_some_and(|n| n == "settings.json");
+                        // Linux tells about reading too. To take that for a change would never end, because it is read again then.
+                        reload |= content && path.file_name().is_some_and(|n| n == "settings.json");
                         if path.file_name().is_some_and(|n| n == STOP) && stop() {
                             return;
                         }
@@ -245,8 +259,12 @@ fn work(events: &Receiver<notify::Result<notify::Event>>, stop: &dyn Fn() -> boo
                 }
                 if reload {
                     settings = Settings::load();
+                    // Nobody tells about a file that came between the wish of the user and the start of watching.
+                    let new = follow();
+                    if !new.is_empty() {
+                        waiting.extend(targets::Walk::new(new, false).filter(|p| scan::is_risky(p) && is_recent(p)).map(|p| (p, Instant::now())));
+                    }
                     scanner = Scanner::new();
-                    follow();
                 }
             }
             Ok(Err(e)) => eprintln!("watching: {e}"),
