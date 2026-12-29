@@ -47,8 +47,8 @@ fn taken(finding: &scan::Finding) -> serde_json::Value {
     json!({"path": finding.path, "result": finding.level, "name": finding.name, "inside": finding.inside, "sha256": finding.sha256, "taken": true})
 }
 
-/// Prints one line of JSON for each file. With `--take`, threats go to quarantine if the user chose that,
-/// and suspicious files too when protection is strict.
+/// Prints one line of JSON for each file. With `--take`, confirmed malware goes to quarantine if the user chose
+/// that, and anything else that was found too when protection is strict. Otherwise the user is asked.
 /// The result is 1 when something was found.
 fn check(paths: &[PathBuf], take: bool) -> i32 {
     let scanner = scan::Scanner::new();
@@ -61,7 +61,7 @@ fn check(paths: &[PathBuf], take: bool) -> i32 {
             Ok(None) => json!({"path": path, "result": "clean"}),
             Ok(Some(finding)) => {
                 found = 1;
-                let taken = take && settings.auto && !finding.kept && (settings.strict || finding.level == defs::Level::Threat) && quarantine::take(&finding).is_ok();
+                let taken = take && settings.auto && (finding.is_sure() || settings.strict && !finding.kept) && quarantine::take(&finding).is_ok();
                 if taken || before(&path).is_some() {
                     println!("{}", self::taken(&finding));
                     continue;

@@ -113,7 +113,15 @@ def main():
     (downloads / "ใบเสร็จ.pdf.exe").write_bytes(b"MZ" + bytes(200))
     code, lines = run("--check", "--take", downloads / "ใบเสร็จ.pdf.exe")
     check("a suspicious download stays", lines[0]["result"] == "suspicious" and not lines[0]["taken"])
+    # Its name is turned around, which is a threat by a rule. Rules can be wrong.
+    turned = downloads / "photo\u202egpj.exe"
+    turned.write_bytes(b"MZ" + bytes(200))
+    code, lines = run("--check", "--take", turned)
+    check("a threat that is not confirmed stays", lines[0]["result"] == "threat" and not lines[0]["taken"] and turned.exists())
+    check("and the user is asked", any(e["what"] == "found" and e["path"] == str(turned) for e in load("history.json")))
     (home / "settings.json").write_text(json.dumps({"strict": True}), "utf-8")
+    code, lines = run("--check", "--take", turned)
+    check("unless protection is strict", lines[0]["taken"] and not turned.exists())
     code, lines = run("--check", "--take", downloads / "ใบเสร็จ.pdf.exe")
     check("strict protection takes it away", lines[0]["taken"] and not (downloads / "ใบเสร็จ.pdf.exe").exists())
     run("--update-definitions")
