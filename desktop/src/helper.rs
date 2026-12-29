@@ -38,6 +38,11 @@ pub fn is_of_system(path: &Path) -> bool {
     system::is_of_system(path)
 }
 
+/// Where the helper lies.
+pub fn place() -> PathBuf {
+    system::place()
+}
+
 /// Whether the user has agreed already.
 pub fn is_ready() -> bool {
     system::is_packaged() || system::is_known() && fs::read_to_string(mark()).is_ok_and(|v| v.trim() == VERSION)

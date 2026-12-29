@@ -96,7 +96,7 @@ final class Scanner {
         if (name != null) return name;
         ApplicationInfo info = app.applicationInfo;
         boolean isSystem = info != null && (info.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
-        if (info == null || isSystem || STORES.contains(installer(app.packageName))) return null;
+        if (info == null || isSystem || isFromStore(packages, app.packageName)) return null;
         // Reading whole apps is slow, so only those that no store has looked at.
         File file = new File(info.sourceDir);
         if (file.length() <= LARGEST) {
@@ -137,8 +137,12 @@ final class Scanner {
         return reads && (messages || covers);
     }
 
+    static boolean isFromStore(PackageManager packages, String name) {
+        return STORES.contains(installer(packages, name));
+    }
+
     @SuppressWarnings("deprecation")
-    private String installer(String name) {
+    private static String installer(PackageManager packages, String name) {
         try {
             String from = Build.VERSION.SDK_INT >= 30 ? packages.getInstallSourceInfo(name).getInstallingPackageName() : packages.getInstallerPackageName(name);
             return from == null ? "" : from;

@@ -2,11 +2,12 @@
 //! of the system. They are processes of their own, so nothing of them stays in memory once they are closed.
 
 use crate::{
-    alerts, defs, files, guard, health, helper, platform, quarantine,
+    alerts, deep, defs, files, guard, health, helper, platform, quarantine,
     scan::{self, Finding, Progress, Scanner},
     settings::{self, Settings},
     targets,
     update::{self, Next, Release},
+    usb,
     volumes::{self, Drive},
 };
 use serde_json::{Value, json};
@@ -301,6 +302,7 @@ impl App {
                 Event::UserEvent(Msg::ScanEnded) => {
                     self.report(true);
                     self.scan = None;
+                    self.away(|| json!({"type": "drives", "drives": drives()}));
                 }
                 Event::UserEvent(Msg::Installed(done)) => match done {
                     Ok(next) => {
@@ -401,6 +403,7 @@ impl App {
         self.say(&json!({"type": "page", "page": "scan"}));
         self.report(false);
         let proxy = self.proxy.clone();
+        let whole = self.scan.as_ref().and_then(|w| w.drive.clone());
         std::thread::spawn(move || {
             let roots = match kind {
                 "quick" => targets::quick(),
@@ -412,6 +415,9 @@ impl App {
             let scanner = Scanner::new();
             let walk = targets::Walk::new(roots, kind == "custom");
             scan::scan(&scanner, if kind == "quick" { walk.quick() } else { walk }, &progress, threads);
+            if let Some(drive) = &whole {
+                scan::add(&progress, usb::look(drive));
+            }
             quarantine::review(&scanner);
             let _ = proxy.send_event(Msg::ScanEnded);
         });
@@ -445,6 +451,17 @@ impl App {
                 }
             }
             "drives" => self.away(|| json!({"type": "drives", "drives": drives()})),
+            // Lets the user see again what a worm hid. Nothing is deleted or moved.
+            "showHidden" => {
+                let path = PathBuf::from(text("path"));
+                self.away(move || {
+                    let done = usb::show(&path);
+                    if let Ok(count) = &done {
+                        settings::note("shown", &count.to_string(), &path.to_string_lossy());
+                    }
+                    json!({"type": "shown", "ok": done.is_ok(), "drives": drives(), "state": state()})
+                });
+            }
             "scanDrive" => self.scan("custom", vec![text("path").into()]),
             "stopDrive" => drop(std::fs::write(files::home().join(guard::STOP_SCAN), "")),
             "add" => {
@@ -514,6 +531,8 @@ impl App {
                 json!({"type": "definitions", "result": match done { Ok(true) => "new", Ok(false) => "same", Err(_) => "failed" }})
             }),
             "health" => self.away(|| json!({"type": "health", "health": health::look()})),
+            // Reads and tells, and changes nothing.
+            "deep" => self.away(|| json!({"type": "deep", "deep": deep::look()})),
             "data" => {
                 let name = match text("name").as_str() {
                     "news" => "news.json",
@@ -637,7 +656,7 @@ impl App {
 /// The drives, with what the last scan of each said.
 fn drives() -> Value {
     let visits = volumes::visits();
-    volumes::all().iter().map(|d| json!({"drive": d, "visit": visits.get(&d.id)})).collect()
+    volumes::all().iter().map(|d| json!({"drive": d, "visit": visits.get(&d.id), "hidden": usb::hidden(d)})).collect()
 }
 
 fn pick(window: &Window, folder: bool) -> Option<PathBuf> {
@@ -680,6 +699,7 @@ fn state() -> Value {
         "checked": files::load::<guard::Diary>(guard::DIARY).definitions,
         "last": files::load::<Value>("last.json"),
         "health": files::load::<Value>(health::FILE),
+        "deep": files::load::<Value>(deep::FILE),
         "quarantine": quarantine::list(),
         "history": settings::history(),
         "waiting": waiting(),

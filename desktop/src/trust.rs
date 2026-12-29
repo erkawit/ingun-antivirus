@@ -29,6 +29,11 @@ pub fn maker(path: &Path) -> Maker {
     system::maker(path)
 }
 
+/// Whether the installer of the system or a package brought it, whatever is in it now.
+pub fn is_guarded(path: &Path) -> bool {
+    system::is_guarded(path)
+}
+
 #[cfg(windows)]
 mod system {
     use super::Maker;

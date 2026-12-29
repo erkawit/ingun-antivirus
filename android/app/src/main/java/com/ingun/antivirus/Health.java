@@ -22,6 +22,8 @@ import org.json.JSONObject;
 
 /** Holes in the system and its apps that attackers are known to use, and protection that is turned off. */
 final class Health {
+    /** The phone does not say. */
+    static final int UNKNOWN = -1;
     static final int GOOD = 0;
     static final int WARN = 1;
     static final int BAD = 2;
@@ -31,7 +33,7 @@ final class Health {
         final int state;
         final String title;
         final String note;
-        /** What opens the place where it can be changed: an action of the settings or an address. */
+        /** What opens the place where it can be changed: an action of the settings, an address, or an app as "package:". */
         final String fix;
 
         Check(int state, String title, String note, String fix) {

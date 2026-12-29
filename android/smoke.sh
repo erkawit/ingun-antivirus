@@ -12,7 +12,7 @@ adb shell pm grant $app android.permission.POST_NOTIFICATIONS
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity
 shot home 4
-for page in scan holes news more history quarantine update settings; do
+for page in scan holes news more deep history quarantine update settings; do
   adb shell am start -W -n $app/.MainActivity -e page $page
   shot $page 3
 done

@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
     private static final int[] NAMES = {R.string.home, R.string.drives, R.string.holes, R.string.news, R.string.more};
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_scan, R.drawable.ic_holes, R.drawable.ic_news, R.drawable.ic_more};
     /** These open from the last page, and going back leads to it. */
-    private static final List<String> BELOW = List.of("history", "quarantine", "update", "settings");
+    private static final List<String> BELOW = List.of("deep", "history", "quarantine", "update", "settings");
 
     private Ui ui;
     private LinearLayout content;
@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
     private String page = "home";
     private boolean scanning;
     private boolean busy;
+    private boolean deeper;
     Offer offer;
     private final java.util.function.Consumer<Boolean> heard = this::changed;
     /** About the last file or site: the text and its color. */
@@ -214,6 +215,7 @@ public final class MainActivity extends Activity {
         switch (page) {
             case "scan" -> drawScan();
             case "more" -> drawMore();
+            case "deep" -> drawDeep();
             case "history" -> drawHistory();
             case "quarantine" -> drawQuarantine();
             case "settings" -> drawSettings();
@@ -246,6 +248,7 @@ public final class MainActivity extends Activity {
             case "holes" -> R.string.holes;
             case "news" -> R.string.news;
             case "more" -> R.string.more;
+            case "deep" -> R.string.deep;
             case "history" -> R.string.history;
             case "quarantine" -> R.string.quarantine;
             case "update" -> R.string.update;
@@ -834,7 +837,8 @@ public final class MainActivity extends Activity {
     private void drawFile(Scanner.Finding f) {
         LinearLayout card = danger(f);
         add(card, ui.text(f.id, 12.5f, R.color.dim), 10);
-        add(card, ui.text(getString(R.string.file_note), 13.5f, R.color.dim), 4);
+        int note = !f.name.startsWith(Worms.NAME) ? R.string.file_note : f.name.endsWith("Autorun") ? R.string.worm_autorun : R.string.worm_note;
+        add(card, ui.text(getString(note), 13.5f, R.color.dim), 4);
         pair(card, button(R.string.quarantine_it, true, () -> take(List.of(f))), button(R.string.delete_file, false, () -> delete(List.of(f))), 14);
         add(card, button(R.string.trust_file, false, () -> {
             Store.trustFile(this, new java.io.File(f.id));
@@ -875,6 +879,7 @@ public final class MainActivity extends Activity {
     private void drawMore() {
         int kept = Quarantine.list(this).size();
         LinearLayout group = group();
+        row(group, chip(R.drawable.ic_deep, R.color.info, 44), getString(R.string.deep), getString(R.string.deep_note), null, () -> go("deep"));
         row(group, chip(R.drawable.ic_history, R.color.info, 44), getString(R.string.history), getString(R.string.history_note), null, () -> go("history"));
         row(group, chip(R.drawable.ic_lock, R.color.bad, 44), getString(R.string.quarantine), kept == 0 ? getString(R.string.quarantine_none) : getString(R.string.quarantine_note, kept), null, () -> go("quarantine"));
         row(group, chip(R.drawable.ic_update, R.color.good, 44), getString(R.string.update), getString(R.string.update_note), null, () -> go("update"));
@@ -927,6 +932,7 @@ public final class MainActivity extends Activity {
             case "scan" -> {
                 title = switch (text) {
                     case "apps" -> getString(R.string.h_apps);
+                    case "deep" -> getString(R.string.deep);
                     case "downloads" -> getString(R.string.h_downloads);
                     case "plan" -> getString(R.string.h_plan, path);
                     default -> getString(R.string.h_drive, path);
@@ -1092,9 +1098,60 @@ public final class MainActivity extends Activity {
 
     private void drawCheck(LinearLayout group, Health.Check check) {
         boolean good = check.state == Health.GOOD;
-        int color = good ? R.color.good : check.state == Health.WARN ? R.color.warn : R.color.bad;
-        Runnable fix = good || check.fix.isEmpty() ? null : () -> open(check.fix.startsWith("https:") ? new Intent(Intent.ACTION_VIEW, Uri.parse(check.fix)) : new Intent(check.fix));
+        int color = good ? R.color.good : check.state == Health.UNKNOWN ? R.color.dim : check.state == Health.WARN ? R.color.warn : R.color.bad;
+        Runnable fix = good || check.fix.isEmpty() ? null : () -> open(check.fix.startsWith("https:") ? new Intent(Intent.ACTION_VIEW, Uri.parse(check.fix))
+            : check.fix.startsWith("package:") ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse(check.fix)) : new Intent(check.fix));
         row(group, chip(good ? R.drawable.ic_check : R.drawable.ic_warn, color, 40), check.title, check.note, null, fix);
+    }
+
+    // ---- Deep check ----
+
+    /** Only tells. A line leads to the settings of Android at most, where the user decides. */
+    private void drawDeep() {
+        long time = Deep.time(this);
+        List<List<Health.Check>> groups = Deep.last(this);
+        long odd = groups.stream().flatMap(List::stream).filter(c -> c.state > Health.GOOD).count();
+        LinearLayout card = card();
+        LinearLayout row = ui.row();
+        int color = deeper || time == 0 ? R.color.info : odd > 0 ? R.color.warn : R.color.good;
+        row.addView(chip(deeper || time == 0 ? R.drawable.ic_deep : odd > 0 ? R.drawable.ic_warn : R.drawable.ic_check, color, 46));
+        LinearLayout text = ui.column();
+        text.setPadding(ui.dp(14), 0, 0, 0);
+        text.addView(bold(deeper ? getString(R.string.scanning) : time == 0 ? getString(R.string.deep_never) : odd > 0 ? getString(R.string.found, (int) odd) : getString(R.string.deep_fine), 17, R.color.ink));
+        text.addView(ui.text(time == 0 ? getString(R.string.deep_note) : ago(time), 13.5f, R.color.dim));
+        row.addView(text, Ui.fill());
+        card.addView(row);
+        add(card, ui.text(getString(R.string.deep_promise), 14, R.color.dim), 12);
+        TextView go = button(time == 0 ? R.string.deep_start : R.string.deep_again, true, this::lookDeeper);
+        go.setEnabled(!deeper);
+        go.setAlpha(deeper ? 0.4f : 1);
+        add(card, go, 14);
+        int[] names = {R.string.deep_system, R.string.deep_admins, R.string.deep_hidden};
+        for (int i = 0; !deeper && i < Math.min(names.length, groups.size()); i++) {
+            heading(names[i]);
+            LinearLayout group = group();
+            for (Health.Check check : groups.get(i)) drawCheck(group, check);
+        }
+        TextView limits = ui.text(getString(R.string.deep_limits), 13, R.color.dim);
+        limits.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), 0);
+        into.addView(limits);
+    }
+
+    private void lookDeeper() {
+        if (deeper) return;
+        deeper = true;
+        draw();
+        new Thread(() -> {
+            try {
+                Deep.look(getApplicationContext());
+            } catch (RuntimeException e) {
+                android.util.Log.w("IngUn", "the deep check did not end", e);
+            }
+            runOnUiThread(() -> {
+                deeper = false;
+                if (!isDestroyed()) draw();
+            });
+        }).start();
     }
 
     // ---- News ----

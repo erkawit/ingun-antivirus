@@ -70,6 +70,11 @@ subprocess.run([program, "--page=settings"], timeout=30)
 time.sleep(3)
 shot("settings.png")
 
+print(subprocess.run([program, "--deep"], capture_output=True, text=True, timeout=300).stdout[:3000])
+subprocess.run([program, "--page=deep"], timeout=30)
+time.sleep(3)
+shot("deep.png")
+
 sample = user / "Downloads/sample.com"
 sample.write_bytes(SAMPLE)
 until("a threat that arrives is taken away", lambda: not sample.exists())
@@ -104,6 +109,11 @@ else:
     print(sudo("mkfs.vfat", "-I", "-n", "STICK", f"/dev/{disk}"))
     sudo("mount", f"/dev/{disk}", str(image))
     sudo("tee", str(image / "RUN ME.COM"), input=SAMPLE.decode())
+    # What a worm leaves: the folder is hidden, and a shortcut has its name. FAT keeps such marks.
+    sudo("mkdir", str(image / "Photos"))
+    (pathlib.Path("/tmp/worm.lnk")).write_bytes(bytes([0x4C, 0, 0, 0, 1, 0x14, 2, 0]) + bytes(68) + "C:\\Windows\\System32\\cmd.exe".encode("utf-16-le"))
+    sudo("cp", "/tmp/worm.lnk", str(image / "Photos.lnk"))
+    print(sudo("python3", "-c", f"import fcntl, os, struct; fcntl.ioctl(os.open({str(image / 'Photos')!r}, os.O_RDONLY), 0x40047211, struct.pack('I', 0x16))"))
     sudo("umount", str(image))
     place = f"/media/{user.name}/MY STICK"
     sudo("mkdir", "-p", place)
@@ -115,6 +125,14 @@ else:
     until("its threat is taken away", lambda: not pathlib.Path(place, "RUN ME.COM").exists())
     time.sleep(3)
     shot("drive.png")
+    worm = next((e for e in load("history.json") if e["what"] == "found" and e["path"].endswith("Photos.lnk")), None)
+    if not worm or worm["more"]["findings"][0]["level"] != "threat":
+        raise SystemExit(f"FAILED: the worm is not seen {worm}")
+    print("ok: a shortcut in place of a hidden folder is a threat")
+    done = subprocess.run([program, "--show-hidden", place], capture_output=True, text=True, timeout=30)
+    if json.loads(done.stdout)["shown"] != 1:
+        raise SystemExit(f"FAILED: the hidden folder is not shown {done}")
+    print("ok: the hidden folder is shown again")
     if sudo("umount", place).returncode:
         raise SystemExit("FAILED: the drive cannot be taken out")
     print("ok: the drive can be taken out")

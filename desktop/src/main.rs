@@ -6,6 +6,8 @@
 //!     ingun-antivirus --guard            watches for new files, all the time and without a window
 //!     ingun-antivirus --alert            the small window that tells about something new
 //!     ingun-antivirus --check FILE...    looks at files and prints the result, for IngUn Browser and scripts
+//!     ingun-antivirus --deep             looks at what starts by itself and prints the result, changes nothing
+//!     ingun-antivirus --show-hidden DRIVE  shows the files again that a worm hid on a thumb drive
 //!     ingun-antivirus --helper           deletes one threat as the administrator (helper.rs)
 //!     ingun-antivirus --setup            the screens of the installer
 //!     ingun-antivirus FILE...            opens the window and scans these
@@ -13,6 +15,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod alerts;
+mod deep;
 mod defs;
 mod fetch;
 mod files;
@@ -29,9 +32,11 @@ mod scan;
 mod settings;
 mod setup;
 mod signed;
+mod starts;
 mod targets;
 mod trust;
 mod update;
+mod usb;
 mod volumes;
 mod window;
 
@@ -111,6 +116,14 @@ fn main() {
     }
     if has("--health") {
         return println!("{}", health::look());
+    }
+    if has("--deep") {
+        return println!("{}", deep::look());
+    }
+    if has("--show-hidden") {
+        let done = paths.first().ok_or(std::io::ErrorKind::NotFound.into()).and_then(|p| usb::show(p));
+        println!("{}", json!({"shown": done.as_ref().ok(), "error": done.as_ref().err().map(ToString::to_string)}));
+        std::process::exit(i32::from(done.is_err()));
     }
     #[cfg(target_os = "linux")]
     if has("--install-package") {

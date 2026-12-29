@@ -9,7 +9,7 @@ use crate::{
     quarantine,
     scan::{self, Progress, Scanner},
     settings::{self, Settings},
-    targets, update,
+    targets, update, usb,
     volumes::{self, Drive},
 };
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher, event::ModifyKind};
@@ -112,18 +112,23 @@ fn labour(jobs: &Receiver<Job>, current: &Mutex<Arc<Progress>>) {
             Job::Plan(kind) if kind == "full" => ("full", String::new(), targets::full()),
             Job::Plan(_) => ("quick", String::new(), targets::quick()),
         };
-        let alert = |state: &str, found: usize, taken: usize| {
+        let alert = |state: &str, found: usize, taken: usize, hidden: usize| {
             let path = if let Job::Drive(d) = &job { d.path.clone() } else { PathBuf::new() };
             let files = progress.files.load(Ordering::Relaxed);
-            alerts::add(json!({"what": "drive", "state": state, "kind": kind, "name": place, "path": path, "files": files, "found": found, "taken": taken, "time": files::now()}));
+            alerts::add(json!({"what": "drive", "state": state, "kind": kind, "name": place, "path": path, "files": files, "found": found, "taken": taken, "hidden": hidden, "time": files::now()}));
         };
         if kind == "drive" && !settings.quiet {
-            alert("start", 0, 0);
+            alert("start", 0, 0, 0);
         }
         let start = Instant::now();
         // A single thread, because nobody is waiting for it.
         let walk = targets::Walk::new(roots, false);
         scan::scan(&Scanner::new(), if kind == "quick" { walk.quick() } else { walk }, &progress, 1);
+        let mut hidden = 0;
+        if let Job::Drive(drive) = &job {
+            scan::add(&progress, usb::look(drive));
+            hidden = usb::hidden(drive).len();
+        }
         if let Job::Drive(drive) = &job
             && !volumes::places().contains(&drive.path)
         {
@@ -143,8 +148,8 @@ fn labour(jobs: &Receiver<Job>, current: &Mutex<Arc<Progress>>) {
         }
         // One message for all of it. A drive can have hundreds of infected files.
         let ended = !progress.stop.load(Ordering::Relaxed);
-        if !findings.is_empty() || ended && kind == "drive" && !settings.quiet {
-            alert("done", findings.len(), taken);
+        if !findings.is_empty() || hidden > 0 || ended && kind == "drive" && !settings.quiet {
+            alert("done", findings.len(), taken, hidden);
         }
     }
 }

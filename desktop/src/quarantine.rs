@@ -3,7 +3,7 @@
 use crate::{
     files, helper, platform,
     scan::{Finding, Scanner},
-    settings, trust, window,
+    settings, trust, usb, window,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -72,14 +72,15 @@ impl Read for Unmasked {
 
 /// Looks again at all that was found, because newer definitions correct mistakes of older ones.
 pub fn review(scanner: &Scanner) {
-    for finding in window::waiting() {
+    // Worms on drives were not found by their contents, so looking at those again says nothing.
+    for finding in window::waiting().into_iter().filter(|f| !f.name.starts_with(usb::NAME)) {
         if let Ok(None) = scanner.file(&finding.path) {
             settings::note("cleared", &finding.name, &finding.path.to_string_lossy());
         }
     }
     let judge = |item: &Item| {
         // What was in an archive was not judged by the archive's own hash alone.
-        if !item.finding.inside.is_empty() {
+        if !item.finding.inside.is_empty() || item.finding.name.starts_with(usb::NAME) {
             return None;
         }
         let name = item.finding.path.file_name()?.to_string_lossy().into_owned();
