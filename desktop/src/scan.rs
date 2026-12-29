@@ -405,6 +405,18 @@ pub fn scan(scanner: &Scanner, list: impl Iterator<Item = PathBuf> + Send, progr
     });
 }
 
+/// Adds what only the whole of a drive tells.
+pub fn add(progress: &Progress, findings: Vec<Finding>) {
+    if let Ok(mut all) = progress.findings.lock() {
+        for finding in findings {
+            // What is known by its contents says more.
+            if all.iter().all(|f| f.path != finding.path) {
+                all.push(finding);
+            }
+        }
+    }
+}
+
 /// The state of a scan for the window.
 pub fn describe(kind: &str, place: &str, progress: &Progress, seconds: u64, ended: bool) -> Value {
     let findings = progress.findings.lock().map(|f| f.clone()).unwrap_or_default();

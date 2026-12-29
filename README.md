@@ -7,6 +7,8 @@
 - สแกนด่วน สแกนทั้งเครื่อง หรือลากไฟล์มาวาง รวมถึงไฟล์ใน ZIP
 - เฝ้าระวังไฟล์ใหม่ในดาวน์โหลด เดสก์ท็อป และรายการที่เปิดพร้อมเครื่อง แล้วกักกันไฟล์อันตราย (Windows, macOS และ Linux)
 - ตรวจ Thumbdrive, External Drive และแผ่นดิสก์ทันทีที่เสียบ หรือให้ถามก่อน และมีรายการไดรฟ์ให้เลือกสแกน
+- จับไวรัสที่ซ่อนไฟล์ใน flash drive แล้ววางทางลัดหรือโปรแกรมปลอมแทน และมีปุ่มแสดงไฟล์ที่ถูกซ่อน (บน Android แจ้งเตือนได้ แต่แสดงไฟล์ที่ซ่อนไม่ได้)
+- ตรวจเชิงลึก: ดูงานตั้งเวลา service ไดรเวอร์ และจุดอื่นที่มัลแวร์ใช้ฝังตัว พร้อมบอกว่าอะไรเรียกไฟล์นั้น บน Android ดูร่องรอยการรูท แอปผู้ดูแลเครื่อง และแอปที่ซ่อนตัว โหมดนี้รายงานอย่างเดียว ไม่ลบหรือแก้อะไร
 - สแกนจากเมนูคลิกขวาของไฟล์ โฟลเดอร์ ไดรฟ์ และหน้าจอหลักของ Windows และสแกนเองทุกวันหรือทุกสัปดาห์
 - ประวัติว่าตรวจอะไร พบอะไร และจัดการอย่างไร
 - รู้จักไฟล์อันตรายจากลายนิ้วมือ และจับพฤติกรรมของสคริปต์ เว็บเชลล์ การฉีดคำสั่ง มาโคร และไฟล์ปลอมนามสกุลที่ยังไม่มีใครรู้จัก
@@ -24,6 +26,7 @@
 
 - ไม่มีโปรแกรมใดรู้จักมัลแวร์ได้ครบ โปรแกรมนี้เสริมการป้องกันของระบบ จึงควรเปิด Microsoft Defender หรือการป้องกันของ macOS ไว้ด้วย
 - ตรวจไฟล์ทันทีหลังจากไฟล์ถูกเขียนเสร็จ ไม่ได้ขวางในเคอร์เนลก่อนไฟล์ถูกเปิด
+- ตรวจเชิงลึกเห็นเท่าที่ระบบยอมให้แอปเห็น จึงรับประกันไม่ได้ว่าจะพบรูทคิต มัลแวร์ในเฟิร์มแวร์ หรือมัลแวร์ที่อยู่ในหน่วยความจำอย่างเดียว
 - ไม่อ่านไฟล์ที่ใหญ่กว่า 300 MB และไม่เปิดดูในไฟล์บีบอัดแบบอื่นนอกจาก ZIP
 - ไดรฟ์ภายนอกถูกตรวจตอนที่เสียบ ไฟล์ที่คัดลอกลงไดรฟ์หลังจากนั้นจะไม่ถูกตรวจจนกว่าจะสแกนอีกครั้ง เพื่อให้ถอดไดรฟ์ได้ตลอด
 - บน Windows 11 เมนูคลิกขวาอยู่ใน "แสดงตัวเลือกเพิ่มเติม" เพราะเมนูแบบใหม่รับเฉพาะแอปที่มีใบรับรอง
@@ -58,6 +61,12 @@ The guard is a process without a window or web engine. It sleeps until the syste
 every two seconds, which touches no disk. It runs with low priority,
 and keeps only the list of hashes (about 2 MB) and the rules in memory. The window and the small alert window are processes of
 their own that end when they are closed. Transfers use the curl of the system.
+
+### The deep check
+
+`desktop/src/starts.rs` lists what starts by itself, `deep.rs` judges it, and `ingun-antivirus --deep` prints the report. On Android it
+is `Deep.java`. None of them may change anything: they only read, and the user decides. `desktop/src/usb.rs` and `Worms.java` know the
+worms of thumb drives. They go by looks, so the guard reports what they find and never takes it away by itself.
 
 ### How IngUn Browser uses it
 

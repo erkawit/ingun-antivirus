@@ -88,13 +88,28 @@ public class AppTest {
 
     @Test
     public void everyPageOpens() {
-        for (String page : new String[] {"home", "scan", "holes", "news", "more", "history", "quarantine", "update", "settings"}) {
+        for (String page : new String[] {"home", "scan", "holes", "news", "more", "deep", "history", "quarantine", "update", "settings"}) {
             Intent intent = new Intent(context, MainActivity.class).putExtra("page", page);
             try (ActivityScenario<MainActivity> window = ActivityScenario.launch(intent)) {
                 window.onActivity(a -> assertFalse(a.isFinishing()));
                 window.recreate();
             }
         }
+    }
+
+    /** This emulator is a test build, and the app with these tests has no icon and comes from no store. */
+    @Test
+    public void theDeepCheckOnlyTells() {
+        int before = context.getPackageManager().getInstalledPackages(0).size();
+        List<List<Health.Check>> all = Deep.look(context);
+        for (List<Health.Check> group : all) for (Health.Check c : group) System.out.println("deep: " + c.state + " " + c.title + ": " + c.note);
+        assertEquals(3, all.get(Deep.SYSTEM).size());
+        assertTrue(all.get(Deep.SYSTEM).stream().anyMatch(c -> c.state > Health.GOOD));
+        assertFalse(all.get(Deep.ADMINS).isEmpty());
+        assertTrue(all.get(Deep.HIDDEN).stream().anyMatch(c -> c.fix.equals("package:" + context.getPackageName() + ".test")));
+        assertEquals(before, context.getPackageManager().getInstalledPackages(0).size());
+        assertEquals(all.size(), Deep.last(context).size());
+        assertTrue(Deep.time(context) > 0);
     }
 
     private static void write(File file, byte[] data) throws Exception {

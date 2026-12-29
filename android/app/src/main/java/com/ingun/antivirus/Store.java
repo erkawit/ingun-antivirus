@@ -120,7 +120,7 @@ final class Store {
         }
     }
 
-    /** The kind is apps, drive, downloads or plan. */
+    /** The kind is apps, drive, downloads, plan or deep. */
     static void noteScan(Context context, String kind, String place, int files, int found, boolean stopped) {
         try {
             add(context, new JSONObject().put("what", "scan").put("text", kind).put("path", place).put("files", files).put("found", found).put("stopped", stopped));

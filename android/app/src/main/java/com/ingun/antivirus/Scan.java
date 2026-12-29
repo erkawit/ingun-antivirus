@@ -84,6 +84,9 @@ final class Scan {
                     look(context, scanner, file, trusted, take, result);
                 }
             }
+            // Only the top of the whole drive tells that a worm was there.
+            Drives.Drive drive = Drives.at(context, folder);
+            if (drive != null && drive.visitor) worms(context, folder, trusted, result);
             // A drive that was pulled out looks like an empty one.
             result.stopped = !folder.isDirectory();
             return result;
@@ -115,6 +118,15 @@ final class Scan {
         }
         Store.note(context, "found", finding.shortName(), finding.id);
         result.left.add(finding);
+    }
+
+    private static void worms(Context context, File folder, Set<String> trusted, Result result) {
+        for (Scanner.Finding finding : Worms.look(folder)) {
+            if (trusted.contains(Store.mark(new File(finding.id))) || result.left.stream().anyMatch(f -> f.id.equals(finding.id))) continue;
+            found++;
+            Store.note(context, "found", finding.shortName(), finding.id);
+            result.left.add(finding);
+        }
     }
 
     private static boolean isLink(File file) {
