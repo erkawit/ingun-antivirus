@@ -104,10 +104,13 @@ if sudo("modprobe", "scsi_debug", "removable=1", "dev_size_mb=64").returncode:
 else:
     time.sleep(3)
     disk = next(p.name for p in pathlib.Path("/sys/block").glob("sd*") if "scsi_debug" in (p / "device/model").read_text())
+    # The stick is made in a file first. Mounted from the disk itself, the guard would look at it half made.
+    made = pathlib.Path("/tmp/stick.img")
     image = pathlib.Path("/tmp/stick")
     image.mkdir(exist_ok=True)
-    print(sudo("mkfs.vfat", "-I", "-n", "STICK", f"/dev/{disk}"))
-    sudo("mount", f"/dev/{disk}", str(image))
+    print(sudo("dd", "if=/dev/zero", f"of={made}", "bs=1M", "count=64"))
+    print(sudo("mkfs.vfat", "-I", "-n", "STICK", str(made)))
+    sudo("mount", "-o", "loop", str(made), str(image))
     sudo("tee", str(image / "RUN ME.COM"), input=SAMPLE.decode())
     # What a worm leaves: the folder is hidden, and a shortcut has its name. FAT keeps such marks.
     sudo("mkdir", str(image / "Photos"))
@@ -115,6 +118,7 @@ else:
     sudo("cp", "/tmp/worm.lnk", str(image / "Photos.lnk"))
     print(sudo("python3", "-c", f"import fcntl, os, struct; fcntl.ioctl(os.open({str(image / 'Photos')!r}, os.O_RDONLY), 0x40047211, struct.pack('I', 0x16))"))
     sudo("umount", str(image))
+    print(sudo("dd", f"if={made}", f"of=/dev/{disk}", "bs=1M", "conv=fsync"))
     place = f"/media/{user.name}/MY STICK"
     sudo("mkdir", "-p", place)
     # As the desktop does it, for this user.
