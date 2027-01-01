@@ -1,5 +1,5 @@
 {
- "version": "0.3.1",
+ "version": "0.3.2",
  "safe": "0.3.1",
  "notes": {
   "th": [
@@ -15,6 +15,14 @@
      "ตรวจหน้าเว็บ สคริปต์ และไฟล์คำสั่งของ AI ที่ซ่อนคำสั่งให้ AI agent ดาวน์โหลดหรือติดตั้งโปรแกรม รวมถึงข้อความที่ตามองไม่เห็น",
      "ตรวจเชิงลึกแสดง MCP server และ hook ที่ Claude, Cursor, VS Code และเครื่องมือ AI อื่นเปิดเองทุกครั้ง และเตือนเมื่อเป็นคำสั่งดาวน์โหลดแล้วรัน",
      "ให้ AI agent ถามแอปก่อนรันคำสั่งหรือเปิดเว็บได้ ตรวจในเครื่องทั้งหมด"
+    ]
+   },
+   {
+    "title": "ตรวจเชิงลึกและไวรัสใน flash drive",
+    "items": [
+     "ตรวจเชิงลึก: ดูงานตั้งเวลา service ไดรเวอร์ และจุดอื่นที่มัลแวร์ใช้ฝังตัว บน Android ดูร่องรอยการรูท แอปผู้ดูแลเครื่อง และแอปที่ซ่อนตัว รายงานอย่างเดียว ไม่ลบหรือแก้อะไร",
+     "จับไวรัสที่ซ่อนไฟล์ใน flash drive แล้ววางทางลัดหรือโปรแกรมปลอมแทน และมีปุ่มแสดงไฟล์ที่ถูกซ่อนบนคอมพิวเตอร์",
+     "ไฟล์ดาวน์โหลดจาก IngUn Browser ที่ยังไม่ยืนยันว่าเป็นมัลแวร์จะไม่ถูกกักกันเองอีก แอปจะถามก่อน ยกเว้นเมื่อเปิดโหมดเข้มงวด"
     ]
    },
    {
@@ -63,6 +71,14 @@
      "Finds pages, scripts and AI notes that hide orders for an AI agent to download or install something, including text that people cannot see",
      "The deep check lists the MCP servers and hooks that Claude, Cursor, VS Code and other AI tools start each time, and warns about commands that fetch and run code",
      "AI agents can ask the app before they run a command or open a site. Everything is checked on the computer."
+    ]
+   },
+   {
+    "title": "Deep check and thumb drive worms",
+    "items": [
+     "Deep check: looks at scheduled tasks, services, drivers and other places where malware stays. On Android it looks for rooting, device administrators and hidden apps. It only reports and changes nothing",
+     "Finds worms that hide the files of a thumb drive behind shortcuts or fake programs, and on computers can show the hidden files again",
+     "Downloads from IngUn Browser that are not confirmed malware are no longer quarantined without asking, unless strict protection is on"
     ]
    },
    {
