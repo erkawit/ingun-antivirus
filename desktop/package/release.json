@@ -4,6 +4,20 @@
  "notes": {
   "th": [
    {
+    "title": "เปิดบน Windows ได้ทุกเครื่อง",
+    "items": [
+     "แก้ข้อความ \"VCRUNTIME140_1.dll was not found\" ตอนติดตั้งหรือเปิดแอป บนเครื่องที่ไม่มี Visual C++ Runtime ที่ตรงรุ่น ตอนนี้แอปไม่ต้องใช้ไฟล์นี้แล้ว"
+    ]
+   },
+   {
+    "title": "กันเว็บหลอกที่สั่ง AI",
+    "items": [
+     "ตรวจหน้าเว็บ สคริปต์ และไฟล์คำสั่งของ AI ที่ซ่อนคำสั่งให้ AI agent ดาวน์โหลดหรือติดตั้งโปรแกรม รวมถึงข้อความที่ตามองไม่เห็น",
+     "ตรวจเชิงลึกแสดง MCP server และ hook ที่ Claude, Cursor, VS Code และเครื่องมือ AI อื่นเปิดเองทุกครั้ง และเตือนเมื่อเป็นคำสั่งดาวน์โหลดแล้วรัน",
+     "ให้ AI agent ถามแอปก่อนรันคำสั่งหรือเปิดเว็บได้ ตรวจในเครื่องทั้งหมด"
+    ]
+   },
+   {
     "title": "แก้การจับไฟล์ผิด",
     "items": [
      "ไม่จับไฟล์แท้ของ Windows และ elevate.exe ในแอปที่สร้างด้วย Electron เป็นมัลแวร์อีก",
@@ -37,6 +51,20 @@
    }
   ],
   "en": [
+   {
+    "title": "Starts on every Windows computer",
+    "items": [
+     "Fixes \"VCRUNTIME140_1.dll was not found\" when installing or opening the app on computers without the matching Visual C++ Runtime. The app no longer needs that file."
+    ]
+   },
+   {
+    "title": "Pages that trick AI agents",
+    "items": [
+     "Finds pages, scripts and AI notes that hide orders for an AI agent to download or install something, including text that people cannot see",
+     "The deep check lists the MCP servers and hooks that Claude, Cursor, VS Code and other AI tools start each time, and warns about commands that fetch and run code",
+     "AI agents can ask the app before they run a command or open a site. Everything is checked on the computer."
+    ]
+   },
    {
     "title": "Harmless files are left alone",
     "items": [
