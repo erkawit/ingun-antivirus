@@ -1,6 +1,6 @@
 [package]
 name = "ingun-antivirus"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 description = "IngUn Antivirus: a light scanner and guard against malware"
 publish = false
