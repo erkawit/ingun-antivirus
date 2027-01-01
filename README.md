@@ -16,6 +16,7 @@
 - ค้นช่องโหว่ที่ถูกโจมตีทั่วโลกจาก CISA และอ่านหัวข้อข่าวความปลอดภัยไอที
 - ฐานข้อมูลอัปเดตเอง และแจ้งแอปรุ่นใหม่ให้อัปเดตได้ในแอป
 - เป็นส่วนเสริมของ IngUn Browser: กั้นเว็บอันตรายและตรวจไฟล์ที่ดาวน์โหลด
+- กันเว็บหลอกที่สั่ง AI agent ให้ติดตั้งมัลแวร์: ตรวจหน้าเว็บและไฟล์คำสั่งที่ซ่อนคำสั่งถึง AI (รวมถึงตัวอักษรที่มองไม่เห็น) ตรวจเชิงลึกแสดง MCP server และ hook ที่ Claude, Claude Code, Cursor, Windsurf, VS Code, Gemini CLI และ Codex เปิดเองทุกครั้ง และให้ AI agent ถามแอปก่อนรันคำสั่งหรือเปิดเว็บได้ (ดูหัวข้อ AI agents ด้านล่าง)
 - Android: ตรวจแอปที่ติดตั้ง แอปสอดแนม สิทธิ์ที่เสี่ยง ไฟล์ในเครื่อง การ์ดหน่วยความจำ และไฟล์ที่ดาวน์โหลดใหม่
 
 ทุกอย่างตรวจในเครื่อง ไม่มีไฟล์หรือประวัติเว็บถูกส่งออกไป
@@ -83,6 +84,27 @@ and whether the user wants strict protection. They come from `intel/web.json` wi
 within hours. The browser applies them itself (`lookalike.rs` and `Lookalike.java`, the same files in both projects), so no address
 leaves it. `intel/lookalike.json` has the cases that all versions are tested with.
 
+### AI agents
+
+An agent that reads the web for somebody can meet a page that gives it orders: run this command, add this MCP server,
+open that site, and do not tell the user. It works with the rights of that person, so what it installs can control the
+computer from then on. The app helps in three places, and sends nothing anywhere:
+
+- Pages, notes (`.md`, `.mdc`, `.cursorrules`) and scripts: the rules `Agent.*` in `intel/rules.txt` find orders for
+  agents with a command in them, and `rules::hidden_text` finds text in Unicode tags, which screens do not show but
+  models read. These only ask the user, because articles about the attack quote the same words.
+- The deep check lists the MCP servers and hooks of Claude, Claude Code, Cursor, Windsurf, VS Code, Gemini CLI and
+  Codex (`desktop/src/agents.rs`), because they start again each time the tool opens. What nobody vouches for is shown;
+  commands that fetch and run code, servers without encryption or on the list of dangerous sites, and variables that
+  load other code are warned about.
+- `ingun-antivirus --check-command TEXT`, `--check-site URL` and `--agent-hook` (`desktop/src/agent.rs`) let an agent
+  ask before it acts. For Claude Code, a hook in `~/.claude/settings.json` stops threats and asks the user about what is
+  only suspicious. The path is where the app is installed:
+
+```json
+{"hooks": {"PreToolUse": [{"matcher": "Bash|WebFetch|Write|Edit", "hooks": [{"type": "command", "command": "\"C:/Program Files/IngUn Antivirus/IngUnAntivirus.exe\" --agent-hook"}]}]}}
+```
+
 ### Rights of the administrator
 
 The app runs with the rights of the user. Only `desktop/src/helper.rs` has more: a copy of the program where only the administrator
@@ -90,6 +112,13 @@ can write, which the user allows once, at the installation. It deletes one file 
 (Windows), through launchd (macOS) or polkit (Linux, where the packages bring it). Any program of the user can ask it, so it scans the
 file itself, with signed definitions, follows no links, and deletes nothing that is not a threat or suspicious. The copy stays the
 same when the app is updated. Raise `VERSION` there when it has to change too, and the app asks for the rights again.
+
+### Windows needs no extra runtime
+
+`.cargo/config.toml` puts the C runtime of Visual Studio into the program. Without it the program needs
+`VCRUNTIME140.dll` and `VCRUNTIME140_1.dll`, which a fresh Windows does not have, and Windows refuses to start it, even
+the installer's screens. The computers of the workflow have the runtime, so `desktop/tests/imports.py` checks each build
+for it.
 
 ### Releases and updates
 

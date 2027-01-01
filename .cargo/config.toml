@@ -1,0 +1,6 @@
+# Windows: the C runtime goes into the program itself. Without this the program needs VCRUNTIME140.dll and
+# VCRUNTIME140_1.dll, which a fresh Windows does not have, and Windows refuses to start it, the installer's screens
+# included. `desktop/tests/imports.py` checks every build for it. Here and not in `desktop/`, because the workflow also
+# builds from the top folder.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

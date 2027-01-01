@@ -7,6 +7,9 @@
 //!     ingun-antivirus --alert            the small window that tells about something new
 //!     ingun-antivirus --check FILE...    looks at files and prints the result, for IngUn Browser and scripts
 //!     ingun-antivirus --deep             looks at what starts by itself and prints the result, changes nothing
+//!     ingun-antivirus --check-command TEXT  whether a command is one that malware uses, before an AI agent runs it
+//!     ingun-antivirus --check-site URL   whether a site is on the list of dangerous or fake ones
+//!     ingun-antivirus --agent-hook       the same for the step that an AI agent is about to take (agent.rs)
 //!     ingun-antivirus --show-hidden DRIVE  shows the files again that a worm hid on a thumb drive
 //!     ingun-antivirus --helper           deletes one threat as the administrator (helper.rs)
 //!     ingun-antivirus --setup            the screens of the installer
@@ -14,6 +17,8 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod agent;
+mod agents;
 mod alerts;
 mod deep;
 mod defs;
@@ -103,6 +108,9 @@ fn main() {
     let paths: Vec<PathBuf> = arguments.iter().filter(|a| !a.starts_with("--")).map(|a| std::path::absolute(a).unwrap_or_else(|_| Path::new(a).into())).collect();
     if has("--check") {
         std::process::exit(check(&paths, has("--take")));
+    }
+    if let Some(code) = agent::main(&arguments) {
+        std::process::exit(code);
     }
     if has("--update-definitions") {
         let done = defs::unpack().and_then(|()| defs::update());

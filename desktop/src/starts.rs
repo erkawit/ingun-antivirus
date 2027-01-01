@@ -19,6 +19,8 @@ pub struct Start {
     pub hidden: bool,
     /// It says that it comes from the maker of the system.
     pub imitates: bool,
+    /// What the place itself shows as odd, for the window (deep.rs has the texts).
+    pub odd: Option<&'static str>,
 }
 
 #[derive(Debug, Default)]
@@ -31,6 +33,7 @@ pub struct All {
 pub fn all() -> All {
     let mut all = All::default();
     system::collect(&mut all);
+    crate::agents::collect(&mut all);
     all.unread.dedup();
     all
 }

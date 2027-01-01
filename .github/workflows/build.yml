@@ -56,6 +56,9 @@ jobs:
         run: |
           cargo build --locked --release --manifest-path desktop/Cargo.toml
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The computers of the workflow have the C runtime of Visual Studio, those of users often not.
+          python desktop/tests/imports.py desktop/target/release/ingun-antivirus.exe desktop/target/debug/ingun-antivirus.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force dist, stage, shots | Out-Null
           Copy-Item desktop/target/release/ingun-antivirus.exe stage/IngUnAntivirus.exe
           Copy-Item stage/IngUnAntivirus.exe dist/IngUn-Antivirus-Portable-x64.exe

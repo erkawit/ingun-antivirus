@@ -64,6 +64,13 @@ const NAMES = [
     ["Injection.Log4Shell", "s", "ข้อความที่ใช้โจมตีช่องโหว่ Log4j", "Text used to attack the Log4j hole."],
     ["Web.ClickFix", "s", "หน้าเว็บที่หลอกให้กด Win+R แล้ววางคำสั่ง", "A page that gets you to press Win+R and paste a command."],
     ["Miner.Script, Miner.Web", "s", "ใช้เครื่องของคุณขุดเหรียญ", "Mines coins on your machine."]]],
+  ["เว็บที่สั่ง AI agent", "Pages that give AI agents orders", [
+    ["Agent.PromptInjection", "s", "ข้อความสั่งให้ AI ทิ้งคำสั่งเดิมแล้วรันคำสั่งดาวน์โหลดหรือติดตั้งโปรแกรม", "Tells an AI to drop its instructions and run a command that fetches or installs something."],
+    ["Agent.HiddenOrder", "s", "หน้าเว็บพูดกับ AI โดยตรง สั่งให้รันคำสั่ง และห้ามบอกผู้ใช้", "Speaks to an AI, gives it a command and tells it to keep this from the user."],
+    ["Agent.AddsTool", "s", "สั่งให้ AI เพิ่ม MCP server หรือ hook ซึ่งจะรันเองทุกครั้งที่เปิดโปรแกรม", "Tells an AI to add an MCP server or a hook, which then runs each time the tool opens."],
+    ["Agent.HiddenText", "s", "มีข้อความที่ตามองไม่เห็นแต่ AI อ่านได้ (Unicode tag)", "Holds text that people cannot see but AI models read (Unicode tags)."],
+    ["Agent.RiskyCommand", "s", "คำสั่งที่ AI กำลังจะรันดาวน์โหลดโค้ดแล้วรันทันที หรือถูกอำพรางไว้", "A command an AI is about to run fetches code and runs it at once, or is disguised."],
+    ["Site.Dangerous, Site.Imitates", "ts", "เว็บที่ AI กำลังจะเปิดอยู่ในรายการเว็บอันตราย หรือเลียนแบบเว็บจริง", "A site an AI is about to open is on the list of dangerous sites, or imitates a real one."]]],
   ["เอกสาร", "Documents", [
     ["Office.AutoMacro", "s", "มาโครที่เริ่มเองเมื่อเปิดเอกสาร และเรียกโปรแกรมอื่นได้", "A macro that starts when the document opens and can start programs."],
     ["Office.RemoteTemplate", "s", "เอกสารดึงแม่แบบจากเน็ต ซึ่งใช้ซ่อนมาโครได้", "Loads its template from the internet, which can hide a macro."],
