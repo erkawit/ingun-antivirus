@@ -22,7 +22,7 @@ dirs = "7"
 sha2 = "0.11"
 sha1 = "0.11"
 md-5 = "0.11"
-base64 = "0.22"
+base64 = "0.23"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 aho-corasick = { version = "1", default-features = false, features = ["std"] }
 regex-lite = "0.1"
@@ -40,7 +40,7 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_Security_Authorization",
