@@ -169,6 +169,21 @@ begin
       Result := True;
 end;
 
+{ Versions before 0.3.2 needed the C runtime of Visual Studio. Where it is missing, such a copy cannot start, and asked to
+  quit it would only make Windows show "VCRUNTIME140_1.dll was not found". It cannot be running either. }
+function CannotStart(App: String): Boolean;
+var
+  VersionMS, VersionLS: Cardinal;
+begin
+  Result := False;
+  if FileExists(ExpandConstant('{sys}\vcruntime140_1.dll')) then
+    Exit;
+  if GetVersionNumbers(App, VersionMS, VersionLS) then
+    Result := (VersionMS < 3) or ((VersionMS = 3) and (VersionLS < $20000))
+  else
+    Result := True;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   App: String;
@@ -177,7 +192,8 @@ begin
   App := ExpandConstant('{app}\IngUnAntivirus.exe');
   if FileExists(App) then
   begin
-    Exec(App, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    if not CannotStart(App) then
+      Exec(App, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(1000);
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM IngUnAntivirus.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(500);
