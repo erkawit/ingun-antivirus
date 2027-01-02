@@ -396,11 +396,24 @@ def main():
     until("a folder that the user adds is watched", lambda: not (extra / "gone.com").exists())
     time.sleep(1.5)
     check("one that the user leaves out is not", (left_out / "kept.com").exists())
+    # The guard needs a moment to notice the settings. A file that comes before that must not get through.
+    early = user / "Early"
+    early.mkdir()
+    (home / "settings.json").write_text(json.dumps({"guard": True, "auto": True, "watched": [str(early)], "excluded": [str(left_out)]}))
+    (early / "first.com").write_bytes(SAMPLE)
+    until("a file that comes right after the wish is seen", lambda: not (early / "first.com").exists())
 
     # How much memory it needs while it waits.
     if sys.platform == "linux":
         status = pathlib.Path(f"/proc/{guard.pid}/smaps_rollup").read_text()
         print("    memory of the guard:", next(l for l in status.splitlines() if l.startswith("Pss:")).split()[1], "kB")
+
+        def worked():
+            return sum(map(int, pathlib.Path(f"/proc/{guard.pid}/stat").read_text().rsplit(")", 1)[1].split()[11:13])) / os.sysconf("SC_CLK_TCK")
+
+        start = worked()
+        time.sleep(4)
+        check("the guard rests after the settings changed", worked() - start < 1)
     elif sys.platform == "darwin":
         print("    memory of the guard:", subprocess.run(["ps", "-o", "rss=", "-p", str(guard.pid)], capture_output=True, text=True).stdout.strip(), "kB")
     else:
