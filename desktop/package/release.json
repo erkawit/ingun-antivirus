@@ -1,8 +1,14 @@
 {
- "version": "0.3.2",
+ "version": "0.3.3",
  "safe": "0.3.1",
  "notes": {
   "th": [
+   {
+    "title": "อัปเดตจากรุ่นเก่าได้โดยไม่ขึ้น error",
+    "items": [
+     "เครื่องที่ติดตั้งรุ่นก่อน 0.3.2 ไว้และไม่มี Visual C++ Runtime จะไม่เห็นข้อความ \"VCRUNTIME140_1.dll was not found\" ระหว่างอัปเดตอีก"
+    ]
+   },
    {
     "title": "เปิดบน Windows ได้ทุกเครื่อง",
     "items": [
@@ -59,6 +65,12 @@
    }
   ],
   "en": [
+   {
+    "title": "Updates from older versions without an error",
+    "items": [
+     "Computers that had a version before 0.3.2 and no Visual C++ Runtime no longer see \"VCRUNTIME140_1.dll was not found\" while updating"
+    ]
+   },
    {
     "title": "Starts on every Windows computer",
     "items": [
