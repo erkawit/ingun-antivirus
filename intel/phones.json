@@ -1,0 +1,148 @@
+{
+  "format": 1,
+  "updated": "2027-01-02",
+  "about": "Rules for judging phone numbers, shared by IngUn Call (Android) and IngUn Antivirus. Kept in the apps: nothing is looked up online.",
+  "sources": [
+    "NBTC measures in the Royal Gazette, 29 Aug 2025 (calls from abroad marked +697 and +698): https://www.infoquest.co.th/?p=525694",
+    "NBTC on +698 (Thai number roaming abroad) and +697 (internet call from abroad): https://www.nationthailand.com/thailand/40021975",
+    "UNODC on scam centres in Cambodia, Myanmar and Laos: https://thediplomat.com/2023/09/un-report-details-massive-scale-of-southeast-asias-scamdemic",
+    "ITU codes for satellite (870, 881), international networks (882, 883) and premium rate (979) services",
+    "Government hotlines, Thai Government Public Relations: https://media.thaigov.go.th/uploads/document/66/2020/05/pdf/Doc_20200526161323000000.pdf",
+    "AOC 1441: https://prd.go.th/main/article/55910895-21e1-497a-8a43-3be6bab96d9c",
+    "Bank of Thailand 1213: https://www.bot.or.th/th/news-and-media/news/news-20210729-2.html",
+    "Police 1599: https://www.bangkokpost.com/thailand/general/449237/second-emergency-number-after-complaints-191-always-busy"
+  ],
+  "thai_markers": [
+    {
+      "prefix": "697",
+      "kind": "internet_call_abroad",
+      "level": "danger"
+    },
+    {
+      "prefix": "698",
+      "kind": "thai_roaming_abroad",
+      "level": "warn"
+    }
+  ],
+  "risky_regions": [
+    {
+      "region": "KH",
+      "kind": "scam_centres",
+      "code": "855"
+    },
+    {
+      "region": "MM",
+      "kind": "scam_centres",
+      "code": "95"
+    },
+    {
+      "region": "LA",
+      "kind": "scam_centres",
+      "code": "856"
+    }
+  ],
+  "risky_codes": [
+    {
+      "code": "870",
+      "kind": "satellite"
+    },
+    {
+      "code": "881",
+      "kind": "satellite"
+    },
+    {
+      "code": "882",
+      "kind": "international_network"
+    },
+    {
+      "code": "883",
+      "kind": "international_network"
+    },
+    {
+      "code": "979",
+      "kind": "premium_rate"
+    }
+  ],
+  "official": [
+    {
+      "number": "191",
+      "th": "ตำรวจ เหตุด่วนเหตุร้าย",
+      "en": "Police emergency"
+    },
+    {
+      "number": "199",
+      "th": "ดับเพลิง",
+      "en": "Fire"
+    },
+    {
+      "number": "1669",
+      "th": "การแพทย์ฉุกเฉิน",
+      "en": "Emergency medical service"
+    },
+    {
+      "number": "1111",
+      "th": "ศูนย์บริการข้อมูลภาครัฐ",
+      "en": "Government information centre"
+    },
+    {
+      "number": "1441",
+      "th": "ศูนย์ AOC ต่อต้านการหลอกลวงออนไลน์",
+      "en": "AOC anti online scam centre"
+    },
+    {
+      "number": "1599",
+      "th": "สายด่วนตำรวจ",
+      "en": "Police hotline"
+    },
+    {
+      "number": "1155",
+      "th": "ตำรวจท่องเที่ยว",
+      "en": "Tourist police"
+    },
+    {
+      "number": "1193",
+      "th": "ตำรวจทางหลวง",
+      "en": "Highway police"
+    },
+    {
+      "number": "1192",
+      "th": "ศูนย์ปราบปรามการโจรกรรมรถ",
+      "en": "Vehicle theft centre"
+    },
+    {
+      "number": "1784",
+      "th": "กรมป้องกันและบรรเทาสาธารณภัย",
+      "en": "Disaster prevention department"
+    },
+    {
+      "number": "1213",
+      "th": "ธนาคารแห่งประเทศไทย ศคง.",
+      "en": "Bank of Thailand consumer centre"
+    },
+    {
+      "number": "1186",
+      "th": "สำนักงาน คปภ.",
+      "en": "Office of Insurance Commission"
+    },
+    {
+      "number": "1166",
+      "th": "สำนักงานคุ้มครองผู้บริโภค (สคบ.)",
+      "en": "Consumer Protection Board"
+    },
+    {
+      "number": "1506",
+      "th": "สำนักงานประกันสังคม",
+      "en": "Social Security Office"
+    },
+    {
+      "number": "1330",
+      "th": "สำนักงานหลักประกันสุขภาพแห่งชาติ",
+      "en": "National Health Security Office"
+    },
+    {
+      "number": "1567",
+      "th": "ศูนย์ดำรงธรรม",
+      "en": "Damrongdhama centre"
+    }
+  ]
+}

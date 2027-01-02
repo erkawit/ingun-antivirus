@@ -34,6 +34,11 @@ so it is off without a key.
 `web.json` holds the names that fake sites imitate, with the real sites. In the million most visited sites of CrUX it stops about
 120 with normal protection, nearly all of them real imitations. Check that again after a change.
 
+`phones.json` holds the phone numbers that scam gangs use: the marks +697 and +698 that Thai operators put in front of calls
+from abroad, the countries where scam centres are, and the codes of satellite and premium services. It is the same file as
+`data/phone-safety.json` of [IngUn Call](https://github.com/erkawit/IngUn-Call), with the sources of each entry, so change both.
+The scanner asks about such a number in a page or a note (`Phone.*`); it never takes the file away.
+
 `rules.txt` holds the project's own rules for scripts, web shells, documents and shortcuts. `apps.json` says how programs are
 recognised on each system, and `ends.json` when each Windows build stops getting patches.
 

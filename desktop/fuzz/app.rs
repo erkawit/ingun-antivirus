@@ -7,6 +7,8 @@ pub mod fetch;
 pub mod files;
 #[path = "../src/lookalike.rs"]
 pub mod lookalike;
+#[path = "../src/phones.rs"]
+pub mod phones;
 #[path = "../src/platform.rs"]
 pub mod platform;
 #[path = "../src/rules.rs"]

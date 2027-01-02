@@ -6,7 +6,7 @@
 OUT gets:
     malware.bin    hashes of malicious files, vulnerable drivers, and spying Android apps
     sites.bin      dangerous sites, in the format that IngUn Browser searches too
-    catalog.json   scan rules, names that fake sites use (from web.json), and which versions of programs and systems have holes that are being used
+    catalog.json   scan rules, names that fake sites use (from web.json), phone numbers of scam gangs (from phones.json), and which versions of programs and systems have holes that are being used
     holes.json     every vulnerability known to be exploited (CISA KEV), for the list in the app
     news.json      headlines about security, with links to their sources
     definitions.json   names, sizes and SHA-256 of the above
@@ -514,6 +514,18 @@ def web_rules():
     return rules
 
 
+def phone_rules():
+    """The rules for phone numbers, the same file as data/phone-safety.json in IngUn Call."""
+    rules = json.loads((HERE / "phones.json").read_text())
+    digits = lambda code: re.fullmatch(r"[0-9]{1,4}", code)
+    assert rules["format"] == 1 and rules["sources"]
+    assert all(digits(m["prefix"]) and m["level"] in ("danger", "warn") for m in rules["thai_markers"])
+    assert all(re.fullmatch(r"[A-Z]{2}", r["region"]) and digits(r["code"]) for r in rules["risky_regions"])
+    assert all(digits(c["code"]) and c["kind"] for c in rules["risky_codes"])
+    assert all(re.fullmatch(r"[0-9]{3,6}", o["number"]) and o["th"] and o["en"] for o in rules["official"])
+    return rules
+
+
 def main():
     options = argparse.ArgumentParser()
     options.add_argument("out", type=pathlib.Path)
@@ -528,7 +540,7 @@ def main():
     marks = options.sites.read_bytes() if options.sites and options.sites.exists() else sites(web)
     holes, catalog = vulnerabilities(web)
     counts |= {"sites": len(marks) // 5, "holes": len(holes), "rules": len(base64.b64decode(rules()).splitlines())}
-    catalog |= {"web": web_rules(), "rules": rules(), "ends": json.loads((HERE / "ends.json").read_text())}
+    catalog |= {"web": web_rules(), "rules": rules(), "phones": phone_rules(), "ends": json.loads((HERE / "ends.json").read_text())}
     write = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
     files = {"malware.bin": hashes, "sites.bin": marks, "catalog.json": write(catalog), "holes.json": write(holes), "news.json": write(news(web))}
     listed = []

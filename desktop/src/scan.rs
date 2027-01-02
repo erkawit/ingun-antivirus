@@ -266,6 +266,10 @@ impl Scanner {
         if found.is_none() && matches!(kind, Some(Kind::Text | Kind::Web | Kind::Script)) && rules::hidden_text(head) {
             found = Some((Level::Suspicious, "Agent.HiddenText".into()));
         }
+        // A number of a scam gang in a page or a note: the user decides, since honest pages can have one too.
+        if found.is_none() && matches!(kind, Some(Kind::Text | Kind::Web)) {
+            found = self.knowledge.phones.find(head).map(|name| (Level::Suspicious, name));
+        }
         let disguise = disguised(name, head).map(|(level, name)| (level, name.to_owned()));
         let unsure = known.find(b"U256", &hashes.sha256).or_else(|| known.find(b"USH1", &hashes.sha1)).or_else(|| known.find(b"UMD5", &hashes.md5)).cloned();
         // Of several, the worst one.
@@ -514,6 +518,16 @@ mod tests {
         for fine in ["setup.exe", "my.app.exe", "jquery.min.js", "report.final.pdf", "a.txt.js.map", "txt.js"] {
             assert_eq!(name(fine, b"hello"), None, "{fine}");
         }
+    }
+
+    #[test]
+    fn numbers_of_scam_gangs_are_asked_about() {
+        let scanner = Scanner::new();
+        let page = "<p>บัญชีของคุณถูกระงับ โทร <a href=\"tel:+85512345678\">+855 12 345 678</a> ภายในวันนี้</p>";
+        for name in ["page.html", "notes.txt", "README.md"] {
+            assert_eq!(scanner.bytes(name, page.as_bytes()).map(|(l, n, _)| (l, n)), Some((Level::Suspicious, "Phone.ScamCentres".into())), "{name}");
+        }
+        assert_eq!(scanner.bytes("page.html", "<p>Bangkok office +66 2 123 4567</p>".as_bytes()), None);
     }
 
     #[test]
