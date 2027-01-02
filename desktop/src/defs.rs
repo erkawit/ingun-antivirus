@@ -6,6 +6,7 @@
 
 use crate::{
     fetch, files, lookalike,
+    phones::Phones,
     rules::Rules,
     settings::Settings,
     signed::{self, By},
@@ -253,6 +254,8 @@ impl Known {
 pub struct Knowledge {
     pub known: Known,
     pub rules: Rules,
+    /// Phone numbers of scam gangs, shared with IngUn Call.
+    pub phones: Phones,
 }
 
 impl Knowledge {
@@ -280,11 +283,18 @@ impl Knowledge {
         Self::from(known, &catalog)
     }
 
-    fn from(known: Vec<u8>, rules: &[u8]) -> Self {
+    fn from(known: Vec<u8>, catalog: &[u8]) -> Self {
         let known = Known::new(known).or_else(|| Known::new(packed("malware.bin").to_vec()));
-        let catalog = |text: &[u8]| serde_json::from_slice::<Value>(text).ok().and_then(|c| Rules::new(c["rules"].as_str()?));
-        let rules = catalog(rules).or_else(|| catalog(packed("catalog.json")));
-        Self { known: known.expect("the program carries a list"), rules: rules.expect("the program carries rules") }
+        let given = serde_json::from_slice::<Value>(catalog).unwrap_or_default();
+        let mut rules = given["rules"].as_str().and_then(Rules::new);
+        let mut phones = given["phones"].is_object().then(|| Phones::new(&given["phones"]));
+        // Definitions that cannot be read, or from before there were phone rules, leave it to those of the program.
+        if rules.is_none() || phones.is_none() {
+            let mine = serde_json::from_slice::<Value>(packed("catalog.json")).unwrap_or_default();
+            rules = rules.or_else(|| mine["rules"].as_str().and_then(Rules::new));
+            phones = phones.or_else(|| Some(Phones::new(&mine["phones"])));
+        }
+        Self { known: known.expect("the program carries a list"), rules: rules.expect("the program carries rules"), phones: phones.unwrap_or_default() }
     }
 }
 

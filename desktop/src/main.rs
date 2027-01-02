@@ -30,6 +30,7 @@ mod helper;
 // The browser looks at pages with it. This app only looks at names.
 #[allow(dead_code)]
 mod lookalike;
+mod phones;
 mod platform;
 mod quarantine;
 mod rules;

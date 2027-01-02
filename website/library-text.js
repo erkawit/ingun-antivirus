@@ -71,6 +71,10 @@ const NAMES = [
     ["Agent.HiddenText", "s", "มีข้อความที่ตามองไม่เห็นแต่ AI อ่านได้ (Unicode tag)", "Holds text that people cannot see but AI models read (Unicode tags)."],
     ["Agent.RiskyCommand", "s", "คำสั่งที่ AI กำลังจะรันดาวน์โหลดโค้ดแล้วรันทันที หรือถูกอำพรางไว้", "A command an AI is about to run fetches code and runs it at once, or is disguised."],
     ["Site.Dangerous, Site.Imitates", "ts", "เว็บที่ AI กำลังจะเปิดอยู่ในรายการเว็บอันตราย หรือเลียนแบบเว็บจริง", "A site an AI is about to open is on the list of dangerous sites, or imitates a real one."]]],
+  ["เบอร์โทรของแก๊งหลอกลวง", "Phone numbers of scam gangs", [
+    ["Phone.ScamCentres", "s", "หน้าเว็บหรือไฟล์มีเบอร์กัมพูชา เมียนมา หรือลาว ซึ่งเป็นที่ตั้งของศูนย์หลอกลวง", "A page or file has a number in Cambodia, Myanmar or Laos, where scam centres are."],
+    ["Phone.InternetCallAbroad", "s", "มีเบอร์ +697 ซึ่งเครือข่ายไทยใช้บอกว่าเป็นการโทรผ่านอินเทอร์เน็ตจากต่างประเทศ", "Has a +697 number, the mark Thai networks put on internet calls from abroad."],
+    ["Phone.Satellite, Phone.PremiumRate", "s", "มีเบอร์ดาวเทียมหรือเบอร์คิดเงินแพง ซึ่งโทรกลับแล้วอาจเสียเงินมาก", "Has a satellite or premium number, which can cost a lot to call back."]]],
   ["เอกสาร", "Documents", [
     ["Office.AutoMacro", "s", "มาโครที่เริ่มเองเมื่อเปิดเอกสาร และเรียกโปรแกรมอื่นได้", "A macro that starts when the document opens and can start programs."],
     ["Office.RemoteTemplate", "s", "เอกสารดึงแม่แบบจากเน็ต ซึ่งใช้ซ่อนมาโครได้", "Loads its template from the internet, which can hide a macro."],
